@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ListMusic, Play, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { useRadio } from "@/components/radio-context";
 import { radioHead, stationFor, timeLabel } from "@/lib/radio";
+import { EpisodeAudioStatus } from "@/components/episode-audio-status";
 export const Route = createFileRoute("/queue")({
   head: () => radioHead("Your queue"),
   component: Queue,
@@ -42,6 +43,7 @@ function Queue() {
                     {stationFor(e.stationId).name}
                   </span>
                   <h3>{e.title}</h3>
+                  <EpisodeAudioStatus episode={e} />
                   <p>
                     {e.sample ? "Sample edition" : "Original audio"} · {timeLabel(e.duration)}
                   </p>

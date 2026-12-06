@@ -14,10 +14,150 @@ export type Database = {
   }
   public: {
     Tables: {
+      audio_job_results: {
+        Row: {
+          action: string
+          attempt_id: string
+          created_at: string
+          idempotency_key: string
+          job_id: string
+          lease_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          attempt_id: string
+          created_at?: string
+          idempotency_key: string
+          job_id: string
+          lease_hash: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          attempt_id?: string
+          created_at?: string
+          idempotency_key?: string
+          job_id?: string
+          lease_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audio_job_results_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "audio_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audio_job_results_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audio_jobs: {
+        Row: {
+          attempt_count: number
+          attempt_id: string | null
+          claimed_at: string | null
+          created_at: string
+          deadline_at: string | null
+          episode_id: string
+          failures: number
+          id: string
+          kind: string
+          last_error: string | null
+          lease_expires_at: string | null
+          lease_hash: string | null
+          priority: string
+          queued_at: string
+          speed: number
+          state: string
+          storage_path: string | null
+          user_id: string
+          voice: string
+          worker_token_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_count?: number
+          attempt_id?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          deadline_at?: string | null
+          episode_id: string
+          failures?: number
+          id?: string
+          kind?: string
+          last_error?: string | null
+          lease_expires_at?: string | null
+          lease_hash?: string | null
+          priority: string
+          queued_at?: string
+          speed?: number
+          state?: string
+          storage_path?: string | null
+          user_id: string
+          voice?: string
+          worker_token_id?: string | null
+        }
+        Update: {
+          attempt_count?: number
+          attempt_id?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          deadline_at?: string | null
+          episode_id?: string
+          failures?: number
+          id?: string
+          kind?: string
+          last_error?: string | null
+          lease_expires_at?: string | null
+          lease_hash?: string | null
+          priority?: string
+          queued_at?: string
+          speed?: number
+          state?: string
+          storage_path?: string | null
+          user_id?: string
+          voice?: string
+          worker_token_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audio_jobs_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audio_jobs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audio_jobs_worker_token_id_fkey"
+            columns: ["worker_token_id"]
+            isOneToOne: false
+            referencedRelation: "worker_tokens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       episodes: {
         Row: {
           artwork_url: string | null
+          audio_error: string | null
           audio_path: string | null
+          audio_status: string
           audio_url: string | null
           created_at: string
           description: string
@@ -26,6 +166,7 @@ export type Database = {
           is_sample: boolean
           privacy: string
           publisher: string | null
+          script_final: boolean
           source_guid: string | null
           source_url: string | null
           station_id: string
@@ -36,7 +177,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           artwork_url?: string | null
+          audio_error?: string | null
           audio_path?: string | null
+          audio_status?: string
           audio_url?: string | null
           created_at?: string
           description?: string
@@ -45,6 +188,7 @@ export type Database = {
           is_sample?: boolean
           privacy?: string
           publisher?: string | null
+          script_final?: boolean
           source_guid?: string | null
           source_url?: string | null
           station_id: string
@@ -54,7 +198,9 @@ export type Database = {
         }
         Update: {
           artwork_url?: string | null
+          audio_error?: string | null
           audio_path?: string | null
+          audio_status?: string
           audio_url?: string | null
           created_at?: string
           description?: string
@@ -63,6 +209,7 @@ export type Database = {
           is_sample?: boolean
           privacy?: string
           publisher?: string | null
+          script_final?: boolean
           source_guid?: string | null
           source_url?: string | null
           station_id?: string
@@ -191,6 +338,8 @@ export type Database = {
           playback_speed: number
           preferred_drive_minutes: number
           theme: string
+          worker_paused: boolean
+          worker_preload_count: number
         }
         ComputedFields: never
         Insert: {
@@ -201,6 +350,8 @@ export type Database = {
           playback_speed?: number
           preferred_drive_minutes?: number
           theme?: string
+          worker_paused?: boolean
+          worker_preload_count?: number
         }
         Update: {
           created_at?: string
@@ -210,6 +361,8 @@ export type Database = {
           playback_speed?: number
           preferred_drive_minutes?: number
           theme?: string
+          worker_paused?: boolean
+          worker_preload_count?: number
         }
         Relationships: []
       }
@@ -368,12 +521,80 @@ export type Database = {
         }
         Relationships: []
       }
+      worker_tokens: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          id: string
+          last_seen_at: string | null
+          model: string | null
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          id?: string
+          last_seen_at?: string | null
+          model?: string | null
+          revoked_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          id?: string
+          last_seen_at?: string | null
+          model?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      worker_enqueue: {
+        Args: { p_episode: string; p_priority: string; p_remake?: boolean }
+        Returns: string
+      }
+      worker_enqueue_internal: {
+        Args: { eid: string; p_priority: string; p_remake?: boolean; u: string }
+        Returns: string
+      }
+      worker_finalize_script: {
+        Args: {
+          p_privacy: string
+          p_script: string
+          p_station: string
+          p_title: string
+        }
+        Returns: string
+      }
+      worker_operate: {
+        Args: { p_action: string; p_data: Json; p_token: string }
+        Returns: Json
+      }
+      worker_preload: { Args: Record<PropertyKey, never>; Returns: undefined }
+      worker_sweep: { Args: { u: string }; Returns: undefined }
+      worker_token_manage: {
+        Args: { p_action: string; p_hash?: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "source_owner"

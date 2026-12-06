@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRadio } from "@/components/radio-context";
 import { radioHead } from "@/lib/radio";
 import { toast } from "sonner";
+import { HomeWorkerPanel } from "@/components/home-worker-panel";
 import { Sun, Moon, ShieldCheck, LogOut, UserRound, ArrowRight } from "lucide-react";
 export const Route = createFileRoute("/settings")({
   head: () => radioHead("Settings"),
@@ -49,6 +50,7 @@ function Settings() {
         <p>A few thoughtful preferences for a better listening experience.</p>
       </div>
       <div className="settings-layout">
+        <HomeWorkerPanel />
         <section className="settings-panel">
           <h2>
             <UserRound size={19} />

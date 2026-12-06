@@ -70,7 +70,7 @@ function Integrations() {
         <LockKeyhole size={19} />
         <p>
           Personal sources are restricted to the verified owner of the connected Gmail account.
-          Drafts stay private. Pulling content does not generate audio or use narration credits.
+          Drafts stay private. Pulling content does not generate audio. Your home PC handles narration.
         </p>
       </div>
       {!r.user && (
@@ -208,10 +208,10 @@ function DraftEditor({ draft }: { draft: Tables<"source_drafts"> }) {
           Source {index + 1}
         </a>
       ))}
-      <p>Generate audio uses narration credits. Keep this page open; no automatic retry is made.</p>
+      <p>Your home PC uses Kokoro to narrate this final script. No cloud narration is used.</p>
       <button className="button-primary" disabled={mutation.isPending}>
         <Sparkles size={16} />
-        {mutation.isPending ? "Narrating your source script…" : "Generate audio from this draft"}
+        {mutation.isPending ? "Saving your source script…" : "Send this draft to home PC"}
       </button>
       {mutation.data && <p role="status">{mutation.data.message}</p>}
       {mutation.error && (

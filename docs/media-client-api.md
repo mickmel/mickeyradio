@@ -1,7 +1,7 @@
 # MickeyRadio external media client API
 
 ## Status
-This milestone provides a working web player, shared station registry, private library, Cloud authentication, playback persistence, and authenticated short-script narration. **No external versioned media API is exposed yet.** Do not build an Android client against internal RPC endpoints or embed provider credentials.
+This milestone provides a working web player, shared station registry, private library, Cloud authentication, playback persistence, and home-PC script narration. The versioned **audio worker API** is documented in worker-api.md; **no external versioned listening/media API is exposed yet.** Do not build an Android listening client against internal RPC endpoints or embed provider credentials.
 
 ## Current data contract
 - `stations`: stable text IDs, names, descriptions, accents, display order.
@@ -11,8 +11,9 @@ This milestone provides a working web player, shared station registry, private l
 - `listening_states`: owner UUID, current episode ID, ordered queue IDs.
 - `saved_episodes`: owner UUID and episode ID.
 - `generation_jobs`: owner UUID, station ID, title, script, status, output episode ID, safe failure explanation.
+- `audio_jobs`: owner-scoped home-worker priority, attempts, leases, deadlines, retries and audio results; worker token/lease hashes are server-only.
 
-Public development samples have stable `sample-*` IDs and CDN audio. Private episodes use UUIDs and owner-scoped Cloud storage. Audio durations are measured from WAV data. Web playback obtains one-hour signed URLs. Audio streams are never generated again during playback. Real podcasts stream directly from publisher enclosure URLs; the initial allowlisted Planet Money feed imports three recent episodes and deduplicates by owner and source GUID.
+Public development samples have stable `sample-*` IDs and CDN audio. Private episodes use UUIDs and owner-scoped Cloud storage. Home-worker MP3 duration is measured by Relay Worker and supplied at completion; older WAV durations were measured server-side. Web playback obtains one-hour signed URLs. Playback reuses saved audio; Play now queues missing audio, and Remake explicitly requests a new recording. Real podcasts stream directly from publisher enclosure URLs; the initial allowlisted Planet Money feed imports three recent episodes and deduplicates by owner and source GUID.
 
 ## Planned v1 endpoints — not implemented
 - `GET /api/public/v1/config`
@@ -35,5 +36,5 @@ The web player saves progress every approximately 15 playback seconds and at pau
 ## Known limitations
 - No external OAuth media API, private RSS, offline downloads, Android Auto, or native client yet.
 - Signed URL refresh for playback more than one hour after library load requires refreshing the library.
-- The synchronous narration workflow must finish within the active server request; durable worker execution, retries and stuck-job reconciliation remain future work.
+- Home-PC narration uses durable job claims, retries and expiry reconciliation; actual PC setup/Kokoro rendering is managed outside this app, and there is no cloud narration fallback.
 - Script-to-speech does not perform research, validate factual claims, ingest personal data, or generate a script automatically.

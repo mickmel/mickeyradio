@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { stationFor, type Episode } from "@/lib/radio";
 import { sampleEpisodes } from "@/lib/samples";
+import { useServerFn } from "@tanstack/react-start";
+import { enqueueWorkerEpisode } from "@/lib/worker.functions";
 
 type Progress = Record<string, number>;
 type RadioState = {
@@ -33,6 +35,9 @@ type RadioState = {
   setTheme: (s: string) => void;
   signOut: () => Promise<void>;
   refresh: () => void;
+  waitingForAudio: string | null;
+  cancelWaiting: () => void;
+  remakeAudio: (e: Episode) => void;
 };
 const RadioContext = createContext<RadioState | null>(null);
 export function useRadio() {
@@ -54,6 +59,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<Progress>({});
   const [saved, setSaved] = useState<string[]>([]);
   const [theme, setThemeState] = useState("dark");
+  const [waitingForAudio, setWaitingForAudio] = useState<string | null>(null);
+  const enqueue = useServerFn(enqueueWorkerEpisode);
+  const workerMutation = useMutation({ mutationFn: enqueue, retry: false,
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["radio-account"] }); },
+    onError: () => { setWaitingForAudio(null); toast.error("Your episode could not be queued for your home PC."); },
+  });
   const audio = useRef<HTMLAudioElement | null>(null);
   const lastSaved = useRef(0);
   const stateRef = useRef({ current, position, queue, user });
@@ -76,6 +87,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
           setProgress({});
           setSaved([]);
           setCurrent(null);
+          setWaitingForAudio(null);
           setQueueState([]);
           audio.current?.pause();
         } else queryClient.invalidateQueries();
@@ -89,24 +101,28 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const data = useQuery({
     queryKey: ["radio-account", user?.id],
     enabled: !!user,
+    refetchInterval: (query) => waitingForAudio || query.state.data?.episodes.some(e => e.audioStatus === "waiting" || e.audioStatus === "making") ? 5000 : false,
     queryFn: async () => {
-      const [profile, episodes, history, savedRows, state] = await Promise.all([
+      const preload = await supabase.rpc("worker_preload");
+      if (preload.error) throw preload.error;
+      const [profile, episodes, history, savedRows, state, jobs] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", user!.id).single(),
         supabase.from("episodes").select("*").order("created_at", { ascending: false }).limit(100),
         supabase.from("playback_progress").select("*"),
         supabase.from("saved_episodes").select("episode_id"),
         supabase.from("listening_states").select("*").eq("user_id", user!.id).maybeSingle(),
+        supabase.from("audio_jobs").select("episode_id,priority,queued_at,state,created_at").order("created_at", { ascending: false }).limit(200),
       ]);
-      for (const result of [profile, episodes, history, savedRows, state])
+      for (const result of [profile, episodes, history, savedRows, state, jobs])
         if (result.error) throw result.error;
+      const paths = (episodes.data ?? []).flatMap(e => e.audio_path ? [e.audio_path] : []);
+      const signed = paths.length ? await supabase.storage.from("radio-audio").createSignedUrls(paths, 3600) : null;
+      if (signed?.error) throw signed.error;
       const mapped: Episode[] = await Promise.all(
         (episodes.data ?? []).map(async (e) => {
           let url: null | string = e.audio_url;
           if (e.audio_path) {
-            const signed = await supabase.storage
-              .from("radio-audio")
-              .createSignedUrl(e.audio_path, 3600);
-            url = signed.data?.signedUrl ?? null;
+            url = signed?.data?.find(s => s.path === e.audio_path)?.signedUrl ?? null;
           }
           return {
             id: e.id,
@@ -117,6 +133,13 @@ export function RadioProvider({ children }: { children: ReactNode }) {
             audio: url,
             transcript: e.transcript,
             sample: e.is_sample,
+            audioStatus: e.audio_status === "waiting" || e.audio_status === "making" || e.audio_status === "failed" ? e.audio_status : "ready",
+            scriptFinal: e.script_final,
+            ...(e.audio_error ? { audioError: e.audio_error } : {}),
+            ...(() => {
+              const j = jobs.data?.find(j => j.episode_id === e.id);
+              return j ? { jobPriority: j.priority === "now" ? "now" as const : "preload" as const, jobQueuedAt: j.queued_at } : {};
+            })(),
             ...(e.publisher ? { publisher: e.publisher } : {}),
             ...(e.artwork_url ? { artwork: e.artwork_url } : {}),
             ...(e.source_url ? { sourceUrl: e.source_url } : {}),
@@ -139,6 +162,21 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     },
   });
   const episodes = [...sampleEpisodes, ...(data.data?.episodes ?? [])];
+  useEffect(() => {
+    if (!data.data) return;
+    const all = [...sampleEpisodes, ...data.data.episodes];
+    setQueueState(q => q.map(e => all.find(x => x.id === e.id) ?? e));
+    if (waitingForAudio) {
+      const finished = all.find(e => e.id === waitingForAudio);
+      if (finished?.audioStatus === "failed") {
+        setWaitingForAudio(null);
+        toast.error("Your home PC could not make this audio. See the episode for the last error.");
+      } else if (finished?.audio && finished.audioStatus === "ready") {
+        setWaitingForAudio(null);
+        play(finished);
+      }
+    }
+  }, [data.data]);
   useEffect(() => {
     const d = data.data;
     if (!d) return;
@@ -167,22 +205,22 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   }, [theme]);
   async function persist() {
     const s = stateRef.current;
-    if (!s.user || !s.current) return;
+    if (!s.user) return;
     const [p, q] = await Promise.all([
-      supabase
+      s.current ? supabase
         .from("playback_progress")
         .upsert({
           user_id: s.user.id,
           episode_id: s.current.id,
           position_seconds: s.position,
-          completed: s.position >= s.current.duration * 0.95,
+          completed: s.current.duration > 0 && s.position >= s.current.duration * 0.95,
           updated_at: new Date().toISOString(),
-        }),
+        }) : Promise.resolve({ error: null }),
       supabase
         .from("listening_states")
         .upsert({
           user_id: s.user.id,
-          episode_id: s.current.id,
+          episode_id: s.current?.id ?? null,
           queue_ids: s.queue.map((e) => e.id),
           updated_at: new Date().toISOString(),
         }),
@@ -198,7 +236,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   }, [volume]);
   useEffect(() => {
     if (!audio.current || !current) return;
-    audio.current.src = current.audio ?? "";
+    if (!current.audio) { audio.current.pause(); audio.current.removeAttribute("src"); return; }
+    audio.current.src = current.audio;
     audio.current.load();
     if ("mediaSession" in navigator) {
       const station = stationFor(current.stationId);
@@ -235,14 +274,25 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         setPlaying(false);
         toast.error("Audio could not start. Try Play again.");
       });
-  }, [current?.id]);
+  }, [current?.id, current?.audio]);
   function play(e: Episode) {
     if (!e.audio) {
-      toast.info("This station is waiting for its content source.");
+      if (!user || !e.scriptFinal || !e.transcript || e.sample || e.publisher) {
+        toast.info("Sign in and finalize this episode's script before making audio.");
+        return;
+      }
+      void persist();
+      audio.current?.pause();
+      setCurrent(e);
+      setPosition(0);
+      setDuration(0);
+      setWaitingForAudio(e.id);
+      workerMutation.mutate({ data: { episodeId: e.id, priority: "now", remake: false } });
       return;
     }
+    setWaitingForAudio(null);
     void persist();
-    if (current?.id === e.id) {
+    if (current?.id === e.id && current.audio) {
       audio.current
         ?.play()
         .then(() => setPlaying(true))
@@ -261,6 +311,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       if (first) play(first);
       return;
     }
+    if (!current.audio) { play(current); return; }
     if (playing) {
       audio.current?.pause();
       void persist();
@@ -347,6 +398,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       await supabase.auth.signOut();
     },
     refresh: () => void queryClient.invalidateQueries({ queryKey: ["radio-account"] }),
+    waitingForAudio,
+    cancelWaiting: () => setWaitingForAudio(null),
+    remakeAudio: e => workerMutation.mutate({ data: { episodeId: e.id, priority: "preload", remake: true } }),
   };
   return (
     <RadioContext.Provider value={value}>
@@ -382,7 +436,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
           next();
         }}
         onError={() => {
-          if (current) {
+          if (current?.audio) {
             setPlaying(false);
             toast.error("This audio is unavailable. Try again or refresh your library.");
           }

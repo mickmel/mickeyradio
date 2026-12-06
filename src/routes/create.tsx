@@ -23,7 +23,7 @@ function Create() {
       <div className="page-heading">
         <div className="eyebrow">YOUR NEXT ORIGINAL</div>
         <h1>Make something worth listening to.</h1>
-        <p>Write a short script. Turn it into a private, naturally narrated radio episode.</p>
+        <p>Finalize a script. Your home PC turns it into a private radio episode.</p>
       </div>
       {r.user ? (
         <form
@@ -84,18 +84,17 @@ function Create() {
           <div className="notice-panel">
             <ShieldCheck size={18} />
             <p>
-              Your script is sent to Gemini for narration and the audio is saved privately.
-              Generation uses credits. Up to five short episodes per hour.
+              Your home PC narrates this script with Kokoro, voice af_heart. Scripts and MP3s stay
+              private. No cloud narration or cloud fallback is used.
             </p>
           </div>
           <button className="button-primary" disabled={mutation.isPending}>
             <Sparkles size={16} />
-            {mutation.isPending ? "Narrating your episode…" : "Generate audio"}
+            {mutation.isPending ? "Saving your script…" : "Send to home PC"}
           </button>
           {mutation.isPending && (
             <p className="generation-status" role="status">
-              Your host is recording. Keep this page open while your audio is prepared; don’t start
-              it again.
+              Saving your final script and queuing it for your home PC.
             </p>
           )}
           {mutation.data && (

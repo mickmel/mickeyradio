@@ -22,6 +22,13 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StationsRouteImport } from './routes/stations'
 import { Route as StationsStationIdRouteImport } from './routes/stations.$stationId'
 import { Route as ApiPublicTelegramForwardRouteImport } from './routes/api/public/telegram/forward'
+import { Route as ApiPublicAiWorkerV1ClaimRouteImport } from './routes/api/public/ai-worker/v1/claim'
+import { Route as ApiPublicAiWorkerV1CompleteRouteImport } from './routes/api/public/ai-worker/v1/complete'
+import { Route as ApiPublicAiWorkerV1FailRouteImport } from './routes/api/public/ai-worker/v1/fail'
+import { Route as ApiPublicAiWorkerV1HeartbeatRouteImport } from './routes/api/public/ai-worker/v1/heartbeat'
+import { Route as ApiPublicAiWorkerV1ReleaseRouteImport } from './routes/api/public/ai-worker/v1/release'
+import { Route as ApiPublicAiWorkerV1RenewRouteImport } from './routes/api/public/ai-worker/v1/renew'
+import { Route as ApiPublicAiWorkerV1UploadJobIdAttemptIdRouteImport } from './routes/api/public/ai-worker/v1/upload/$jobId/$attemptId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -89,6 +96,47 @@ const ApiPublicTelegramForwardRoute =
     path: '/api/public/telegram/forward',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicAiWorkerV1ClaimRoute =
+  ApiPublicAiWorkerV1ClaimRouteImport.update({
+    id: '/api/public/ai-worker/v1/claim',
+    path: '/api/public/ai-worker/v1/claim',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAiWorkerV1CompleteRoute =
+  ApiPublicAiWorkerV1CompleteRouteImport.update({
+    id: '/api/public/ai-worker/v1/complete',
+    path: '/api/public/ai-worker/v1/complete',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAiWorkerV1FailRoute = ApiPublicAiWorkerV1FailRouteImport.update({
+  id: '/api/public/ai-worker/v1/fail',
+  path: '/api/public/ai-worker/v1/fail',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAiWorkerV1HeartbeatRoute =
+  ApiPublicAiWorkerV1HeartbeatRouteImport.update({
+    id: '/api/public/ai-worker/v1/heartbeat',
+    path: '/api/public/ai-worker/v1/heartbeat',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAiWorkerV1ReleaseRoute =
+  ApiPublicAiWorkerV1ReleaseRouteImport.update({
+    id: '/api/public/ai-worker/v1/release',
+    path: '/api/public/ai-worker/v1/release',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAiWorkerV1RenewRoute =
+  ApiPublicAiWorkerV1RenewRouteImport.update({
+    id: '/api/public/ai-worker/v1/renew',
+    path: '/api/public/ai-worker/v1/renew',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute =
+  ApiPublicAiWorkerV1UploadJobIdAttemptIdRouteImport.update({
+    id: '/api/public/ai-worker/v1/upload/$jobId/$attemptId',
+    path: '/api/public/ai-worker/v1/upload/$jobId/$attemptId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -104,6 +152,13 @@ export interface FileRoutesByFullPath {
   '/stations': typeof StationsRouteWithChildren
   '/stations/$stationId': typeof StationsStationIdRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
+  '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
+  '/api/public/ai-worker/v1/complete': typeof ApiPublicAiWorkerV1CompleteRoute
+  '/api/public/ai-worker/v1/fail': typeof ApiPublicAiWorkerV1FailRoute
+  '/api/public/ai-worker/v1/heartbeat': typeof ApiPublicAiWorkerV1HeartbeatRoute
+  '/api/public/ai-worker/v1/release': typeof ApiPublicAiWorkerV1ReleaseRoute
+  '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
+  '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -119,6 +174,13 @@ export interface FileRoutesByTo {
   '/stations': typeof StationsRouteWithChildren
   '/stations/$stationId': typeof StationsStationIdRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
+  '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
+  '/api/public/ai-worker/v1/complete': typeof ApiPublicAiWorkerV1CompleteRoute
+  '/api/public/ai-worker/v1/fail': typeof ApiPublicAiWorkerV1FailRoute
+  '/api/public/ai-worker/v1/heartbeat': typeof ApiPublicAiWorkerV1HeartbeatRoute
+  '/api/public/ai-worker/v1/release': typeof ApiPublicAiWorkerV1ReleaseRoute
+  '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
+  '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -135,6 +197,13 @@ export interface FileRoutesById {
   '/stations': typeof StationsRouteWithChildren
   '/stations/$stationId': typeof StationsStationIdRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
+  '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
+  '/api/public/ai-worker/v1/complete': typeof ApiPublicAiWorkerV1CompleteRoute
+  '/api/public/ai-worker/v1/fail': typeof ApiPublicAiWorkerV1FailRoute
+  '/api/public/ai-worker/v1/heartbeat': typeof ApiPublicAiWorkerV1HeartbeatRoute
+  '/api/public/ai-worker/v1/release': typeof ApiPublicAiWorkerV1ReleaseRoute
+  '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
+  '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -152,6 +221,13 @@ export interface FileRouteTypes {
     | '/stations'
     | '/stations/$stationId'
     | '/api/public/telegram/forward'
+    | '/api/public/ai-worker/v1/claim'
+    | '/api/public/ai-worker/v1/complete'
+    | '/api/public/ai-worker/v1/fail'
+    | '/api/public/ai-worker/v1/heartbeat'
+    | '/api/public/ai-worker/v1/release'
+    | '/api/public/ai-worker/v1/renew'
+    | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -167,6 +243,13 @@ export interface FileRouteTypes {
     | '/stations'
     | '/stations/$stationId'
     | '/api/public/telegram/forward'
+    | '/api/public/ai-worker/v1/claim'
+    | '/api/public/ai-worker/v1/complete'
+    | '/api/public/ai-worker/v1/fail'
+    | '/api/public/ai-worker/v1/heartbeat'
+    | '/api/public/ai-worker/v1/release'
+    | '/api/public/ai-worker/v1/renew'
+    | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
   id:
     | '__root__'
     | '/'
@@ -182,6 +265,13 @@ export interface FileRouteTypes {
     | '/stations'
     | '/stations/$stationId'
     | '/api/public/telegram/forward'
+    | '/api/public/ai-worker/v1/claim'
+    | '/api/public/ai-worker/v1/complete'
+    | '/api/public/ai-worker/v1/fail'
+    | '/api/public/ai-worker/v1/heartbeat'
+    | '/api/public/ai-worker/v1/release'
+    | '/api/public/ai-worker/v1/renew'
+    | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +287,13 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   StationsRoute: typeof StationsRouteWithChildren
   ApiPublicTelegramForwardRoute: typeof ApiPublicTelegramForwardRoute
+  ApiPublicAiWorkerV1ClaimRoute: typeof ApiPublicAiWorkerV1ClaimRoute
+  ApiPublicAiWorkerV1CompleteRoute: typeof ApiPublicAiWorkerV1CompleteRoute
+  ApiPublicAiWorkerV1FailRoute: typeof ApiPublicAiWorkerV1FailRoute
+  ApiPublicAiWorkerV1HeartbeatRoute: typeof ApiPublicAiWorkerV1HeartbeatRoute
+  ApiPublicAiWorkerV1ReleaseRoute: typeof ApiPublicAiWorkerV1ReleaseRoute
+  ApiPublicAiWorkerV1RenewRoute: typeof ApiPublicAiWorkerV1RenewRoute
+  ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute: typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +389,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTelegramForwardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ai-worker/v1/claim': {
+      id: '/api/public/ai-worker/v1/claim'
+      path: '/api/public/ai-worker/v1/claim'
+      fullPath: '/api/public/ai-worker/v1/claim'
+      preLoaderRoute: typeof ApiPublicAiWorkerV1ClaimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/ai-worker/v1/complete': {
+      id: '/api/public/ai-worker/v1/complete'
+      path: '/api/public/ai-worker/v1/complete'
+      fullPath: '/api/public/ai-worker/v1/complete'
+      preLoaderRoute: typeof ApiPublicAiWorkerV1CompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/ai-worker/v1/fail': {
+      id: '/api/public/ai-worker/v1/fail'
+      path: '/api/public/ai-worker/v1/fail'
+      fullPath: '/api/public/ai-worker/v1/fail'
+      preLoaderRoute: typeof ApiPublicAiWorkerV1FailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/ai-worker/v1/heartbeat': {
+      id: '/api/public/ai-worker/v1/heartbeat'
+      path: '/api/public/ai-worker/v1/heartbeat'
+      fullPath: '/api/public/ai-worker/v1/heartbeat'
+      preLoaderRoute: typeof ApiPublicAiWorkerV1HeartbeatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/ai-worker/v1/release': {
+      id: '/api/public/ai-worker/v1/release'
+      path: '/api/public/ai-worker/v1/release'
+      fullPath: '/api/public/ai-worker/v1/release'
+      preLoaderRoute: typeof ApiPublicAiWorkerV1ReleaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/ai-worker/v1/renew': {
+      id: '/api/public/ai-worker/v1/renew'
+      path: '/api/public/ai-worker/v1/renew'
+      fullPath: '/api/public/ai-worker/v1/renew'
+      preLoaderRoute: typeof ApiPublicAiWorkerV1RenewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/ai-worker/v1/upload/$jobId/$attemptId': {
+      id: '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
+      path: '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
+      fullPath: '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
+      preLoaderRoute: typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -320,6 +466,14 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   StationsRoute: StationsRouteWithChildren,
   ApiPublicTelegramForwardRoute: ApiPublicTelegramForwardRoute,
+  ApiPublicAiWorkerV1ClaimRoute: ApiPublicAiWorkerV1ClaimRoute,
+  ApiPublicAiWorkerV1CompleteRoute: ApiPublicAiWorkerV1CompleteRoute,
+  ApiPublicAiWorkerV1FailRoute: ApiPublicAiWorkerV1FailRoute,
+  ApiPublicAiWorkerV1HeartbeatRoute: ApiPublicAiWorkerV1HeartbeatRoute,
+  ApiPublicAiWorkerV1ReleaseRoute: ApiPublicAiWorkerV1ReleaseRoute,
+  ApiPublicAiWorkerV1RenewRoute: ApiPublicAiWorkerV1RenewRoute,
+  ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute:
+    ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

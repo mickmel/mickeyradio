@@ -30,6 +30,7 @@ import {
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useRadio } from "./radio-context";
 import { stations, stationFor, timeLabel } from "@/lib/radio";
+import { audioStatusLabel } from "@/lib/worker";
 const navigation = [
   { to: "/", label: "Home", icon: Home },
   { to: "/stations", label: "Stations", icon: Radio },
@@ -235,7 +236,9 @@ function Player() {
         <div>
           <strong>{e?.title ?? "Your next good listen starts here"}</strong>
           <span>
-            {e
+            {r.waitingForAudio
+              ? (() => { const waiting = r.episodes.find(x => x.id === r.waitingForAudio); return waiting && audioStatusLabel(waiting) === "Home PC hasn't picked this up" ? "Home PC hasn't picked this up" : "Making audio…"; })()
+              : e
               ? `${e.publisher ?? station.name}${e.sample ? " · Sample edition" : ""}`
               : "Choose an episode. Make a little time for you."}
           </span>
@@ -323,6 +326,10 @@ function Player() {
           <ChevronDown size={17} />
         </button>
       </div>
+      {r.waitingForAudio && <div className="worker-waiting-player" role="status">
+        <span>Making audio…</span>
+        <button onClick={r.cancelWaiting}>Cancel auto-play</button>
+      </div>}
       {expanded && (
         <div className="player-options">
           <h3>Now playing</h3>

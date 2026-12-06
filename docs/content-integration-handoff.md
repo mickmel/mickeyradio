@@ -2,7 +2,7 @@
 
 ## Implemented here
 
-Gmail inbox metadata (one batch, eight messages); primary Calendar events (next 24 hours); NWS Marietta, GA forecast; Ars Technica headline feed. Owner-only personal access is claimed only after verified app email matches the connected Gmail profile and is permanently pinned by a unique source_owner role. No visitor may grant themselves a role. Drafts and source links persist privately in Cloud. Narration is a separate user action using existing bounded generation, with personal sources locked to personal privacy.
+Gmail inbox metadata (one batch, eight messages); primary Calendar events (next 24 hours); NWS Marietta, GA forecast; Ars Technica headline feed. Owner-only personal access is claimed only after verified app email matches the connected Gmail profile and is permanently pinned by a unique source_owner role. No visitor may grant themselves a role. Drafts and source links persist privately in Cloud. Narration is a separate user action queuing the final draft for the home-PC worker (worker-api.md), with personal sources locked to personal privacy and no cloud TTS fallback.
 
 The app currently has no owner account. Sign up/confirm using the connected Gmail address, then pull a personal source to bind that verified user ID. A different verified mailbox is denied. Subsequent access uses the fixed user ID, not an editable profile.
 

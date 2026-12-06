@@ -34,7 +34,7 @@ use the editor.
 - The station registry is client-safe metadata shared by browsing and queue logic; add stations there and in the database together.
 - Guest content consists only of clearly marked, general development fixtures; all account-owned content uses owner-scoped Cloud RLS and private storage.
 - Persist preferences, bookmarks, queues, and progress to Cloud, never browser storage; update progress periodically and at playback transitions to limit writes.
-- Keep generation in authenticated server functions with the AI Gateway SDK; preserve unknown outcomes and never automatically replay generation.
+- Keep any AI script generation in authenticated server functions using the Gateway SDK; preserve unknown outcomes. Audio rendering uses the home worker only, with no cloud TTS fallback.
 - Use actual audio duration for queues and speed-adjusted budgets; passenger-safe queues exclude non-general episodes.
 - PWA support is manifest-only in this milestone; do not add offline workers without the guarded PWA workflow.
 
@@ -42,3 +42,7 @@ use the editor.
 - Personal source access uses the singleton source_owner role, initially claimed only after confirmed app identity matches the connected mailbox; it then stays pinned to that user ID to prevent visitor access.
 - Content source helpers live in content-sources.server.ts behind authenticated functions; bounded reads create private Cloud drafts, with narration separate and source privacy enforced server-side.
 - Shared Telegram delivery uses a signed forwarding route, single-use owner pairing and update-ID deduplication; never replace another app's bot webhook.
+- Worker job transitions live in atomic PostgreSQL functions; claims lock the token then jobs, and enqueue serializes by episode before locking jobs, avoiding duplicate work and lock-order deadlocks.
+- Worker tokens and leases are hash-only in Cloud, with explicit secret-column revokes; privileged worker operations first authenticate the token and scope every job to its owner.
+- Signed upload routes stream bounded MP3s to immutable attempt paths, with owner/attempt/expiry-bound HMAC and worker authentication; verify stored metadata before atomic completion.
+- RadioProvider polls only while audio is pending and owns the auto-play intent; queue persistence triggers bounded upcoming-script preloading without timer jobs in Cloud.

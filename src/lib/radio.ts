@@ -74,6 +74,11 @@ export type Episode = {
   publisher?: string;
   artwork?: string;
   sourceUrl?: string;
+  audioStatus?: "waiting" | "making" | "ready" | "failed";
+  audioError?: string;
+  scriptFinal?: boolean;
+  jobPriority?: "now" | "preload";
+  jobQueuedAt?: string;
 };
 export const stationFor = (id: string) => stations.find((s) => s.id === id) ?? stations[0];
 export function timeLabel(seconds: number) {

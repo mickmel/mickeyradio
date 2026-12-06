@@ -1,5 +1,12 @@
 # MickeyRadio current work
 
+## Home PC audio worker
+- [x] Secure, revocable worker token and atomic priority/lease/retry job API.
+- [x] Private signed MP3 uploads and duplicate-safe completion.
+- [x] Home-worker settings, episode states, Play now, automatic playback, and queue preloading; no cloud TTS.
+- [x] API contract in docs/worker-api.md; 52 tests pass, including live transactional checks; real HTTP upload and automatic playback checked on a test listener.
+- [ ] Publish this version and configure Relay Worker with the API URL and an owner-created token; actual home-PC Kokoro execution is not available in this sandbox.
+
 ## Personal content integrations
 - [x] Gmail and Calendar: linked, live retrieval checked without printing content; owner-only access and private reviewable scripts.
 - [x] Marietta, GA weather and Ars Technica headlines: live pulls and saved drafts checked in the app.
@@ -12,7 +19,7 @@
 - [ ] Chapter Walk must add read-only palace/chapter and existing-audio sharing; no supported retrieval API found.
 - [ ] Ripple Recall must add read-only subscribed deck/due-review sharing; no supported retrieval API found.
 - [ ] Verify shared Telegram pairing/sending/receiving after MickeyNotes forwarding is deployed; not exercised end-to-end yet.
-- [ ] Verify source-draft narration in the owner's account; existing narration reused, no additional paid generation performed this turn.
+- [ ] Verify source-draft narration in the owner's account after their Relay Worker connects; cloud narration is disabled.
 - Integration contracts and exact forwarding instructions are in docs/content-integration-handoff.md.
 
 ## Deferred full-prompt features
