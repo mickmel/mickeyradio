@@ -22,6 +22,20 @@
       "when": 1796596238595,
       "tag": "0002_podcast_episode_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796598262107,
+      "tag": "0003_private_source_drafts_and_owner_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796598291901,
+      "tag": "0004_private_telegram_forwarding",
+      "breakpoints": true
     }
   ]
 }

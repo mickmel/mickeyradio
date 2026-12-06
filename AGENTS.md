@@ -39,3 +39,6 @@ use the editor.
 - PWA support is manifest-only in this milestone; do not add offline workers without the guarded PWA workflow.
 
 - Podcast ingestion uses a fixed publisher feed with bounded XML parsing, host validation, and owner/GUID deduplication; never server-fetch arbitrary feed or enclosure URLs.
+- Personal source access uses the singleton source_owner role, initially claimed only after confirmed app identity matches the connected mailbox; it then stays pinned to that user ID to prevent visitor access.
+- Content source helpers live in content-sources.server.ts behind authenticated functions; bounded reads create private Cloud drafts, with narration separate and source privacy enforced server-side.
+- Shared Telegram delivery uses a signed forwarding route, single-use owner pairing and update-ID deduplication; never replace another app's bot webhook.

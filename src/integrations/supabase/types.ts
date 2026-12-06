@@ -232,6 +232,51 @@ export type Database = {
         }
         Relationships: []
       }
+      source_drafts: {
+        Row: {
+          fetched_at: string
+          id: string
+          privacy: string
+          script: string
+          source: string
+          source_links: NonNullable<Json>
+          station_id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          fetched_at?: string
+          id?: string
+          privacy: string
+          script: string
+          source: string
+          source_links?: NonNullable<Json>
+          station_id: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          fetched_at?: string
+          id?: string
+          privacy?: string
+          script?: string
+          source?: string
+          source_links?: NonNullable<Json>
+          station_id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_drafts_station_id_fkey"
+            columns: ["station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stations: {
         Row: {
           accent: string
@@ -257,6 +302,72 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_links: {
+        Row: {
+          chat_id: number | null
+          pairing_code: string | null
+          pairing_expires_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id?: number | null
+          pairing_code?: string | null
+          pairing_expires_at?: string | null
+          user_id: string
+        }
+        Update: {
+          chat_id?: number | null
+          pairing_code?: string | null
+          pairing_expires_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      telegram_messages: {
+        Row: {
+          chat_id: number
+          created_at: string
+          text: string
+          update_id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: number
+          created_at?: string
+          text: string
+          update_id: number
+          user_id: string
+        }
+        Update: {
+          chat_id?: number
+          created_at?: string
+          text?: string
+          update_id?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -265,7 +376,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      app_role: "source_owner"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -392,6 +503,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["source_owner"],
+    },
   },
 } as const

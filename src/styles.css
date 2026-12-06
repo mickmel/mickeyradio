@@ -2557,3 +2557,25 @@ input[type="range"] {
     margin-top: 15px;
   }
 }
+.source-draft-section {
+  margin-top: 36px;
+}
+.source-draft-section > p {
+  color: var(--muted-foreground);
+  margin: 12px 0 20px;
+}
+.source-draft-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.source-draft-section > .button-secondary {
+  margin: 12px 12px 12px 0;
+}
+.source-draft-section code {
+  overflow-wrap: anywhere;
+}
+.integration-card > .button-secondary {
+  margin-top: 16px;
+}

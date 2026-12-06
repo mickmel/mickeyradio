@@ -21,6 +21,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StationsRouteImport } from './routes/stations'
 import { Route as StationsStationIdRouteImport } from './routes/stations.$stationId'
+import { Route as ApiPublicTelegramForwardRouteImport } from './routes/api/public/telegram/forward'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +83,12 @@ const StationsStationIdRoute = StationsStationIdRouteImport.update({
   path: '/$stationId',
   getParentRoute: () => StationsRoute,
 } as any)
+const ApiPublicTelegramForwardRoute =
+  ApiPublicTelegramForwardRouteImport.update({
+    id: '/api/public/telegram/forward',
+    path: '/api/public/telegram/forward',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/stations': typeof StationsRouteWithChildren
   '/stations/$stationId': typeof StationsStationIdRoute
+  '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -110,6 +118,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/stations': typeof StationsRouteWithChildren
   '/stations/$stationId': typeof StationsStationIdRoute
+  '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -125,6 +134,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/stations': typeof StationsRouteWithChildren
   '/stations/$stationId': typeof StationsStationIdRoute
+  '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
+    | '/api/public/telegram/forward'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -155,6 +166,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
+    | '/api/public/telegram/forward'
   id:
     | '__root__'
     | '/'
@@ -169,6 +181,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
+    | '/api/public/telegram/forward'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -183,6 +196,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   StationsRoute: typeof StationsRouteWithChildren
+  ApiPublicTelegramForwardRoute: typeof ApiPublicTelegramForwardRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -271,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StationsStationIdRouteImport
       parentRoute: typeof StationsRoute
     }
+    '/api/public/telegram/forward': {
+      id: '/api/public/telegram/forward'
+      path: '/api/public/telegram/forward'
+      fullPath: '/api/public/telegram/forward'
+      preLoaderRoute: typeof ApiPublicTelegramForwardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -298,6 +319,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   StationsRoute: StationsRouteWithChildren,
+  ApiPublicTelegramForwardRoute: ApiPublicTelegramForwardRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
