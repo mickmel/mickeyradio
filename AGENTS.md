@@ -28,3 +28,14 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## MickeyRadio architecture
+- Keep the audio element and shared listening state in the root RadioProvider so navigation never restarts playback.
+- The station registry is client-safe metadata shared by browsing and queue logic; add stations there and in the database together.
+- Guest content consists only of clearly marked, general development fixtures; all account-owned content uses owner-scoped Cloud RLS and private storage.
+- Persist preferences, bookmarks, queues, and progress to Cloud, never browser storage; update progress periodically and at playback transitions to limit writes.
+- Keep generation in authenticated server functions with the AI Gateway SDK; preserve unknown outcomes and never automatically replay generation.
+- Use actual audio duration for queues and speed-adjusted budgets; passenger-safe queues exclude non-general episodes.
+- PWA support is manifest-only in this milestone; do not add offline workers without the guarded PWA workflow.
+
+- Podcast ingestion uses a fixed publisher feed with bounded XML parsing, host validation, and owner/GUID deduplication; never server-fetch arbitrary feed or enclosure URLs.

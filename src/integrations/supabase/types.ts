@@ -16,13 +16,18 @@ export type Database = {
     Tables: {
       episodes: {
         Row: {
+          artwork_url: string | null
           audio_path: string | null
+          audio_url: string | null
           created_at: string
           description: string
           duration_seconds: number
           id: string
           is_sample: boolean
           privacy: string
+          publisher: string | null
+          source_guid: string | null
+          source_url: string | null
           station_id: string
           title: string
           transcript: string
@@ -30,26 +35,36 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          artwork_url?: string | null
           audio_path?: string | null
+          audio_url?: string | null
           created_at?: string
           description?: string
           duration_seconds?: number
           id?: string
           is_sample?: boolean
           privacy?: string
+          publisher?: string | null
+          source_guid?: string | null
+          source_url?: string | null
           station_id: string
           title: string
           transcript?: string
           user_id: string
         }
         Update: {
+          artwork_url?: string | null
           audio_path?: string | null
+          audio_url?: string | null
           created_at?: string
           description?: string
           duration_seconds?: number
           id?: string
           is_sample?: boolean
           privacy?: string
+          publisher?: string | null
+          source_guid?: string | null
+          source_url?: string | null
           station_id?: string
           title?: string
           transcript?: string

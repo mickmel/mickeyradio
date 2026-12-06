@@ -1,19 +1,281 @@
-import {createFileRoute,Link} from '@tanstack/react-router';
-import {useState} from 'react';
-import {ArrowRight,Play,Sparkles,Clock,ArrowUpRight,Headphones,Radio,Sun,ShieldCheck} from 'lucide-react';
-import drive from '@/assets/drive.asset.json';
-import {useRadio} from '@/components/radio-context';
-import {EpisodeCard} from '@/components/episode-card';
-import {stations,radioHead,buildDrive,timeLabel} from '@/lib/radio';
-import {toast} from 'sonner';
-export const Route=createFileRoute('/')({head:()=>({...radioHead('Home'),meta:[...radioHead('Home').meta,{property:'og:image',content:drive.url},{name:'twitter:image',content:drive.url}]}),component:Index});
-function Index(){const r=useRadio();const [minutes,setMinutes]=useState(30);const [safe,setSafe]=useState(false);const [mode,setMode]=useState('Daily Mix');function makeDrive(){const selected=buildDrive(r.episodes,minutes,r.speed,safe);r.setQueue(selected);if(selected[0]){r.play(selected[0]);toast.success(`Your ${minutes}-minute drive is ready`,{description:`${selected.length} episodes · ${timeLabel(selected.reduce((n,e)=>n+e.duration/r.speed,0))} available. More programming will fill your drive as your library grows.`});}else toast.info('No playable episodes fit this drive yet.');}return <main className="page-content home-page">
- <div className="welcome-row"><div><div className="eyebrow muted-eyebrow"><span className="live-dot"/> YOUR DAY, ON YOUR FREQUENCY</div><h1>Good to have you here, Mickey<span className="greeting-dot">.</span></h1><p>A little clarity. A new idea. Something worth listening to.</p></div><div className="today-label"><Sun size={17}/><span>MAKE TODAY A GOOD LISTEN</span></div></div>
- <section className="drive-hero"><img src={drive.url} alt="A winding mountain road at sunrise" width={1792} height={1008} fetchPriority="high" className="drive-image"/><div className="drive-shade"/><div className="drive-content"><span className="hero-kicker"><Sparkles size={14}/> THE ROAD IS YOURS</span><h2>Make the most<br/>of your next drive.</h2><p>A personal mix of what matters, what’s next,<br className="desktop-break"/> and what makes you curious.</p><div className="duration-label"><Clock size={14}/> HOW MUCH TIME DO YOU HAVE?</div><div className="duration-presets">{[10,20,30,45,60,90].map(n=><button key={n} onClick={()=>setMinutes(n)} aria-pressed={minutes===n} className={minutes===n?'selected':''}>{n}<span> min</span></button>)}</div><div className="drive-actions"><button className="button-primary" onClick={makeDrive}><Sparkles size={16}/>Build My Drive<ArrowRight size={17}/></button><select aria-label="Listening mode" value={mode} onChange={e=>setMode(e.target.value)}><option>Daily Mix</option><option>Learning Drive</option><option>Morning Drive</option><option>Deep Dive</option></select></div></div><label className="passenger-toggle"><ShieldCheck size={14}/><span>Passenger-safe</span><input type="checkbox" checked={safe} onChange={e=>setSafe(e.target.checked)}/><span className="toggle-track"/></label><div className="hero-caption">A BETTER JOURNEY STARTS WITH A GOOD LISTEN</div></section>
- <section className="daily-mix"><div className="mix-icon"><AudioWave/></div><div className="daily-mix-copy"><div className="mix-title"><h3>Your Daily Mix</h3><span>MADE FOR YOU</span></div><p>Clarity, curiosity, and a little mental momentum. All in one queue.</p></div><button onClick={()=>{const all=r.episodes.filter(e=>e.audio);r.setQueue(all);if(all[0])r.play(all[0]);}}><Play size={15} fill="currentColor"/>Play My Daily Mix<ArrowRight size={15}/></button></section>
- <section className="home-section"><div className="section-heading"><div><h2>Ready for today <span className="section-count">{r.episodes.filter(e=>e.audio).length}</span></h2><p>A fresh start, a sharper mind, and a little wonder.</p></div><Link to="/library">View all<ArrowRight size={15}/></Link></div><div className="sample-note"><span/>DEVELOPMENT PREVIEW <span className="sample-note-copy">· Clearly labeled sample episodes. Your personal sources aren’t connected yet.</span></div><div className="episode-grid">{r.episodes.filter(e=>e.audio).slice(0,3).map(e=><EpisodeCard key={e.id} episode={e}/>)}</div></section>
- {Object.keys(r.progress).length>0&&<section className="home-section"><div className="section-heading"><div><h2>Pick up where you left off</h2><p>Good ideas are worth coming back to.</p></div><Link to="/library">Your library<ArrowRight size={15}/></Link></div><div className="continue-grid">{r.episodes.filter(e=>(r.progress[e.id]??0)>0&&(r.progress[e.id]??0)<e.duration*.95).map(e=><div className="continue-card" key={e.id}><EpisodeCard episode={e} compact/><div className="continue-progress"><span style={{width:`${Math.min(100,(r.progress[e.id]??0)/e.duration*100)}%`}}/></div><small>{timeLabel(Math.max(0,e.duration-(r.progress[e.id]??0)))} left</small></div>)}</div></section>}
- <section className="home-section"><div className="section-heading"><div><h2>Six stations. One curious you.</h2><p>A whole network, tuned to your life.</p></div><Link to="/stations">Explore stations<ArrowRight size={15}/></Link></div><div className="station-grid">{stations.map((s,i)=>{const available=r.episodes.filter(e=>e.stationId===s.id);return <Link to="/stations/$stationId" params={{stationId:s.id}} key={s.id} className="station-card"><div className="station-cover"><img src={s.art} alt="" width={512} height={512} loading="lazy"/><span className="station-number">0{i+1}</span><div className="station-art-type"><span>MICKEYRADIO ORIGINAL</span><strong>{s.name}</strong><span className={`tone-${s.accent}`}>ON YOUR FREQUENCY</span></div><ArrowUpRight className="station-arrow" size={21}/></div><h3>{s.name}</h3><p>{s.description}</p><div className="station-meta"><span className={`station-meta-dot tone-${s.accent}`}/>{available.length?`${available.length} sample episode · ${timeLabel(available.reduce((n,e)=>n+e.duration,0))}`:'Ready for your sources'}</div></Link>;})}</div></section>
- <section className="closing-strip"><span className="closing-icon"><Headphones size={27}/></span><div><h3>Less scrolling. More discovering.</h3><p>Your next favorite idea might be one good listen away.</p></div><Link to="/stations">Find your frequency<ArrowUpRight size={16}/></Link></section>
- </main>;}
-function AudioWave(){return <div className="audio-wave">{[12,22,32,20,38,26,16].map((h,i)=><i key={i} style={{height:h}}/>)}</div>;}
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  ArrowRight,
+  Play,
+  Sparkles,
+  Clock,
+  ArrowUpRight,
+  Headphones,
+  Radio,
+  Sun,
+  ShieldCheck,
+} from "lucide-react";
+import drive from "@/assets/drive.asset.json";
+import { useRadio } from "@/components/radio-context";
+import { EpisodeCard } from "@/components/episode-card";
+import { stations, radioHead, buildDrive, timeLabel } from "@/lib/radio";
+import { toast } from "sonner";
+export const Route = createFileRoute("/")({
+  head: () => ({
+    ...radioHead("Home"),
+    meta: [
+      ...radioHead("Home").meta,
+      { property: "og:image", content: drive.url },
+      { name: "twitter:image", content: drive.url },
+    ],
+  }),
+  component: Index,
+});
+function Index() {
+  const r = useRadio();
+  const [minutes, setMinutes] = useState(30);
+  const [safe, setSafe] = useState(false);
+  const [mode, setMode] = useState("Daily Mix");
+  function makeDrive() {
+    const selected = buildDrive(r.episodes, minutes, r.speed, safe, mode);
+    r.setQueue(selected);
+    if (selected[0]) {
+      r.play(selected[0]);
+      toast.success(`Your ${minutes}-minute drive is ready`, {
+        description: `${selected.length} episodes · ${timeLabel(selected.reduce((n, e) => n + e.duration / r.speed, 0))} available. More programming will fill your drive as your library grows.`,
+      });
+    } else toast.info("No playable episodes fit this drive yet.");
+  }
+  return (
+    <main className="page-content home-page">
+      <div className="welcome-row">
+        <div>
+          <div className="eyebrow muted-eyebrow">
+            <span className="live-dot" /> YOUR DAY, ON YOUR FREQUENCY
+          </div>
+          <h1>
+            Good to have you here, Mickey<span className="greeting-dot">.</span>
+          </h1>
+          <p>A little clarity. A new idea. Something worth listening to.</p>
+        </div>
+        <div className="today-label">
+          <Sun size={17} />
+          <span>MAKE TODAY A GOOD LISTEN</span>
+        </div>
+      </div>
+      <section className="drive-hero">
+        <img
+          src={drive.url}
+          alt="A winding mountain road at sunrise"
+          width={1792}
+          height={1008}
+          fetchPriority="high"
+          className="drive-image"
+        />
+        <div className="drive-shade" />
+        <div className="drive-content">
+          <span className="hero-kicker">
+            <Sparkles size={14} /> THE ROAD IS YOURS
+          </span>
+          <h2>
+            Make the most
+            <br />
+            of your next drive.
+          </h2>
+          <p>
+            A personal mix of what matters, what’s next,
+            <br className="desktop-break" /> and what makes you curious.
+          </p>
+          <div className="duration-label">
+            <Clock size={14} /> HOW MUCH TIME DO YOU HAVE?
+          </div>
+          <div className="duration-presets">
+            {[10, 20, 30, 45, 60, 90].map((n) => (
+              <button
+                key={n}
+                onClick={() => setMinutes(n)}
+                aria-pressed={minutes === n}
+                className={minutes === n ? "selected" : ""}
+              >
+                {n}
+                <span> min</span>
+              </button>
+            ))}
+          </div>
+          <div className="drive-actions">
+            <button className="button-primary" onClick={makeDrive}>
+              <Sparkles size={16} />
+              Build My Drive
+              <ArrowRight size={17} />
+            </button>
+            <select
+              aria-label="Listening mode"
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+            >
+              <option>Daily Mix</option>
+              <option>Learning Drive</option>
+              <option>Morning Drive</option>
+              <option>Deep Dive</option>
+            </select>
+          </div>
+        </div>
+        <label className="passenger-toggle">
+          <ShieldCheck size={14} />
+          <span>Passenger-safe</span>
+          <input type="checkbox" checked={safe} onChange={(e) => setSafe(e.target.checked)} />
+          <span className="toggle-track" />
+        </label>
+        <div className="hero-caption">A BETTER JOURNEY STARTS WITH A GOOD LISTEN</div>
+      </section>
+      <section className="daily-mix">
+        <div className="mix-icon">
+          <AudioWave />
+        </div>
+        <div className="daily-mix-copy">
+          <div className="mix-title">
+            <h3>Your Daily Mix</h3>
+            <span>MADE FOR YOU</span>
+          </div>
+          <p>Clarity, curiosity, and a little mental momentum. All in one queue.</p>
+        </div>
+        <button
+          onClick={() => {
+            const all = buildDrive(r.episodes, 90, r.speed, safe);
+            r.setQueue(all);
+            if (all[0]) r.play(all[0]);
+          }}
+        >
+          <Play size={15} fill="currentColor" />
+          Play My Daily Mix
+          <ArrowRight size={15} />
+        </button>
+      </section>
+      <section className="home-section">
+        <div className="section-heading">
+          <div>
+            <h2>
+              Ready for today{" "}
+              <span className="section-count">{r.episodes.filter((e) => e.audio).length}</span>
+            </h2>
+            <p>A fresh start, a sharper mind, and a little wonder.</p>
+          </div>
+          <Link to="/library">
+            View all
+            <ArrowRight size={15} />
+          </Link>
+        </div>
+        <div className="sample-note">
+          <span />
+          DEVELOPMENT PREVIEW{" "}
+          <span className="sample-note-copy">
+            · Clearly labeled sample episodes. Your personal sources aren’t connected yet.
+          </span>
+        </div>
+        <div className="episode-grid">
+          {r.episodes
+            .filter((e) => e.audio)
+            .slice(0, 3)
+            .map((e) => (
+              <EpisodeCard key={e.id} episode={e} />
+            ))}
+        </div>
+      </section>
+      {Object.keys(r.progress).length > 0 && (
+        <section className="home-section">
+          <div className="section-heading">
+            <div>
+              <h2>Pick up where you left off</h2>
+              <p>Good ideas are worth coming back to.</p>
+            </div>
+            <Link to="/library">
+              Your library
+              <ArrowRight size={15} />
+            </Link>
+          </div>
+          <div className="continue-grid">
+            {r.episodes
+              .filter(
+                (e) => (r.progress[e.id] ?? 0) > 0 && (r.progress[e.id] ?? 0) < e.duration * 0.95,
+              )
+              .map((e) => (
+                <div className="continue-card" key={e.id}>
+                  <EpisodeCard episode={e} compact />
+                  <div className="continue-progress">
+                    <span
+                      style={{
+                        width: `${Math.min(100, ((r.progress[e.id] ?? 0) / e.duration) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <small>{timeLabel(Math.max(0, e.duration - (r.progress[e.id] ?? 0)))} left</small>
+                </div>
+              ))}
+          </div>
+        </section>
+      )}
+      <section className="home-section">
+        <div className="section-heading">
+          <div>
+            <h2>Six stations. One curious you.</h2>
+            <p>A whole network, tuned to your life.</p>
+          </div>
+          <Link to="/stations">
+            Explore stations
+            <ArrowRight size={15} />
+          </Link>
+        </div>
+        <div className="station-grid">
+          {stations.map((s, i) => {
+            const available = r.episodes.filter((e) => e.stationId === s.id);
+            return (
+              <Link
+                to="/stations/$stationId"
+                params={{ stationId: s.id }}
+                key={s.id}
+                className="station-card"
+              >
+                <div className="station-cover">
+                  <img src={s.art} alt="" width={512} height={512} loading="lazy" />
+                  <span className="station-number">0{i + 1}</span>
+                  <div className="station-art-type">
+                    <span>MICKEYRADIO ORIGINAL</span>
+                    <strong>{s.name}</strong>
+                    <span className={`tone-${s.accent}`}>ON YOUR FREQUENCY</span>
+                  </div>
+                  <ArrowUpRight className="station-arrow" size={21} />
+                </div>
+                <h3>{s.name}</h3>
+                <p>{s.description}</p>
+                <div className="station-meta">
+                  <span className={`station-meta-dot tone-${s.accent}`} />
+                  {available.length
+                    ? `${available.length} episode${available.length === 1 ? "" : "s"} · ${timeLabel(available.reduce((n, e) => n + e.duration, 0))}`
+                    : "Ready for your sources"}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+      <section className="closing-strip">
+        <span className="closing-icon">
+          <Headphones size={27} />
+        </span>
+        <div>
+          <h3>Less scrolling. More discovering.</h3>
+          <p>Your next favorite idea might be one good listen away.</p>
+        </div>
+        <Link to="/stations">
+          Find your frequency
+          <ArrowUpRight size={16} />
+        </Link>
+      </section>
+    </main>
+  );
+}
+function AudioWave() {
+  return (
+    <div className="audio-wave">
+      {[12, 22, 32, 20, 38, 26, 16].map((h, i) => (
+        <i key={i} style={{ height: h }} />
+      ))}
+    </div>
+  );
+}

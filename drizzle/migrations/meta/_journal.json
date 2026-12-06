@@ -8,6 +8,20 @@
       "when": 1796595587685,
       "tag": "0000_mickeyradio_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796596051195,
+      "tag": "0001_private_audio_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796596238595,
+      "tag": "0002_podcast_episode_sources",
+      "breakpoints": true
     }
   ]
 }

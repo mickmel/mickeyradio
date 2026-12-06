@@ -14,8 +14,10 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as IntegrationsRouteImport } from './routes/integrations'
 import { Route as LibraryRouteImport } from './routes/library'
+import { Route as PodcastsRouteImport } from './routes/podcasts'
 import { Route as QueueRouteImport } from './routes/queue'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StationsRouteImport } from './routes/stations'
 import { Route as StationsStationIdRouteImport } from './routes/stations.$stationId'
@@ -45,6 +47,11 @@ const LibraryRoute = LibraryRouteImport.update({
   path: '/library',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PodcastsRoute = PodcastsRouteImport.update({
+  id: '/podcasts',
+  path: '/podcasts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QueueRoute = QueueRouteImport.update({
   id: '/queue',
   path: '/queue',
@@ -53,6 +60,11 @@ const QueueRoute = QueueRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -77,8 +89,10 @@ export interface FileRoutesByFullPath {
   '/create': typeof CreateRoute
   '/integrations': typeof IntegrationsRoute
   '/library': typeof LibraryRoute
+  '/podcasts': typeof PodcastsRoute
   '/queue': typeof QueueRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/stations': typeof StationsRouteWithChildren
   '/stations/$stationId': typeof StationsStationIdRoute
@@ -89,8 +103,10 @@ export interface FileRoutesByTo {
   '/create': typeof CreateRoute
   '/integrations': typeof IntegrationsRoute
   '/library': typeof LibraryRoute
+  '/podcasts': typeof PodcastsRoute
   '/queue': typeof QueueRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/stations': typeof StationsRouteWithChildren
   '/stations/$stationId': typeof StationsStationIdRoute
@@ -102,8 +118,10 @@ export interface FileRoutesById {
   '/create': typeof CreateRoute
   '/integrations': typeof IntegrationsRoute
   '/library': typeof LibraryRoute
+  '/podcasts': typeof PodcastsRoute
   '/queue': typeof QueueRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/stations': typeof StationsRouteWithChildren
   '/stations/$stationId': typeof StationsStationIdRoute
@@ -116,8 +134,10 @@ export interface FileRouteTypes {
     | '/create'
     | '/integrations'
     | '/library'
+    | '/podcasts'
     | '/queue'
     | '/reset-password'
+    | '/search'
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
@@ -128,8 +148,10 @@ export interface FileRouteTypes {
     | '/create'
     | '/integrations'
     | '/library'
+    | '/podcasts'
     | '/queue'
     | '/reset-password'
+    | '/search'
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
@@ -140,8 +162,10 @@ export interface FileRouteTypes {
     | '/create'
     | '/integrations'
     | '/library'
+    | '/podcasts'
     | '/queue'
     | '/reset-password'
+    | '/search'
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
@@ -153,8 +177,10 @@ export interface RootRouteChildren {
   CreateRoute: typeof CreateRoute
   IntegrationsRoute: typeof IntegrationsRoute
   LibraryRoute: typeof LibraryRoute
+  PodcastsRoute: typeof PodcastsRoute
   QueueRoute: typeof QueueRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   StationsRoute: typeof StationsRouteWithChildren
 }
@@ -196,6 +222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/podcasts': {
+      id: '/podcasts'
+      path: '/podcasts'
+      fullPath: '/podcasts'
+      preLoaderRoute: typeof PodcastsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/queue': {
       id: '/queue'
       path: '/queue'
@@ -208,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -252,8 +292,10 @@ const rootRouteChildren: RootRouteChildren = {
   CreateRoute: CreateRoute,
   IntegrationsRoute: IntegrationsRoute,
   LibraryRoute: LibraryRoute,
+  PodcastsRoute: PodcastsRoute,
   QueueRoute: QueueRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   StationsRoute: StationsRouteWithChildren,
 }
