@@ -1,0 +1,7 @@
+import {Play,Bookmark,Plus,Headphones} from 'lucide-react';
+import {useRadio} from './radio-context';
+import {stationFor,timeLabel,type Episode} from '@/lib/radio';
+export function EpisodeCard({episode,compact=false}:{episode:Episode;compact?:boolean}){const r=useRadio();const station=stationFor(episode.stationId);return <article className={compact?'episode-row':'episode-card'}>
+ <div className="episode-art"><img src={station.art} width={512} height={512} alt="" loading="lazy"/><span className={`art-label tone-${station.accent}`}>{station.name}</span><button className="cover-play" aria-label={`Play ${episode.title}`} onClick={()=>r.play(episode)}><Play size={20} fill="currentColor"/></button>{!compact&&<span className="duration-badge"><Headphones size={12}/>{timeLabel(episode.duration)}</span>}</div>
+ <div className="episode-copy"><div className={`eyebrow tone-${station.accent}`}>{station.name}</div><h3>{episode.title}</h3><p>{episode.description}</p><div className="episode-footer"><span>Sample edition <span className="dot-separator">·</span> {timeLabel(episode.duration)}</span><div><button aria-label={`Add ${episode.title} to queue`} onClick={()=>{r.setQueue([...r.queue.filter(e=>e.id!==episode.id),episode]);}}><Plus size={16}/></button><button aria-label={`Save ${episode.title}`} onClick={()=>r.save(episode.id)} className={r.saved.includes(episode.id)?'is-saved':''}><Bookmark size={16}/></button></div></div></div>
+ </article>;}
