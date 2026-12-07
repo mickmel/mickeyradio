@@ -14,12 +14,16 @@ import { pairTelegram, telegramInbox, sendRadioTelegram } from "@/lib/telegram.f
 import { sourceNames, type ContentSource } from "@/lib/content-sources";
 import type { Tables } from "@/integrations/supabase/types";
 import { MickeyNotesPanel } from "@/components/mickeynotes-panel";
+import { RippleRecallPanel } from "@/components/ripple-recall-panel";
 export const Route = createFileRoute("/_authenticated/integrations")({
-  validateSearch: (s): { mnKind?: string; mnQ?: string; mnId?: string; mnCursor?: string } => ({
+  validateSearch: (s): { mnKind?: string; mnQ?: string; mnId?: string; mnCursor?: string; rrKind?: string | undefined; rrDeck?: string | undefined; rrCursor?: string | undefined } => ({
     ...(typeof s["mnKind"] === "string" ? { mnKind: s["mnKind"] } : {}),
     ...(typeof s["mnQ"] === "string" ? { mnQ: s["mnQ"] } : {}),
     ...(typeof s["mnId"] === "string" ? { mnId: s["mnId"] } : {}),
     ...(typeof s["mnCursor"] === "string" ? { mnCursor: s["mnCursor"] } : {}),
+    ...(typeof s["rrKind"] === "string" ? { rrKind: s["rrKind"] } : {}),
+    ...(typeof s["rrDeck"] === "string" ? { rrDeck: s["rrDeck"] } : {}),
+    ...(typeof s["rrCursor"] === "string" ? { rrCursor: s["rrCursor"] } : {}),
   }),
   head: () => radioHead("Integrations"),
   component: Integrations,
@@ -121,11 +125,6 @@ function Integrations() {
             text: "Add a read-only palace and chapter sharing feature in Chapter Walk, including existing audio. MickeyRadio will not trigger Chapter Walk generation or invent palaces.",
             station: "Chapter Walk Radio",
           },
-          {
-            name: "Ripple Recall",
-            text: "Add read-only sharing for subscribed decks and due review content in Ripple Recall. No review progress will be changed by listening.",
-            station: "Brain Gym",
-          },
         ].map((source) => (
           <article className="integration-card" key={source.name}>
             <div className="integration-title">
@@ -143,6 +142,7 @@ function Integrations() {
       {mutation.data && <p role="status">{mutation.data.message}</p>}
       {mutation.error && <p role="alert">Content could not be pulled. Try again later.</p>}
       <MickeyNotesPanel onDraft={setSelected} />
+      <RippleRecallPanel />
       <section className="source-draft-section">
         <h2>Your source drafts</h2>
         <p>

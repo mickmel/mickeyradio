@@ -1,5 +1,10 @@
 # MickeyRadio current work
 
+## Ripple Recall controls
+- [x] Add owner-only subscribed-deck and due-content browsing with bounded pagination and text-only answers.
+- [x] Real decks and due reads passed; read-only rules and anonymous/non-Google denial checked. Browser fixtures verified selection, answer disclosure, pagination, refresh and mobile layout.
+- [ ] Owner's Google-session browsing check and publication remain pending; the sandbox session correctly cannot pass the Google-only gate.
+
 ## Real daily mix
 - [x] Fix the reproduced published-runtime rejection of redirect:error across Calendar, weather, news, MickeyNotes and podcasts; manual mode and explicit redirect rejection verified in workerd, real Calendar/weather/news reads passed.
 - [x] Owner approved publishing the verified request-mode fix; deployment requested.
@@ -37,7 +42,7 @@
 ## Waiting on owner or source projects
 - [x] MickeyNotes sharing is deployed and its key is verified through the existing private connection.
 - [ ] Chapter Walk sharing is prepared in its project; MickeyRadio retrieval and production testing still await connection work.
-- [ ] Ripple Recall must add read-only subscribed deck/due-review sharing; no supported retrieval API found.
+- [x] Ripple Recall sharing is published; private connection and read-only identity check verified.
 - [ ] Verify shared Telegram pairing/sending/receiving after MickeyNotes forwarding is deployed; not exercised end-to-end yet.
 - [ ] Verify source-draft narration in the owner's account after their Relay Worker connects; cloud narration is disabled.
 - Integration contracts and exact forwarding instructions are in docs/content-integration-handoff.md.
