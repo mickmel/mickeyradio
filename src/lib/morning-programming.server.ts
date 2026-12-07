@@ -18,6 +18,9 @@ export async function prepareScheduledMorning(db: SupabaseClient<Database>, now 
     if (claim.data) claimed.push({ source, lease });
   }
   if (!claimed.length) return { ok: true, skipped: false };
+  // Brain Gym and Curiosity Radio are best-effort, owner/day-stable editions.
+  const { prepareStationProgram } = await import("./station-programs.server");
+  await Promise.all((["brain", "curiosity"] as const).map(station => prepareStationProgram(db, userId, station, true).catch(() => console.error("Scheduled station unavailable", { station }))));
   let episode: string | null = null;
   try {
     episode = (await prepareDailyMix(db, userId, { day: window.day })).episodeIds[0] ?? null;

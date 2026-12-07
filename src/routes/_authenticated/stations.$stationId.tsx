@@ -3,6 +3,7 @@ import { stations, radioHead, stationFor } from "@/lib/radio";
 import { useRadio } from "@/components/radio-context";
 import { EpisodeCard } from "@/components/episode-card";
 import { ChapterWalkPanel } from "@/components/chapter-walk-panel";
+import { StationProgramPanel } from "@/components/station-program-panel";
 import { Play, Plug, ArrowRight } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/stations/$stationId")({
   validateSearch: (search): { cwBook?: string | undefined; cwChapter?: string | undefined; cwMode?: string | undefined } => ({
@@ -46,6 +47,7 @@ function StationPage() {
         </div>
       </div>
       {stationId === "chapter" && <ChapterWalkPanel />}
+      {(stationId === "brain" || stationId === "curiosity") && <StationProgramPanel station={stationId} />}
       <div className="section-heading">
         <h2>Episodes</h2>
         <span>{episodes.length} available</span>
