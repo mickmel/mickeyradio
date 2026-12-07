@@ -2661,6 +2661,8 @@ input[type="range"] {
 .feed-management { margin-top:40px; }
 .feed-row { display:flex; gap:14px; align-items:center; padding:18px 0; border-top:1px solid var(--border); }
 .feed-row > svg { color:var(--teal); flex-shrink:0; }
+.feed-cover { display:grid; place-items:center; width:56px; height:56px; flex-shrink:0; border-radius:8px; overflow:hidden; background:var(--muted); color:var(--teal); }
+.feed-cover img { width:100%; height:100%; object-fit:cover; }
 .feed-row > div { flex:1; min-width:0; }
 .feed-row h3 { font-size:14px; }
 .feed-row p { font-size:10px; color:var(--muted-foreground); margin-top:5px; overflow-wrap:anywhere; }
@@ -2698,7 +2700,7 @@ input[type="range"] {
  .podcast-inbox-copy h2 { font-size:14px; }
  .podcast-inbox-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; }
  .podcast-inbox-actions button { flex:1; }
- .feed-row { display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:12px; }
+ .feed-row { display:grid; grid-template-columns:56px minmax(0,1fr) auto; gap:12px; }
  .feed-row > button:last-child { grid-column:3; }
  .feed-row > button:not(:last-child) { grid-column:2; justify-self:start; }
  .clip-card { padding:18px; }

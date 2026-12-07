@@ -5,8 +5,9 @@ import { addFeedWithReaderInput, refreshFeedInput, feedIdInput, inboxInput, podc
 
 export const listPodcastFeeds = createServerFn({ method: "GET" }).middleware([requireRadioOwner]).handler(async ({ context }) => {
   setResponseHeader("Cache-Control", "private, no-store");
-  const result = await context.supabase.from("podcast_feeds").select("id,url,title,last_refreshed_at").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(200);
-  if (result.error) throw new Error("Your subscribed feeds could not be loaded."); return result.data;
+  const result = await context.supabase.from("podcast_feeds").select("id,url,title,last_refreshed_at,episodes(artwork_url)").eq("user_id", context.userId).not("episodes.artwork_url", "is", null).order("created_at", { ascending: false }).limit(200).limit(1, { referencedTable: "episodes" });
+  if (result.error) throw new Error("Your subscribed feeds could not be loaded.");
+  return result.data.map(({ episodes, ...feed }) => ({ ...feed, artwork: episodes[0]?.artwork_url ?? null }));
 });
 export const addPodcastFeed = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(addFeedWithReaderInput).handler(async ({ data, context }) => {
   const { readPodcastForImport, syncPodcastFeed } = await import("./podcast-player.server");
