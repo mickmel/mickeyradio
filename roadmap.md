@@ -1,5 +1,12 @@
 # MickeyRadio current work
 
+## Podcast player and listening clips
+- [x] Manual public RSS subscriptions; latest 10 episodes per new feed and bounded refresh, with a unified new/queued/archived inbox.
+- [x] Private atomic archive-or-queue curation; drag reorder with native touch and keyboard alternatives checked in the browser.
+- [x] One-tap source-time clips for all playable audio, private thoughts, exact replay and 15-second-before/30-second-after contextual replay; browser fixture confirmed 123.456-second marker and playback stopping.
+- [x] Rule tests and real public Planet Money feed reading passed; anonymous/non-Google handlers denied, desktop/mobile fixture controls verified.
+- [ ] Publish and check real subscription, curation persistence and publisher playback in the owner's confirmed Google session; sandbox credentials correctly cannot perform those private actions.
+
 ## Global voice notes
 - [x] Root microphone shortcut, bounded in-app recording, owner-only transcription and durable private kept notes.
 - [x] Native browser recorder and fixture capture flow checked on desktop/mobile; microphone-denied fallback and navigation retention passed. Real non-personal speech transcription passed. Cloud fixture persistence and same-ID retry verified; fixture removed. Anonymous/non-Google private calls denied.

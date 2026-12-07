@@ -44,6 +44,10 @@ describe("Drive selection", () => {
   it("never selects test or sample audio for a real mix", () => {
     expect(buildDrive([{ ...episode("test", 10), sample: true }, episode("real", 20)], 10).map(e => e.id)).toEqual(["real"]);
   });
+  it("never chooses uncurated or archived podcasts for an automatic drive", () => {
+    const podcast = { ...episode("chosen", 20), publisher: "A podcast", inboxState: "queued" };
+    expect(buildDrive([{ ...podcast, id: "new", inboxState: "new" }, { ...podcast, id: "archived", inboxState: "archived" }, podcast], 10).map(e => e.id)).toEqual(["chosen"]);
+  });
 });
 describe("Audio duration", () => {
   it("reads actual PCM duration rather than estimating script length", () => {

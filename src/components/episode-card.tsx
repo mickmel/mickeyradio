@@ -48,7 +48,7 @@ export function EpisodeCard({ episode, compact = false }: { episode: Episode; co
             <button
               aria-label={`Add ${episode.title} to queue`}
               onClick={() => {
-                r.setQueue([...r.queue.filter((e) => e.id !== episode.id), episode]);
+                r.addToQueue(episode);
               }}
             >
               <Plus size={16} />

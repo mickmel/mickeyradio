@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   Plug,
   AudioLines,
+  Scissors,
 } from "lucide-react";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useRadio } from "./radio-context";
@@ -36,6 +37,8 @@ const navigation = [
   { to: "/stations", label: "Stations", icon: Radio },
   { to: "/queue", label: "Queue", icon: ListMusic },
   { to: "/library", label: "Library", icon: Library },
+  { to: "/podcasts", label: "Podcasts", icon: Headphones },
+  { to: "/clips", label: "Clips", icon: Scissors },
 ] as const;
 const stationIcons = {
   sun: Sun,
@@ -120,10 +123,6 @@ export function RadioShell({ children }: { children: ReactNode }) {
             <Settings size={19} />
             Settings
           </Link>
-          <Link to="/podcasts" className="nav-item">
-            <Headphones size={18} />
-            Real podcasts
-          </Link>
           <Link to="/integrations" className="nav-item">
             <Plug size={18} />
             Integrations
@@ -156,6 +155,8 @@ export function RadioShell({ children }: { children: ReactNode }) {
                       ? "Library"
                       : path.includes("settings")
                         ? "Settings"
+                        : path.includes("podcasts") ? "Podcasts"
+                        : path.includes("clips") ? "Clips"
                         : path.includes("integrations")
                           ? "Integrations"
                           : "Account"}
@@ -247,10 +248,11 @@ function Player() {
           className="player-bookmark"
           aria-label="Save current episode"
           disabled={!e}
-          onClick={() => e && r.save(e.id)}
+          onClick={event => { event.stopPropagation(); if (e) r.save(e.id); }}
         >
           <Bookmark size={17} />
         </button>
+        <button className="player-clip" aria-label="Clip this moment" disabled={!r.canClip || r.clipping} title="Save the exact playback timestamp" onClick={event => { event.stopPropagation(); r.clip(); }}><Scissors size={18} />{r.clipping ? "Saving…" : "Clip"}</button>
       </div>
       <div className="player-center">
         <div className="player-controls">
@@ -295,7 +297,7 @@ function Player() {
             type="range"
             min="0"
             max={r.duration || e?.duration || 1}
-            step=".1"
+            step=".001"
             value={r.position}
             onChange={(event) => r.seek(Number(event.target.value))}
           />

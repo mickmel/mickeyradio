@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { stationFor, type Episode } from "@/lib/radio";
 import { useServerFn } from "@tanstack/react-start";
 import { enqueueWorkerEpisode } from "@/lib/worker.functions";
+import { saveListeningClip } from "@/lib/listening-clips.functions";
+import { curatePodcastEpisode } from "@/lib/podcast-player.functions";
 
 type Progress = Record<string, number>;
 type RadioState = {
@@ -25,6 +27,11 @@ type RadioState = {
   theme: string;
   ready: boolean;
   play: (e: Episode) => void;
+  playAt: (e: Episode, position: number, end?: number) => void;
+  clip: () => void;
+  clipping: boolean;
+  canClip: boolean;
+  addToQueue: (e: Episode) => void;
   toggle: () => void;
   seek: (n: number) => void;
   next: () => void;
@@ -55,6 +62,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [loadedAudioId, setLoadedAudioId] = useState<string | null>(null);
   const [queue, setQueueState] = useState<Episode[]>([]);
   const [speed, setSpeedState] = useState(1);
   const [volume, setVolumeState] = useState(0.8);
@@ -68,6 +76,20 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     onError: () => { setWaitingForAudio(null); toast.error("Your episode could not be queued for your home PC."); },
   });
   const audio = useRef<HTMLAudioElement | null>(null);
+  const pendingSeek = useRef<number | null>(null);
+  const previewEnd = useRef<number | null>(null);
+  const previewMode = useRef(false);
+  const pendingClip = useRef<{ id: string; episodeId: string; position: number } | null>(null);
+  const saveClip = useServerFn(saveListeningClip);
+  const clipMutation = useMutation({ mutationFn: saveClip, retry: false,
+    onSuccess: ({ position }) => { pendingClip.current = null; void queryClient.invalidateQueries({ queryKey: ["listening-clips"] }); toast.success(`Clipped at ${Math.floor(position / 60)}:${String(Math.floor(position % 60)).padStart(2, "0")}. Find it in Clips.`); },
+    onError: () => toast.error("Clip could not be saved. Tap Clip again to retry this same moment."),
+  });
+  const curate = useServerFn(curatePodcastEpisode);
+  const queueMutation = useMutation({ mutationFn: async (episode: Episode) => { await curate({ data: { id: episode.id, action: "queued" } }); return episode; },
+    onSuccess: episode => { const q = stateRef.current.queue; if (!q.some(e => e.id === episode.id)) { const next = [...q, episode]; setQueueState(next); stateRef.current.queue = next; void persist(); } void queryClient.invalidateQueries({ queryKey: ["podcast-inbox"] }); void queryClient.invalidateQueries({ queryKey: ["radio-account"] }); toast.success("Added to your queue"); },
+    onError: () => toast.error("This podcast could not be queued. Try again."),
+  });
   const lastSaved = useRef(0);
   const stateRef = useRef({ current, position, queue, user });
   stateRef.current = { current, position, queue, user };
@@ -91,6 +113,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
           setProgress({});
           setSaved([]);
           setCurrent(null);
+          setLoadedAudioId(null); pendingClip.current = null; pendingSeek.current = null; previewEnd.current = null; previewMode.current = false;
           setWaitingForAudio(null);
           setQueueState([]);
           audio.current?.pause();
@@ -111,7 +134,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       if (preload.error) throw preload.error;
       const [profile, episodes, history, savedRows, state, jobs] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", user!.id).single(),
-        supabase.from("episodes").select("*").eq("is_sample", false).order("created_at", { ascending: false }).limit(100),
+        supabase.from("episodes").select("*").eq("is_sample", false).order("created_at", { ascending: false }).limit(500),
         supabase.from("playback_progress").select("*"),
         supabase.from("saved_episodes").select("episode_id"),
         supabase.from("listening_states").select("*").eq("user_id", user!.id).maybeSingle(),
@@ -119,6 +142,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       ]);
       for (const result of [profile, episodes, history, savedRows, state, jobs])
         if (result.error) throw result.error;
+      const referenced = [...new Set([...(state.data?.queue_ids ?? []).slice(0, 500), ...(state.data?.episode_id ? [state.data.episode_id] : [])])].filter(id => !(episodes.data ?? []).some(e => e.id === id));
+      if (referenced.length) {
+        const extra = await supabase.from("episodes").select("*").eq("user_id", user!.id).in("id", referenced);
+        if (extra.error) throw extra.error;
+        episodes.data = [...(episodes.data ?? []), ...extra.data];
+      }
       const paths = (episodes.data ?? []).flatMap(e => e.audio_path ? [e.audio_path] : []);
       const signed = paths.length ? await supabase.storage.from("radio-audio").createSignedUrls(paths, 3600) : null;
       if (signed?.error) throw signed.error;
@@ -137,6 +166,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
             audio: url,
             transcript: e.transcript,
             sample: e.is_sample,
+            inboxState: e.inbox_state,
+            ...(e.published_at ? { publishedAt: e.published_at } : {}),
             audioStatus: e.audio_status === "waiting" || e.audio_status === "making" || e.audio_status === "failed" ? e.audio_status : "ready",
             scriptFinal: e.script_final,
             ...(e.audio_error ? { audioError: e.audio_error } : {}),
@@ -280,6 +311,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       });
   }, [current?.id, current?.audio]);
   function play(e: Episode) {
+    pendingSeek.current = null; previewEnd.current = null; previewMode.current = false;
     if (!e.audio) {
       if (!user || !e.scriptFinal || !e.transcript || e.sample || e.publisher) {
         toast.info("Sign in and finalize this episode's script before making audio.");
@@ -304,6 +336,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       return;
     }
     setPosition(progress[e.id] ?? 0);
+    setLoadedAudioId(null);
     setCurrent(e);
     setDuration(e.duration);
     lastSaved.current = 0;
@@ -319,12 +352,28 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     if (playing) {
       audio.current?.pause();
       void persist();
-    } else audio.current?.play().catch(() => toast.error("Audio could not start."));
+    } else { if (previewEnd.current === null) previewMode.current = false; audio.current?.play().catch(() => toast.error("Audio could not start.")); }
   }
   function seek(n: number) {
+    previewEnd.current = null; previewMode.current = false;
     const value = Math.min(duration || current?.duration || 0, Math.max(0, n));
     if (audio.current) audio.current.currentTime = value;
     setPosition(value);
+  }
+  function playAt(e: Episode, position: number, end?: number) {
+    if (!e.audio) { toast.error("This clipped audio is not available."); return; }
+    play(e);
+    const n = Math.max(0, position);
+    if (current?.id === e.id && audio.current && audio.current.readyState >= 1) {
+      audio.current.currentTime = n; setPosition(n); stateRef.current.position = n;
+    } else { pendingSeek.current = n; setPosition(n); }
+    previewEnd.current = end ?? null;
+    previewMode.current = end !== undefined;
+  }
+  function clip() {
+    if (!current?.audio || current.id !== loadedAudioId || !user || clipMutation.isPending) return;
+    pendingClip.current ??= { id: crypto.randomUUID(), episodeId: current.id, position: Math.round((audio.current?.currentTime ?? position) * 1000) / 1000 };
+    clipMutation.mutate({ data: pendingClip.current });
   }
   function next() {
     const idx = queue.findIndex((e) => e.id === current?.id);
@@ -377,6 +426,11 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     theme,
     ready,
     play,
+    playAt,
+    clip,
+    clipping: clipMutation.isPending,
+    canClip: !!current?.audio && loadedAudioId === current.id,
+    addToQueue: e => { if (e.publisher) queueMutation.mutate(e); else { const q = [...stateRef.current.queue.filter(x => x.id !== e.id), e]; setQueueState(q); stateRef.current.queue = q; void persist(); } },
     toggle,
     seek,
     next,
@@ -415,8 +469,17 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         preload="metadata"
         onLoadedMetadata={() => {
           if (audio.current) {
-            setDuration(audio.current.duration);
-            audio.current.currentTime = position;
+            const actualDuration = audio.current.duration;
+            setLoadedAudioId(current?.id ?? null);
+            setDuration(Number.isFinite(actualDuration) ? actualDuration : current?.duration ?? 0);
+            if (current?.publisher && user && Number.isFinite(actualDuration) && actualDuration > 0 && Math.abs(actualDuration - current.duration) >= 1) {
+              const seconds = Math.round(actualDuration);
+              void supabase.from("episodes").update({ duration_seconds: seconds }).eq("id", current.id).eq("user_id", user.id).then(result => {
+                if (!result.error) { setQueueState(q => q.map(e => e.id === current.id ? { ...e, duration: seconds } : e)); void queryClient.invalidateQueries({ queryKey: ["radio-account"] }); }
+              });
+            }
+            audio.current.currentTime = pendingSeek.current ?? position;
+            pendingSeek.current = null;
             audio.current.playbackRate = speed;
             audio.current.volume = volume;
           }
@@ -428,6 +491,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         }}
         onTimeUpdate={() => {
           const n = audio.current?.currentTime ?? 0;
+          if (previewEnd.current !== null && n >= previewEnd.current) { previewEnd.current = null; audio.current?.pause(); }
           setPosition(n);
           stateRef.current.position = n;
           if (current) setProgress((v) => ({ ...v, [current.id]: n }));
@@ -438,6 +502,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         }}
         onEnded={() => {
           void persist();
+          if (previewMode.current) { previewEnd.current = null; setPlaying(false); return; }
           next();
         }}
         onError={() => {

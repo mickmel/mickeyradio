@@ -163,8 +163,11 @@ export type Database = {
           description: string
           duration_seconds: number
           id: string
+          inbox_state: string
           is_sample: boolean
+          podcast_feed_id: string | null
           privacy: string
+          published_at: string | null
           publisher: string | null
           script_final: boolean
           source_guid: string | null
@@ -185,8 +188,11 @@ export type Database = {
           description?: string
           duration_seconds?: number
           id?: string
+          inbox_state?: string
           is_sample?: boolean
+          podcast_feed_id?: string | null
           privacy?: string
+          published_at?: string | null
           publisher?: string | null
           script_final?: boolean
           source_guid?: string | null
@@ -206,8 +212,11 @@ export type Database = {
           description?: string
           duration_seconds?: number
           id?: string
+          inbox_state?: string
           is_sample?: boolean
+          podcast_feed_id?: string | null
           privacy?: string
+          published_at?: string | null
           publisher?: string | null
           script_final?: boolean
           source_guid?: string | null
@@ -218,6 +227,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "episodes_podcast_feed_id_fkey"
+            columns: ["podcast_feed_id"]
+            isOneToOne: false
+            referencedRelation: "podcast_feeds"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "episodes_station_id_fkey"
             columns: ["station_id"]
@@ -282,6 +298,42 @@ export type Database = {
           },
         ]
       }
+      listening_clips: {
+        Row: {
+          created_at: string
+          episode_id: string
+          id: string
+          note: string
+          position_seconds: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          episode_id: string
+          id?: string
+          note?: string
+          position_seconds: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          episode_id?: string
+          id?: string
+          note?: string
+          position_seconds?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listening_clips_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listening_states: {
         Row: {
           episode_id: string | null
@@ -325,6 +377,34 @@ export type Database = {
           episode_id?: string
           position_seconds?: number
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      podcast_feeds: {
+        Row: {
+          created_at: string
+          id: string
+          last_refreshed_at: string | null
+          title: string
+          url: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_refreshed_at?: string | null
+          title: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_refreshed_at?: string | null
+          title?: string
+          url?: string
           user_id?: string
         }
         Relationships: []
@@ -591,6 +671,10 @@ export type Database = {
     }
     Functions: {
       claim_radio_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      curate_podcast_episode: {
+        Args: { _action: string; _episode_id: string }
+        Returns: string
+      }
       is_radio_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       radio_google_identity_verified: {
         Args: Record<PropertyKey, never>

@@ -1,91 +1,51 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation } from "@tanstack/react-query";
-import { importPlanetMoney } from "@/lib/podcasts.functions";
-import { radioHead } from "@/lib/radio";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Headphones, RefreshCw, Plus, Archive, ListMusic, Rss, Trash2, Play, Undo2 } from "lucide-react";
+import { addPodcastFeed, listPodcastFeeds, listPodcastInbox, refreshPodcastFeed, removePodcastFeed, curatePodcastEpisode } from "@/lib/podcast-player.functions";
+import { radioHead, timeLabel, stationFor } from "@/lib/radio";
 import { useRadio } from "@/components/radio-context";
-import { EpisodeCard } from "@/components/episode-card";
-import { Headphones, RefreshCw, ExternalLink } from "lucide-react";
+import { curatedQueue } from "@/lib/podcast-player";
+const feedOptions = () => queryOptions({ queryKey: ["podcast-feeds"], queryFn: () => listPodcastFeeds() });
+const inboxOptions = (state: "new" | "queued" | "archived", page: number) => queryOptions({ queryKey: ["podcast-inbox", state, page], queryFn: () => listPodcastInbox({ data: { state, page } }) });
 export const Route = createFileRoute("/_authenticated/podcasts")({
-  head: () => radioHead("Real podcasts"),
+  validateSearch: (s): { view?: string; page?: number } => ({ view: typeof s["view"] === "string" ? s["view"] : "new", page: typeof s["page"] === "number" && Number.isFinite(s["page"]) ? s["page"] : 0 }),
+  loaderDeps: ({ search }) => ({ state: search.view === "queued" ? "queued" as const : search.view === "archived" ? "archived" as const : "new" as const, page: Math.max(0, Math.min(10000, Math.floor(search.page ?? 0))) }),
+  loader: async ({ context, deps }) => { await Promise.all([context.queryClient.ensureQueryData(feedOptions()), context.queryClient.ensureQueryData(inboxOptions(deps.state, deps.page))]); },
+  head: () => radioHead("Podcast inbox"),
+  errorComponent: ({ error }: ErrorComponentProps) => <main className="page-content"><h1>Your podcast inbox could not be loaded</h1><p role="alert">{error instanceof Error ? error.message : "Please try again."}</p><Link to="/podcasts" search={{ view: "new", page: 0 }} className="button-primary">Try inbox again</Link></main>,
+  notFoundComponent: () => <main className="page-content">Podcast inbox not found.</main>,
   component: Podcasts,
 });
 function Podcasts() {
-  const r = useRadio();
-  const importFeed = useServerFn(importPlanetMoney);
-  const mutation = useMutation({ mutationFn: () => importFeed(), onSuccess: () => r.refresh() });
-  const episodes = r.episodes.filter((e) => e.publisher);
-  return (
-    <main className="page-content">
-      <div className="page-heading">
-        <div className="eyebrow">REAL VOICES. NEW PERSPECTIVES.</div>
-        <h1>Real podcasts, in your mix.</h1>
-        <p>Original programming meets the shows worth making time for.</p>
-      </div>
-      <section className="podcast-feature">
-        <Headphones size={35} />
-        <div>
-          <span className="eyebrow tone-teal">NPR · PLANET MONEY</span>
-          <h2>The economy, explained through stories.</h2>
-          <p>
-            Start with three recent episodes from the publisher’s live RSS feed. Play the original
-            audio alongside your MickeyRadio programming.
-          </p>
-          <a href="https://feeds.npr.org/510289/podcast.xml" target="_blank" rel="noreferrer">
-            Publisher feed
-            <ExternalLink size={13} />
-          </a>
-        </div>
-        {r.user ? (
-          <button
-            className="button-primary"
-            disabled={mutation.isPending}
-            onClick={() => mutation.mutate()}
-          >
-            <RefreshCw size={15} />
-            {mutation.isPending ? "Refreshing feed…" : "Add latest episodes"}
-          </button>
-        ) : (
-          <Link to="/auth" className="button-primary">
-            Sign in to add podcasts
-          </Link>
-        )}
-      </section>
-      <p className="podcast-disclaimer">
-        Audio streams directly from the publisher and may include advertising or publisher tracking.
-        MickeyRadio does not copy or republish these episodes.
-      </p>
-      {mutation.data && (
-        <p className="generation-status" role="status">
-          {mutation.data.message}
-        </p>
-      )}
-      {mutation.error && (
-        <p role="alert">
-          The podcast feed could not be refreshed. Your existing library is unchanged; try again
-          later.
-        </p>
-      )}
-      <div className="section-heading">
-        <h2>In your library</h2>
-        <span>{episodes.length} episodes</span>
-      </div>
-      {episodes.length ? (
-        <div className="episode-grid">
-          {episodes.map((e) => (
-            <EpisodeCard key={e.id} episode={e} />
-          ))}
-        </div>
-      ) : (
-        <div className="empty-state">
-          <Headphones size={30} />
-          <h2>Make room for a real podcast</h2>
-          <p>
-            Add the latest Planet Money episodes to browse, queue, and resume them with the same
-            player.
-          </p>
-        </div>
-      )}
-    </main>
-  );
+  const r = useRadio(), qc = useQueryClient(); const { state, page } = Route.useLoaderDeps();
+  const feeds = useSuspenseQuery(feedOptions()).data, inbox = useSuspenseQuery(inboxOptions(state, page)).data;
+  const [url, setUrl] = useState(""); const [status, setStatus] = useState("");
+  const add = useServerFn(addPodcastFeed), refresh = useServerFn(refreshPodcastFeed), remove = useServerFn(removePodcastFeed), curate = useServerFn(curatePodcastEpisode);
+  function invalidate() { void qc.invalidateQueries({ queryKey: ["podcast-feeds"] }); void qc.invalidateQueries({ queryKey: ["podcast-inbox"] }); r.refresh(); }
+  const addMutation = useMutation({ mutationFn: add, retry: false, onSuccess: result => { setUrl(""); setStatus(result.message); invalidate(); } });
+  const refreshMutation = useMutation({ mutationFn: refresh, retry: false, onSuccess: result => { setStatus(result.message); invalidate(); } });
+  const removeMutation = useMutation({ mutationFn: remove, retry: false, onSuccess: result => { setStatus(result.message); invalidate(); } });
+  const allMutation = useMutation({ mutationFn: async () => {
+    let added = 0, failed = 0;
+    for (const feed of feeds) { try { added += (await refresh({ data: { id: feed.id } })).added; } catch { failed++; } }
+    return `${added} new episodes added.${failed ? ` ${failed} feed${failed === 1 ? "" : "s"} could not refresh; retry individually below.` : " All feeds checked."}`;
+  }, retry: false, onSuccess: result => { setStatus(result); invalidate(); } });
+  const curateMutation = useMutation({ mutationFn: curate, retry: false, onSuccess: result => {
+    const episode = inbox.episodes.find(e => e.id === result.id);
+    if (episode) r.setQueue(curatedQueue(r.queue, episode, result.state));
+    setStatus(result.state === "queued" ? "Added to your queue." : result.state === "archived" ? "Episode archived." : "Returned to your inbox."); invalidate();
+  } });
+  const busy = addMutation.isPending || refreshMutation.isPending || allMutation.isPending || removeMutation.isPending;
+  const error = addMutation.error ?? refreshMutation.error ?? removeMutation.error ?? allMutation.error ?? curateMutation.error;
+  return <main className="page-content">
+    <div className="page-heading podcast-heading"><div><div className="eyebrow">YOUR SHOWS. YOUR CALL.</div><h1>Podcast inbox</h1><p>Listen to what matters. Leave the rest.</p></div><button className="button-secondary" disabled={busy || !feeds.length} onClick={() => allMutation.mutate()}><RefreshCw size={16} />{allMutation.isPending ? "Checking feeds…" : "Refresh all feeds"}</button></div>
+    <section className="feed-subscribe"><Rss size={24} /><form onSubmit={e => { e.preventDefault(); setStatus(""); addMutation.mutate({ data: { url } }); }}><label htmlFor="podcast-feed-url">Add a podcast RSS feed</label><div className="feed-input-row"><input id="podcast-feed-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.com/podcast/feed.xml" required /><button className="button-primary" disabled={busy}><Plus size={16} />{addMutation.isPending ? "Adding feed…" : "Subscribe"}</button></div><p>Start with the latest 10 episodes. Refresh checks the latest 10 available; nothing is queued automatically.</p><small>Public HTTPS feeds only. rss2json reads the feed address; don’t use password-protected or private feeds. Audio streams from the publisher and may include ads or tracking.</small></form></section>
+    {status && <p className="notice-panel" role="status">{status}</p>}{error && <p className="notice-panel" role="alert">{error.message}</p>}
+    <div className="library-tabs">{[{ id: "new", name: "New episodes" }, { id: "queued", name: "Queued" }, { id: "archived", name: "Archived" }].map(tab => <Link key={tab.id} to="/podcasts" search={{ view: tab.id, page: 0 }} className={state === tab.id ? "active" : ""}>{tab.name}{state === tab.id && <span className="inbox-count">{inbox.count}</span>}</Link>)}</div>
+    {inbox.episodes.length ? <div className="podcast-inbox-list">{inbox.episodes.map(e => <article className="podcast-inbox-row" key={e.id}><img src={e.artwork ?? stationFor(e.stationId).art} width={78} height={78} alt="" loading="lazy" /><div className="podcast-inbox-copy"><div className="eyebrow tone-teal">{e.publisher}</div><h2>{e.title}</h2><p>{e.description}</p><small>{e.publishedAt ? new Date(e.publishedAt).toLocaleDateString() : "Publication date unavailable"} · {e.duration ? timeLabel(e.duration) : "Duration available on playback"}</small></div><div className="podcast-inbox-actions"><button className="button-secondary" aria-label={`Play ${e.title}`} onClick={() => r.play(e)}><Play size={15} />Listen</button>{state !== "queued" && <button className="button-primary" disabled={curateMutation.isPending} aria-label={`Queue ${e.title}`} onClick={() => curateMutation.mutate({ data: { id: e.id, action: "queued" } })}><ListMusic size={15} />Queue</button>}{state !== "archived" ? <button className="button-secondary" disabled={curateMutation.isPending} aria-label={`Archive ${e.title}`} onClick={() => curateMutation.mutate({ data: { id: e.id, action: "archived" } })}><Archive size={15} />Archive</button> : <button className="button-secondary" disabled={curateMutation.isPending} aria-label={`Restore ${e.title} to inbox`} onClick={() => curateMutation.mutate({ data: { id: e.id, action: "new" } })}><Undo2 size={15} />Restore</button>}</div></article>)}</div> : <div className="empty-state"><Headphones size={32} /><h2>{state === "new" ? "Your inbox is clear" : state === "archived" ? "Nothing archived yet" : "No podcasts queued yet"}</h2><p>{state === "new" ? "Subscribe to a show or refresh your feeds, then queue or archive each episode." : "You’re in control of what stays and what plays."}</p></div>}
+    <div className="inbox-pagination"><Link to="/podcasts" search={{ view: state, page: Math.max(0, page - 1) }} disabled={page === 0}>Previous</Link><span>Page {page + 1}</span><Link to="/podcasts" search={{ view: state, page: page + 1 }} disabled={(page + 1) * 30 >= inbox.count}>Next</Link></div>
+    <section className="feed-management"><div className="section-heading"><h2>Your subscriptions</h2><span>{feeds.length} shows</span></div>{!feeds.length && <p>No subscriptions yet. Paste a public RSS feed above.</p>}{feeds.map(feed => <article className="feed-row" key={feed.id}><Rss size={19} /><div><h3>{feed.title}</h3><p>{feed.url}</p><small>{feed.last_refreshed_at ? `Last checked ${new Date(feed.last_refreshed_at).toLocaleString()}` : "Not refreshed yet"}</small></div><button className="button-secondary" aria-label={`Refresh ${feed.title}`} disabled={busy} onClick={() => refreshMutation.mutate({ data: { id: feed.id } })}><RefreshCw size={15} />Refresh</button><button className="button-secondary" aria-label={`Unsubscribe from ${feed.title}`} disabled={busy} onClick={() => { if (window.confirm(`Unsubscribe from ${feed.title}? Existing episodes and clips will be kept.`)) removeMutation.mutate({ data: { id: feed.id } }); }}><Trash2 size={15} /></button></article>)}</section>
+  </main>;
 }

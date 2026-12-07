@@ -38,7 +38,7 @@ use the editor.
 - Use actual audio duration for queues and speed-adjusted budgets; passenger-safe queues exclude non-general episodes.
 - PWA support is manifest-only in this milestone; do not add offline workers without the guarded PWA workflow.
 
-- Podcast ingestion uses a fixed publisher feed with bounded XML parsing, host validation, and owner/GUID deduplication; never server-fetch arbitrary feed or enclosure URLs.
+- Manual public podcasts use the fixed rss2json reader, bounded validated metadata, and owner/feed/GUID deduplication; never server-fetch arbitrary feed or enclosure hosts. Why: avoid SSRF while supporting manual subscriptions.
 - Personal source access uses the singleton source_owner role, initially claimed only after confirmed app identity matches the connected mailbox; it then stays pinned to that user ID to prevent visitor access.
 - Content source helpers live in content-sources.server.ts behind authenticated functions; bounded reads create private Cloud drafts, with narration separate and source privacy enforced server-side.
 - Shared Telegram delivery uses a signed forwarding route, single-use owner pairing and update-ID deduplication; never replace another app's bot webhook.
@@ -60,4 +60,6 @@ use the editor.
 - Source HTTP reads use fetchSourceResponse with manual redirects and explicit 3xx rejection. Why: the deployed runtime rejects redirect:error without a compatibility flag, while following redirects could leak credentials or bypass host validation.
 - Ripple Recall retrieval uses ripple-recall.server.ts through owner-protected GET functions and the existing gateway connection; render source HTML as text only. Why: browsing due content must never grade, mutate, or load embedded remote media.
 - VoiceNoteCapture lives under the root RadioProvider; owner-protected voice-notes functions transcribe bounded recordings and keep private Cloud drafts by stable capture ID. Why: navigation must not lose a capture, retries must not duplicate notes, and read-only MickeyNotes credentials must never be used for writes.
-- MickeyNotes capture uses mickeynotes-capture.server.ts with its separate create-only key after an owner-private draft save; keep the capture ID on retries and preserve ambiguous delivery outcomes. Why: read credentials stay read-only and uncertain sends cannot duplicate notes.
+- MickeyNotes capture uses its separate create-only key after a private draft save; reuse capture IDs on uncertain sends. Why: retries must not duplicate notes or use read credentials.
+- Clips store source-time markers in Cloud; root playback owns deferred seeking and bounded replay. Why: exact moments survive navigation without a second player.
+- Podcast curation is atomic in curate_podcast_episode; new/archived items stay out of drives. Why: selection is manual.

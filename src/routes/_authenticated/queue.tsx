@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ListMusic, Play, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { ListMusic, Play, Trash2, ArrowUp, ArrowDown, GripVertical } from "lucide-react";
+import { useRef, useState } from "react";
+import { reorderQueue } from "@/lib/podcast-player";
 import { useRadio } from "@/components/radio-context";
 import { radioHead, stationFor, timeLabel } from "@/lib/radio";
 import { EpisodeAudioStatus } from "@/components/episode-audio-status";
@@ -9,6 +11,14 @@ export const Route = createFileRoute("/_authenticated/queue")({
 });
 function Queue() {
   const r = useRadio();
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const drag = useRef<{ source: string; target: string } | null>(null);
+  function move(source: string, destination: string) {
+    const q = reorderQueue(r.queue, source, destination);
+    if (q !== r.queue) { r.setQueue(q); setAnnouncement(`Moved ${q.find(e => e.id === source)?.title} to position ${q.findIndex(e => e.id === source) + 1}.`); }
+  }
   return (
     <main className="page-content">
       <div className="page-heading">
@@ -30,22 +40,28 @@ function Queue() {
               Clear queue
             </button>
           </div>
+          <p className="queue-drag-hint">Drag the grip to reorder, or use the up and down buttons. Your order is saved.</p>
+          <p className="sr-only" role="status">{announcement}</p>
           <div className="queue-list">
             {r.queue.map((e, i) => (
               <article
                 className={r.current?.id === e.id ? "queue-row is-current" : "queue-row"}
                 key={e.id}
+                data-queue-id={e.id}
+                data-dragging={dragging === e.id || undefined}
+                data-drop-target={target === e.id || undefined}
               >
+                <button className="queue-drag-handle" aria-label={`Drag to reorder ${e.title}`} onPointerDown={event => { if (event.button !== 0) return; drag.current = { source: e.id, target: e.id }; setDragging(e.id); event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={event => { if (!drag.current) return; const row = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-queue-id]"); const id = row?.getAttribute("data-queue-id"); if (id) { drag.current.target = id; setTarget(id); } }} onPointerUp={event => { if (drag.current) move(drag.current.source, drag.current.target); drag.current = null; setDragging(null); setTarget(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={() => { drag.current = null; setDragging(null); setTarget(null); }}><GripVertical size={20} /></button>
                 <span className="queue-number">{i + 1}</span>
-                <img src={stationFor(e.stationId).art} width={64} height={64} alt="" />
+                <img src={e.artwork ?? stationFor(e.stationId).art} width={64} height={64} alt="" loading="lazy" />
                 <div>
                   <span className={`eyebrow tone-${stationFor(e.stationId).accent}`}>
-                    {stationFor(e.stationId).name}
+                    {e.publisher ?? stationFor(e.stationId).name}
                   </span>
                   <h3>{e.title}</h3>
                   <EpisodeAudioStatus episode={e} />
                   <p>
-                    {e.sample ? "Sample edition" : "Original audio"} · {timeLabel(e.duration)}
+                    {e.publisher ? "Publisher audio" : e.sample ? "Sample edition" : "Original audio"} · {e.duration ? timeLabel(e.duration) : "Duration on playback"}
                   </p>
                 </div>
                 <div className="queue-row-actions">
@@ -53,9 +69,7 @@ function Queue() {
                     aria-label={`Move ${e.title} up`}
                     disabled={i === 0}
                     onClick={() => {
-                      const q = [...r.queue];
-                      [q[i - 1], q[i]] = [q[i]!, q[i - 1]!];
-                      r.setQueue(q);
+                      if (r.queue[i - 1]) move(e.id, r.queue[i - 1]!.id);
                     }}
                   >
                     <ArrowUp size={16} />
@@ -64,9 +78,7 @@ function Queue() {
                     aria-label={`Move ${e.title} down`}
                     disabled={i === r.queue.length - 1}
                     onClick={() => {
-                      const q = [...r.queue];
-                      [q[i + 1], q[i]] = [q[i]!, q[i + 1]!];
-                      r.setQueue(q);
+                      if (r.queue[i + 1]) move(e.id, r.queue[i + 1]!.id);
                     }}
                   >
                     <ArrowDown size={16} />

@@ -85,6 +85,20 @@
       "when": 1796604706464,
       "tag": "0011_private_voice_note_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796606303173,
+      "tag": "0012_podcast_inbox_and_listening_clips",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796606711730,
+      "tag": "0013_podcast_restore_removes_queue_entry",
+      "breakpoints": true
     }
   ]
 }
