@@ -36,7 +36,6 @@ function StationPage() {
             <button
               className="button-primary"
               onClick={() => {
-                r.prependQueue(episodes);
                 if (episodes[0]) r.play(episodes[0]);
               }}
             >

@@ -86,7 +86,6 @@ function ChapterWalkLineup() {
     return episodes;
   }, onSuccess: episodes => {
     r.prependQueue(episodes);
-    if (episodes[0]) r.play(episodes[0]);
     r.refresh();
   } });
   return <section className="source-draft-section" aria-label="Today's Chapter Walk lineup">
@@ -99,7 +98,7 @@ function ChapterWalkLineup() {
       <strong>{i.kind === "review" ? "Review" : "New"}</strong> · {i.book.title} {i.chapter.number}{i.chapter.title ? ` · ${i.chapter.title}` : ""}{!i.audio.normal.available && !i.audio.deep.available ? " (no recording yet)" : ""}
     </li>)}</ol>}
     <div className="worker-actions">
-      <button className="button-primary" disabled={!playable.length || play.isPending} onClick={() => play.mutate()}>{play.isPending ? "Preparing lineup…" : `Play today's lineup (${playable.length})`}</button>
+      <button className="button-primary" disabled={!playable.length || play.isPending} onClick={() => play.mutate()}>{play.isPending ? "Preparing lineup…" : `Add today's lineup to queue (${playable.length})`}</button>
       <button className="button-secondary" disabled={lineup.isFetching} onClick={() => void lineup.refetch()}>Refresh lineup</button>
     </div>
     {play.isError && <p role="alert">{play.error.message}</p>}

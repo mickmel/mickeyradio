@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { buildDailyMix } from "@/lib/daily-mix.functions";
@@ -35,40 +35,27 @@ function Index() {
   const r = useRadio();
   const [minutes, setMinutes] = useState<DriveInput["minutes"]>(20);
   const [mode, setMode] = useState<DriveInput["mode"]>("Daily Mix");
-  const [mixIds, setMixIds] = useState<string[]>([]);
   const [mixMessage, setMixMessage] = useState("");
   const buildMix = useServerFn(buildDailyMix);
   const mix = useMutation({
     mutationFn: buildMix,
     retry: false,
     onSuccess: result => {
-      setMixIds(result.episodeIds);
       setMixMessage(result.episodeIds.length
-        ? `Your Daily Mix for ${result.day} is prepared. Relay Worker makes the audio; playback starts when it is ready.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`
+        ? `Your Daily Mix for ${result.day} is prepared in Morning Brief. Relay Worker makes the audio; add it to your queue when you want it.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`
         : `The Daily Mix could not be prepared. ${result.warnings.join(" ")}`);
       r.refresh();
     },
     onError: () => setMixMessage("Your daily mix could not be built. Your existing audio is unchanged; try again."),
   });
-  useEffect(() => {
-    if (!mixIds.length) return;
-    const selected = mixIds.flatMap(id => r.episodes.filter(e => e.id === id && !e.sample));
-    if (selected.length !== mixIds.length) return;
-    r.prependQueue(selected);
-    if (selected[0]) r.play(selected[0]);
-    setMixIds([]);
-  }, [mixIds, r.episodes]);
   const queryClient = useQueryClient();
   const build = useServerFn(buildMyDrive);
   const driveMutation = useMutation({
     mutationFn: (input: DriveInput) => build({ data: input }), retry: false,
     onSuccess: (result, variables) => {
       if (result.drive_ids.length) {
-        r.acceptQueue(result.queue);
-        const first = result.queue.find(e => e.id === result.drive_ids[0]);
-        if (first) r.play(first);
-        toast.success(`Your ${variables.minutes}-minute drive is ready`, {
-          description: result.prepared ? `${result.drive_ids.length} episodes, prepared this morning.` : `${result.drive_ids.length} episodes · ${timeLabel(result.drive_seconds)} available. More programming will fill your drive as your library grows.`,
+        toast.success(`Your ${variables.minutes}-minute drive selection is prepared`, {
+          description: `${result.drive_ids.length} recordings · ${timeLabel(result.drive_seconds)} available. Your queue and playback are unchanged.`,
         });
       } else toast.info("No playable episodes fit this drive yet.");
       void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
@@ -165,7 +152,7 @@ function Index() {
           <p role="status">{mix.isPending ? "Retrieving real sources and sending scripts to Relay Worker…" : mixMessage}</p>
         </div>
         <button
-          disabled={mix.isPending || mixIds.length > 0}
+          disabled={mix.isPending}
           onClick={() => mix.mutate(undefined)}
         >
           <Play size={15} fill="currentColor" />

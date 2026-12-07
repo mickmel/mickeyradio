@@ -13,7 +13,7 @@ Published Workers acknowledge promptly and keep the bounded batch alive with the
 - Calendar leads, weather follows, then the capped news briefing.
 - The drive targets **up to 20 minutes** at the saved playback speed. It uses prepared briefings first, then existing playable owner episodes; publisher podcasts must already be manually queued. Samples and new/archived podcasts never enter it. Nothing generates filler to reach an artificial duration.
 - Actual audio durations determine the budget. A source completion or audio-duration/availability update refreshes the saved drive in Cloud; it does not wait for an open browser or create recurring readiness checks.
-- Your active playback and current queue are unchanged. Home → Your 4 a.m. preparations provides Play prepared Daily Mix, Play prepared 20-minute drive, and readiness/shortfall messages. The drive restores its saved speed when selected.
+- Morning preparation runs quietly: the former preparations panel is removed. Prepared content stays in the library/stations, not the manual queue. Building a Daily Mix or drive does not add entries, change the current item or start playback; only explicit Add controls change queue membership. A chosen item's Play control can start it without adding it to the queue. Drive selection does not change either saved speed.
 - The home PC must be online to render narration. Starting preparation at 4 a.m. is not a promise that all audio is completed at 4 a.m.
 
 Only the verified owner can read the two new tables or the status function. Browser roles cannot write the preparation tables or execute the scheduled claim/finish/refresh functions. Scheduled callbacks return no private content.

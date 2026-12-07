@@ -72,8 +72,8 @@ describe("Shared web / Android drive", () => {
     program={user_id:owner,day:dailyMixDay(),drive_ids:[id(12),id(20),id(21),id(22),id(999),id(10)]};
     const response=await handleListener(request({minutes:20,mode:"Deep Dive"}),"drive"); const body=await response.json();
     expect(response.status).toBe(200); expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(body).toMatchObject({drive_ids:[id(12),id(10)],prepared:true,drive_seconds:93,current_episode_id:id(12),current_queue_index:0,queue_ids:[id(12),id(10),id(11)]});
-    expect(body.episodes[2]).toMatchObject({position_seconds:12.345,completed:false});
+    expect(body).toMatchObject({drive_ids:[id(12),id(10)],prepared:true,drive_seconds:93,current_episode_id:id(11),current_queue_index:0,queue_ids:[id(11),id(10)]});
+    expect(body.episodes[0]).toMatchObject({position_seconds:12.345,completed:false});
     expect(body).toEqual({...await (await handleListener(new Request("http://localhost:8080/api/public/listener/v1/queue",{headers:{Authorization:`Bearer rml_${"a".repeat(64)}`}}),"queue")).json(),drive_ids:[id(12),id(10)],prepared:true,drive_seconds:93});
   });
   it("falls back when all prepared IDs are unusable or belong to yesterday/another owner",async()=>{
@@ -89,16 +89,22 @@ describe("Shared web / Android drive", () => {
     const android=await (await handleListener(request(input),"drive")).json();
     expect(web.drive_ids).toEqual(expected); expect(android.drive_ids).toEqual(web.drive_ids); expect(android.prepared).toBe(false);
   });
-  it("preserves the remaining queue, progress and writer without duplicates",async()=>{
-    program={user_id:owner,day:dailyMixDay(),drive_ids:[id(10),id(12),id(10)]}; const saved=structuredClone(progress),writer=state.playback_writer;
+  it("prepares a drive without changing the manual queue, cursor, progress or writer",async()=>{
+    program={user_id:owner,day:dailyMixDay(),drive_ids:[id(10),id(12),id(10)]}; const saved=structuredClone(progress),before=structuredClone(state);
     const body=await (await handleListener(request(),"drive")).json();
-    expect(body.queue_ids).toEqual([id(10),id(12),id(11)]); expect(state.episode_id).toBe(id(10)); expect(progress).toEqual(saved); expect(state.playback_writer).toBe(writer);
-    expect(mock.rpc).toHaveBeenLastCalledWith("drive_queue_prepend",{p_owner:owner,p_ids:[id(10),id(12)]});
+    expect(body.queue_ids).toEqual(before.queue_ids); expect(state).toEqual(before); expect(progress).toEqual(saved);
+    expect(mock.rpc.mock.calls.some(([name]) => name === "drive_queue_prepend")).toBe(false);
   });
   it("does nothing for an empty drive",async()=>{
     rows=rows.map(e=>({...e,audio_url:null})); const before=structuredClone(state);
     const body=await (await handleListener(request(),"drive")).json();
     expect(body).toMatchObject({drive_ids:[],prepared:false,drive_seconds:0}); expect(state).toEqual(before);
+  });
+  it.each([10,20,30,45,60,90] as const)("repeated %s-minute drive preparation never edits the manual queue or current track", async minutes => {
+    const before = structuredClone(state), saved = structuredClone(progress);
+    for (let attempt = 0; attempt < 2; attempt++) await buildOwnerDrive(mock as never, owner, { minutes, mode: "Daily Mix" });
+    expect(state).toEqual(before); expect(progress).toEqual(saved);
+    expect(mock.rpc.mock.calls.some(([name]) => name === "drive_queue_prepend")).toBe(false);
   });
   it("excludes foreign and sample episodes from ordinary selection",async()=>{
     rows.push({...fixture(20),user_id:id(99)},{...fixture(21),is_sample:true});
@@ -108,7 +114,7 @@ describe("Shared web / Android drive", () => {
     rows[0]={...rows[0]!,audio_url:null,audio_path:`${owner}/fixture.mp3`};
     program={user_id:owner,day:dailyMixDay(),drive_ids:[id(10)]};
     const body=await (await handleListener(request(),"drive")).json();
-    expect(body.drive_ids).toEqual([id(10)]); expect(mock.sign).toHaveBeenCalledExactlyOnceWith([`${owner}/fixture.mp3`],21600); expect(body.episodes[0].audio_url).toBe(`https://example.com/${owner}/fixture.mp3`);
+    expect(body.drive_ids).toEqual([id(10)]); expect(mock.sign).toHaveBeenCalledExactlyOnceWith([`${owner}/fixture.mp3`],21600); expect(body.episodes.find((e: {id:string}) => e.id === id(10)).audio_url).toBe(`https://example.com/${owner}/fixture.mp3`);
   });
   it("keeps drive selection within the 500-ID queue cap",()=>{
     rows=Array.from({length:501},(_,n)=>fixture(n+100,"curiosity",1));

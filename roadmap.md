@@ -1,5 +1,10 @@
 # MickeyRadio current work
 
+## Single-recording drives and manual queue
+- [x] Preparation and Play no longer add queue entries; shared drive selection leaves queue/cursor/progress untouched. Browser fixtures verified drive and Daily Mix preparation, station Play and explicit Add.
+- [ ] Save each chosen drive as one recording (waiting for owner's choice: assemble existing audio or narrate one new program).
+- [ ] Update Android and home-worker contracts as needed once the recording format is chosen.
+
 ## Shared web / Android drive
 - [x] Shared owner-scoped selection and transactional non-takeover queue prepend; rolled-back Cloud verification checks passed.
 - [x] Web button, listener route and contract; drive/listener regression and isolated browser checks passed, including same-writer queue refresh without interrupting audio.

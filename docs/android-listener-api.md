@@ -98,15 +98,15 @@ Same `rml_` bearer authentication, error format and `Cache-Control: private, no-
 
 The Home page's **Build My Drive** and this endpoint call the same owner-scoped server helper. For 20 minutes it first reads this owner's `morning_programs` for `dailyMixDay()` (Eastern day), keeps usable owner/non-sample audio in `drive_ids` order, and ignores mode when that prepared list is usable. If none remain, or for another duration, it calls the unchanged `buildDrive(episodes, minutes, speed, false, mode)` algorithm. The fallback list matches the web account list: newest 500 non-sample owner episodes, then older queue/current references in the same database order. The budget uses `profiles.playback_speed` (the saved other-content speed), not the currently playing podcast speed. Only manually queued podcasts qualify in the ordinary algorithm.
 
-In one transaction the selected drive is prepended/deduplicated against the latest saved queue, preserving the rest's order and the 500-ID cap, and current episode becomes the first drive episode. Progress, completion, bookmarks and both speed preferences are untouched. An empty drive makes **no** listening-state write. Building is **not** a playback claim: the current playback writer stays unchanged, so its next non-takeover progress save is still accepted. Web notification recipients refresh the queue without autoplay; an already-playing owner keeps playing until a separate takeover occurs.
+Drive preparation makes **no listening-state write**, whether the selection is empty or nonempty. Queue order, current episode, progress, completion, bookmarks, both speed preferences and the playback writer remain unchanged. The main queue is manual: selecting or preparing programming must not automatically add component episodes or start playback.
 
-Response 200 is exactly the `/queue` body after the update, including owner-scoped positions/bookmarks, `current_queue_index`, `playback_updated_at` and the same single batch of six-hour signed audio links, plus:
+Response 200 is exactly the unchanged `/queue` body, including owner-scoped positions/bookmarks, `current_queue_index`, `playback_updated_at` and the same single batch of six-hour signed audio links, plus:
 
 ```json
 { "drive_ids": ["<UUID>"], "prepared": true, "drive_seconds": 1123 }
 ```
 
-`prepared` is true only when the prepared 20-minute list was used. `drive_seconds` is the sum of selected source durations divided by the saved speed, rounded up. An empty drive returns `drive_ids: []`, `prepared: false`, `drive_seconds: 0` alongside the unchanged queue response. Android must follow a nonempty result with its usual `POST /progress` for the first drive episode, **`takeover: true` exactly once** on this explicit drive-play action; subsequent saves use false. A retry can safely prepend the same selection again but does not claim playback. The web button explicitly starts playback after accepting the saved queue, preserving its existing toast messages.
+`prepared` is true only when the prepared 20-minute list was used. `drive_seconds` is the sum of selected source durations divided by the saved speed, rounded up. An empty drive returns `drive_ids: []`, `prepared: false`, `drive_seconds: 0` alongside the unchanged queue response. A retry does not alter the queue or claim playback. Android must not insert `drive_ids` into its local queue or send a takeover merely because this response arrived. Playback requires a separate explicit Play action; queue additions require a separate explicit Add action. Single-recording drive output is pending the owner's choice of assembling original recordings versus narrating a new program; `drive_ids` currently represents selection only, not an assembled audio file.
 
 ### POST /preferences
 

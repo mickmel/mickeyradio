@@ -43,8 +43,7 @@ export async function buildOwnerDrive(db: SupabaseClient<Database>, owner: strin
   // Missing prepared rows must not enter an ordinary buildDrive fallback.
   const selection = result.prepared ? result : selectOwnerDrive(episodes, validated, speed, []);
   const drive_ids = selection.selected.map(e => e.id);
-  const updated = await db.rpc("drive_queue_prepend", { p_owner: owner, p_ids: drive_ids });
-  if (updated.error) throw new Error("Drive unavailable.");
+  // Preparing a drive never changes the owner's manual queue or playback cursor.
   return { drive_ids, prepared: selection.prepared, drive_seconds: selection.drive_seconds };
 }
 
