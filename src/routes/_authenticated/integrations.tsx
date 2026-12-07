@@ -122,7 +122,7 @@ function Integrations() {
         {[
           {
             name: "Chapter Walk",
-            text: "Add a read-only palace and chapter sharing feature in Chapter Walk, including existing audio. MickeyRadio will not trigger Chapter Walk generation or invent palaces.",
+            text: "Browse your existing books, memory palaces, and chapters in Chapter Walk Radio. Play or queue recordings already made in Chapter Walk; nothing is generated automatically.",
             station: "Chapter Walk Radio",
           },
         ].map((source) => (
@@ -131,11 +131,12 @@ function Integrations() {
               <span className="integration-icon">
                 <Plug size={20} />
               </span>
-              <span className="connection-status">Needs source-app changes</span>
+              <span className="connection-status">Read-only library</span>
             </div>
             <h2>{source.name}</h2>
             <p>{source.text}</p>
             <span className="integration-stations">{source.station}</span>
+            <Link to="/stations/$stationId" params={{ stationId: "chapter" }} className="button-secondary">Browse Chapter Walk</Link>
           </article>
         ))}
       </div>

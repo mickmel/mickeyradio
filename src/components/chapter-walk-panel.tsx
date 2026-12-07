@@ -1,0 +1,67 @@
+import { Link, getRouteApi } from "@tanstack/react-router";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { retrieveChapterWalk, importChapterWalkRecording } from "@/lib/chapter-walk.functions";
+import { chapterRecordingDuration } from "@/lib/chapter-walk";
+import { useRadio } from "./radio-context";
+const route = getRouteApi("/_authenticated/stations/$stationId");
+export function ChapterWalkPanel() {
+  const search = route.useSearch();
+  const r = useRadio();
+  const read = useServerFn(retrieveChapterWalk);
+  const save = useServerFn(importChapterWalkRecording);
+  const slug = search.cwBook;
+  const chapterId = Number(search.cwChapter);
+  const mode = search.cwMode === "deep" ? "deep" : "normal";
+  const books = useQuery({ queryKey: ["chapter-walk", r.user?.id, "books"], enabled: !!r.user, queryFn: () => read({ data: { kind: "books" } }), retry: false });
+  const book = useQuery({ queryKey: ["chapter-walk", r.user?.id, "book", slug], enabled: !!r.user && !!slug, queryFn: () => read({ data: { kind: "book", slug: slug! } }), retry: false });
+  const chapter = useQuery({ queryKey: ["chapter-walk", r.user?.id, "chapter", chapterId], enabled: !!r.user && Number.isInteger(chapterId) && chapterId > 0, queryFn: () => read({ data: { kind: "chapter", id: chapterId } }), retry: false });
+  const audio = useQuery({ queryKey: ["chapter-walk", r.user?.id, "audio", chapterId, mode], enabled: !!r.user && chapter.data?.kind === "chapter", queryFn: () => read({ data: { kind: "audio", id: chapterId, mode } }), retry: false });
+  const importRecording = useMutation({ mutationFn: async (action: "play" | "queue") => {
+    if (audio.data?.kind !== "audio" || !audio.data.audio.available) throw new Error("No existing recording is available.");
+    const duration = await chapterRecordingDuration(audio.data.audio.url);
+    const episode = await save({ data: { id: chapterId, mode, duration } });
+    return { episode, action };
+  }, onSuccess: ({ episode, action }) => { r.refresh(); if (action === "play") r.play(episode); else r.addToQueue(episode); } });
+  const detail = chapter.data?.kind === "chapter" ? chapter.data.detail : null;
+  return <section className="source-draft-section" aria-label="Chapter Walk retrieval">
+    <div className="section-heading"><div><h2>Your Chapter Walk library</h2><p>Browse your existing books, memory palaces, and chapters. Only recordings already made in Chapter Walk can be played here.</p></div>
+      {books.isSuccess && <span className="connection-status">Connected · owner only</span>}
+    </div>
+    <button className="button-secondary" disabled={books.isFetching || book.isFetching || chapter.isFetching || audio.isFetching} onClick={() => { void books.refetch(); if (slug) void book.refetch(); if (detail) { void chapter.refetch(); void audio.refetch(); } }}>Refresh Chapter Walk</button>
+    {[books, book, chapter, audio].some(q => q.isFetching) && <p role="status">Reading Chapter Walk…</p>}
+    {[books, book, chapter, audio].filter(q => q.isError).map((q, i) => <p role="alert" key={i}>{q.error?.message}</p>)}
+    {books.data?.kind === "books" && <details open={!slug}><summary>Choose a book ({books.data.page.books.length})</summary><div className="source-draft-list">
+      {!books.data.page.books.length && <p>No books are shared by Chapter Walk.</p>}
+      {books.data.page.books.map(b => <Link className="button-secondary" key={b.id} to="/stations/$stationId" params={{ stationId: "chapter" }} search={prev => ({ ...prev, cwBook: b.slug, cwChapter: undefined })}>{b.name}</Link>)}
+    </div></details>}
+    {book.data?.kind === "book" && <div className="integration-card">
+      <h3>{book.data.page.book.name}</h3>
+      {book.data.page.palace && <><h4>{book.data.page.palace.name}</h4><p>{book.data.page.palace.description}</p></>}
+      <div className="source-draft-list">{book.data.page.chapters.map(c => <Link className="button-secondary" key={c.id} to="/stations/$stationId" params={{ stationId: "chapter" }} search={prev => ({ ...prev, cwChapter: String(c.id) })}>Chapter {c.number}{c.anchor ? ` · ${c.anchor}` : ""}</Link>)}</div>
+      {!book.data.page.chapters.length && <p>No chapters are shared for this book.</p>}
+    </div>}
+    {detail && <article className="integration-card">
+      <h3>{detail.chapter.book.name} {detail.chapter.number}</h3>
+      {detail.anchor && <h4>{detail.anchor}</h4>}
+      <p>{detail.summary}</p>
+      {detail.locus && <><h4>{detail.locus.name}</h4><p>{detail.locus.description}</p></>}
+      {detail.scene && <p className="mickeynotes-content">{detail.scene}</p>}
+      {detail.numberPerson && <p>Number person: {detail.numberPerson}</p>}
+      {detail.numberTie && <p>{detail.numberTie}</p>}
+      {detail.keyVerse && <p>Key verse: {detail.keyVerse}</p>}
+      <div className="library-tabs">
+        <Link to="/stations/$stationId" params={{ stationId: "chapter" }} search={prev => ({ ...prev, cwMode: "normal" })} className={mode === "normal" ? "active" : ""}>Chapter walk recording</Link>
+        <Link to="/stations/$stationId" params={{ stationId: "chapter" }} search={prev => ({ ...prev, cwMode: "deep" })} className={mode === "deep" ? "active" : ""}>Deep walk recording</Link>
+      </div>
+      {audio.data?.kind === "audio" && (audio.data.audio.available ? <div className="worker-actions">
+        <button className="button-primary" disabled={importRecording.isPending} onClick={() => importRecording.mutate("play")}>Play existing recording</button>
+        <button className="button-secondary" disabled={importRecording.isPending} onClick={() => importRecording.mutate("queue")}>Add existing recording to queue</button>
+      </div> : <p>No existing {mode === "deep" ? "deep walk" : "chapter walk"} recording is available. Create one in Chapter Walk first; MickeyRadio will not generate a replacement.</p>)}
+      {importRecording.isPending && <p role="status">Checking recording and saving to your station…</p>}
+      {importRecording.isSuccess && <p role="status">Recording saved to your private station{importRecording.data.action === "queue" ? " and added to your queue" : ""}.</p>}
+      {importRecording.isError && <p role="alert">{importRecording.error.message}</p>}
+    </article>}
+    <p>Existing Chapter Walk content stays unchanged. Imported recordings remain personal and excluded from passenger-safe drives.</p>
+  </section>;
+}

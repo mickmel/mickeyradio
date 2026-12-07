@@ -2,8 +2,14 @@ import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { stations, radioHead, stationFor } from "@/lib/radio";
 import { useRadio } from "@/components/radio-context";
 import { EpisodeCard } from "@/components/episode-card";
+import { ChapterWalkPanel } from "@/components/chapter-walk-panel";
 import { Play, Plug, ArrowRight } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/stations/$stationId")({
+  validateSearch: (search): { cwBook?: string | undefined; cwChapter?: string | undefined; cwMode?: string | undefined } => ({
+    ...(typeof search["cwBook"] === "string" ? { cwBook: search["cwBook"] } : {}),
+    ...(typeof search["cwChapter"] === "string" ? { cwChapter: search["cwChapter"] } : {}),
+    ...(typeof search["cwMode"] === "string" ? { cwMode: search["cwMode"] } : {}),
+  }),
   beforeLoad: ({ params }) => {
     if (!stations.some((s) => s.id === params.stationId)) throw notFound();
   },
@@ -18,7 +24,7 @@ function StationPage() {
   return (
     <main className="page-content">
       <div className="station-detail">
-        <img src={s.art} width={240} height={240} alt="" />
+        <img src={s.art} width={240} height={240} alt="" fetchPriority="high" />
         <div>
           <div className={`eyebrow tone-${s.accent}`}>
             MICKEYRADIO ORIGINAL · STATION {s.id.toUpperCase()}
@@ -39,6 +45,7 @@ function StationPage() {
           )}
         </div>
       </div>
+      {stationId === "chapter" && <ChapterWalkPanel />}
       <div className="section-heading">
         <h2>Episodes</h2>
         <span>{episodes.length} available</span>
@@ -52,13 +59,13 @@ function StationPage() {
       ) : (
         <div className="empty-state">
           <Plug size={30} />
-          <h2>Your station is ready for its sources</h2>
+          <h2>No saved episodes yet</h2>
           <p>
             {stationId === "chapter"
-              ? "Connect your existing Chapter Walk data to preserve your real memory palaces."
+              ? "Choose a chapter above to play an existing recording or add it to your queue."
               : stationId === "people"
-                ? "Connect your calendar and personal context to prepare meaningful meeting briefings."
-                : "Connect your sources to turn relevant developments into personal programming."}
+                ? "Prepare a meeting briefing from your calendar and personal context in Integrations."
+                : "Prepare content from your sources in Integrations to add episodes to this station."}
           </p>
           <Link to="/integrations" className="button-primary">
             View integrations

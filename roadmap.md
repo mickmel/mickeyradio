@@ -1,5 +1,10 @@
 # MickeyRadio current work
 
+## Chapter Walk retrieval
+- [x] Owner-only book/palace/chapter browsing and existing-recording import/play/queue, with safe missing-audio states; live 66-book library, Mark chapter and normal/deep audio reads passed.
+- [x] Replace outdated station and integration messages; privacy, deduplication, measured durations and passenger-safe exclusion tested. Browser fixtures exercised browsing, missing audio, import/play/queue, navigation retention and mobile layout; real anonymous/non-Google functions denied.
+- [ ] Publish and import/play a real Chapter Walk recording in the owner’s Google session; the sandbox session correctly cannot pass the Google-only server gate.
+
 ## Private Android listener API
 - [x] Station catalogue in registry order, empty/unknown stations and separate Podcasts group; device-scoped Cloud totals, filtered paging and unknown-ID denial. Live HTTP tests and backwards-compatibility/owner-isolation tests passed; Android contract updated. Physical car browsing awaits publication and the Android client's adoption of these endpoints.
 - [x] Owner-only Chrome linking, separate hashed listener credentials, approved per-IP link limit and Settings unlink controls; browser fixtures and live Cloud revocation/code concurrency checks passed.
@@ -64,7 +69,7 @@
 
 ## Waiting on owner or source projects
 - [x] MickeyNotes sharing is deployed and its key is verified through the existing private connection.
-- [ ] Chapter Walk sharing is prepared in its project; MickeyRadio retrieval and production testing still await connection work.
+- [x] Chapter Walk sharing is deployed; saved key and real library/recordings verified, retrieval and manual existing-audio playback connected. Real owner-session import awaits publication.
 - [x] Ripple Recall sharing is published; private connection and read-only identity check verified.
 - [ ] Verify shared Telegram pairing/sending/receiving after MickeyNotes forwarding is deployed; not exercised end-to-end yet.
 - [ ] Verify source-draft narration in the owner's account after their Relay Worker connects; cloud narration is disabled.
