@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { buildDailyMix } from "@/lib/daily-mix.functions";
 import {
   ArrowRight,
   Play,
@@ -32,6 +35,29 @@ function Index() {
   const [minutes, setMinutes] = useState(30);
   const [safe, setSafe] = useState(false);
   const [mode, setMode] = useState("Daily Mix");
+  const [mixIds, setMixIds] = useState<string[]>([]);
+  const [mixMessage, setMixMessage] = useState("");
+  const buildMix = useServerFn(buildDailyMix);
+  const mix = useMutation({
+    mutationFn: buildMix,
+    retry: false,
+    onSuccess: result => {
+      setMixIds(result.episodeIds);
+      setMixMessage(result.episodeIds.length
+        ? `${result.episodeIds.length} real briefings prepared for ${result.day}. Relay Worker makes the audio; playback starts when it is ready.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`
+        : `No briefings could be prepared. ${result.warnings.join(" ")}`);
+      r.refresh();
+    },
+    onError: () => setMixMessage("Your daily mix could not be built. Your existing audio is unchanged; try again."),
+  });
+  useEffect(() => {
+    if (!mixIds.length) return;
+    const selected = mixIds.flatMap(id => r.episodes.filter(e => e.id === id && !e.sample && (!safe || e.privacy === "general")));
+    if (selected.length !== mixIds.length) return;
+    r.setQueue(selected);
+    if (selected[0]) r.play(selected[0]);
+    setMixIds([]);
+  }, [mixIds, r.episodes, safe]);
   function makeDrive() {
     const selected = buildDrive(r.episodes, minutes, r.speed, safe, mode);
     r.setQueue(selected);
@@ -133,17 +159,15 @@ function Index() {
             <h3>Your Daily Mix</h3>
             <span>MADE FOR YOU</span>
           </div>
-          <p>Clarity, curiosity, and a little mental momentum. All in one queue.</p>
+          <p>Fresh Calendar, Gmail, Marietta weather, and technology briefings. Audio made at home by Relay Worker. Passenger-safe skips personal sources.</p>
+          <p role="status">{mix.isPending ? "Retrieving real sources and sending scripts to Relay Worker…" : mixMessage}</p>
         </div>
         <button
-          onClick={() => {
-            const all = buildDrive(r.episodes, 90, r.speed, safe);
-            r.setQueue(all);
-            if (all[0]) r.play(all[0]);
-          }}
+          disabled={mix.isPending || mixIds.length > 0}
+          onClick={() => mix.mutate({ data: { passengerSafe: safe } })}
         >
           <Play size={15} fill="currentColor" />
-          Play My Daily Mix
+          {mix.isPending ? "Building My Daily Mix…" : "Build My Daily Mix"}
           <ArrowRight size={15} />
         </button>
       </section>
@@ -161,13 +185,7 @@ function Index() {
             <ArrowRight size={15} />
           </Link>
         </div>
-        <div className="sample-note">
-          <span />
-          DEVELOPMENT PREVIEW{" "}
-          <span className="sample-note-copy">
-            · Clearly labeled sample episodes. Your personal sources aren’t connected yet.
-          </span>
-        </div>
+        {!r.episodes.some(e => e.audio) && <p>No real audio is ready yet. Build your daily mix to send fresh scripts to Relay Worker.</p>}
         <div className="episode-grid">
           {r.episodes
             .filter((e) => e.audio)

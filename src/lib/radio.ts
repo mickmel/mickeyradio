@@ -93,7 +93,7 @@ export function buildDrive(
   mode = "Daily Mix",
 ): Episode[] {
   let available = episodes.filter(
-    (e) => e.audio && e.duration > 0 && (!passengerSafe || e.privacy === "general"),
+    (e) => !e.sample && e.audio && e.duration > 0 && (!passengerSafe || e.privacy === "general"),
   );
   if (mode === "Learning Drive")
     available = available.filter((e) => ["chapter", "brain", "curiosity"].includes(e.stationId));

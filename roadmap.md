@@ -1,5 +1,10 @@
 # MickeyRadio current work
 
+## Real daily mix
+- [x] Replace sample playback with fresh connected-source briefings, reuse each day's edition, and send audio jobs to Relay Worker; 69 tests pass and fixture controls checked.
+- [x] Real technology briefing retrieved and queued; the owner's Relay Worker completed an 83-second MP3 in private storage.
+- [ ] Owner must use Build My Daily Mix in their Google session to check the complete personal mix and audible playback; sandbox sessions cannot satisfy the Google-only gate.
+
 ## Private access
 - [x] Require Google sign-in and permanently restrict access to the verified owner account.
 - [x] Anonymous access blocked on all listening pages; worker endpoints still require their tokens; route and owner-verification tests pass.
@@ -11,7 +16,7 @@
 - [x] Private signed MP3 uploads and duplicate-safe completion.
 - [x] Home-worker settings, episode states, Play now, automatic playback, and queue preloading; no cloud TTS.
 - [x] API contract in docs/worker-api.md; 52 tests pass, including live transactional checks; real HTTP upload and automatic playback checked on a test listener.
-- [ ] Publish this version and configure Relay Worker with the API URL and an owner-created token; actual home-PC Kokoro execution is not available in this sandbox.
+- [x] Owner connected Relay Worker; real home-PC Kokoro job claim, rendering, upload and completion verified with the daily technology briefing.
 
 ## Personal content integrations
 - [x] MickeyNotes note/people search and detail controls, bounded pagination, private review-first drafts; real read-only calls and fixture browser flows checked.

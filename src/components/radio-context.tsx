@@ -6,7 +6,6 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { stationFor, type Episode } from "@/lib/radio";
-import { sampleEpisodes } from "@/lib/samples";
 import { useServerFn } from "@tanstack/react-start";
 import { enqueueWorkerEpisode } from "@/lib/worker.functions";
 
@@ -112,7 +111,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       if (preload.error) throw preload.error;
       const [profile, episodes, history, savedRows, state, jobs] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", user!.id).single(),
-        supabase.from("episodes").select("*").order("created_at", { ascending: false }).limit(100),
+        supabase.from("episodes").select("*").eq("is_sample", false).order("created_at", { ascending: false }).limit(100),
         supabase.from("playback_progress").select("*"),
         supabase.from("saved_episodes").select("episode_id"),
         supabase.from("listening_states").select("*").eq("user_id", user!.id).maybeSingle(),
@@ -166,11 +165,11 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       };
     },
   });
-  const episodes = [...sampleEpisodes, ...(data.data?.episodes ?? [])];
+  const episodes = data.data?.episodes ?? [];
   useEffect(() => {
     if (!data.data) return;
-    const all = [...sampleEpisodes, ...data.data.episodes];
-    setQueueState(q => q.map(e => all.find(x => x.id === e.id) ?? e));
+    const all = data.data.episodes;
+    setQueueState(q => q.flatMap(e => all.filter(x => x.id === e.id)));
     if (waitingForAudio) {
       const finished = all.find(e => e.id === waitingForAudio);
       if (finished?.audioStatus === "failed") {
@@ -194,7 +193,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       setThemeState(d.profile.theme);
     }
     if (d.state && !current) {
-      const all = [...sampleEpisodes, ...d.episodes];
+      const all = d.episodes;
       setQueueState(d.state.queue_ids.flatMap((id) => all.filter((e) => e.id === id)));
       const restored = all.find((e) => e.id === d.state?.episode_id);
       if (restored) {

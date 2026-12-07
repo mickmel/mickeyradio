@@ -51,3 +51,4 @@ use the editor.
 - Owner access is pinned by the singleton source_owner role, claimed only by a confirmed Google OAuth identity; private functions use requireRadioOwner and Cloud policies require is_radio_owner. Public worker/Telegram routes keep their independent token/signature authentication.
 - MickeyNotes reads use the existing gateway connection through mickeynotes.server.ts, with bounded validated pages; draft saving re-reads the selected resource server-side and forces personal privacy to prevent caller-supplied content or privacy downgrades.
 - Telegram forwarding returns 400 only for invalid input and 500 for storage failures so MickeyNotes can retry transient failures without dropping delivery.
+- Daily mixes use fixed connected sources, owner/day/source-stable episode IDs and worker_enqueue for retry-safe home narration; sample episodes never enter account playback or drive selection. Why: real programming replaces fixtures without duplicate audio jobs.

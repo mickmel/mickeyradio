@@ -14,7 +14,7 @@ const episode = (
   description: "",
   audio: "https://example.com/audio.mp3",
   transcript: "",
-  sample: true,
+  sample: false,
 });
 describe("Drive selection", () => {
   it("only selects whole episodes within the available drive time", () => {
@@ -40,6 +40,9 @@ describe("Drive selection", () => {
   });
   it("excludes episodes without playable audio", () => {
     expect(buildDrive([{ ...episode("missing", 10), audio: null }], 10)).toEqual([]);
+  });
+  it("never selects test or sample audio for a real mix", () => {
+    expect(buildDrive([{ ...episode("test", 10), sample: true }, episode("real", 20)], 10).map(e => e.id)).toEqual(["real"]);
   });
 });
 describe("Audio duration", () => {
