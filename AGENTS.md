@@ -61,6 +61,7 @@ use the editor.
 - Ripple Recall retrieval uses ripple-recall.server.ts through owner-protected GET functions and the existing gateway connection; render source HTML as text only. Why: browsing due content must never grade, mutate, or load embedded remote media.
 - VoiceNoteCapture lives under the root RadioProvider; owner-protected voice-notes functions transcribe bounded recordings and keep private Cloud drafts by stable capture ID. Why: navigation must not lose a capture, retries must not duplicate notes, and read-only MickeyNotes credentials must never be used for writes.
 - MickeyNotes capture uses its separate create-only key after a private draft save; reuse capture IDs on uncertain sends. Why: retries must not duplicate notes or use read credentials.
+- Chapter Walk station lineup comes live from its read-only /recommendations; playing it imports existing recordings and prepends them, never altering reviews. Why: learning drives the station without touching Chapter Walk.
 - Clips store source-time markers in Cloud; root playback owns deferred seeking and bounded replay. Why: exact moments survive navigation without a second player.
 - Podcast curation is atomic in curate_podcast_episode; a queue trigger mirrors inbox_state. Why: lists stay aligned.
 - Daily Mix is one owner/day-stable combined episode filling all three morning slots. Why: no schema change.

@@ -3,6 +3,7 @@ const text = z.string().max(20000);
 const id = z.number().int().min(1).max(99999);
 export const chapterWalkRequest = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("books") }).strict(),
+  z.object({ kind: z.literal("lineup") }).strict(),
   z.object({ kind: z.literal("book"), slug: z.string().regex(/^[a-z0-9-]{1,40}$/) }).strict(),
   z.object({ kind: z.literal("chapter"), id }).strict(),
   z.object({ kind: z.literal("audio"), id, mode: z.enum(["normal", "deep"]) }).strict(),
@@ -46,3 +47,19 @@ export function chapterRecordingDuration(url: string): Promise<number> {
     audio.src = chapterAudioUrl(url);
   });
 }
+
+const lineupAudio = z.union([
+  z.object({ available: z.literal(true), url: z.string().max(4000).transform(chapterAudioUrl), contentType: z.string().max(100) }),
+  z.object({ available: z.literal(false), url: z.null() }),
+]);
+// Today's learning lineup: due reviews first (most overdue), then new chapters. Read-only.
+export const chapterWalkLineup = z.object({
+  generatedAt: z.string().max(100),
+  items: z.array(z.object({
+    kind: z.enum(["review", "new"]),
+    book: z.object({ slug: z.string().max(40), title: text }),
+    chapter: z.object({ id, number: id, title: text }),
+    dueAt: z.string().max(100).nullable(),
+    audio: z.object({ normal: lineupAudio, deep: lineupAudio }),
+  })).max(20),
+});

@@ -24,7 +24,7 @@ export function ChapterWalkPanel() {
     return { episode, action };
   }, onSuccess: ({ episode, action }) => { r.refresh(); if (action === "play") r.play(episode); else r.addToQueue(episode); } });
   const detail = chapter.data?.kind === "chapter" ? chapter.data.detail : null;
-  return <section className="source-draft-section" aria-label="Chapter Walk retrieval">
+  return <><ChapterWalkLineup /><section className="source-draft-section" aria-label="Chapter Walk retrieval">
     <div className="section-heading"><div><h2>Your Chapter Walk library</h2><p>Browse your existing books, memory palaces, and chapters. Only recordings already made in Chapter Walk can be played here.</p></div>
       {books.isSuccess && <span className="connection-status">Connected · owner only</span>}
     </div>
@@ -63,5 +63,46 @@ export function ChapterWalkPanel() {
       {importRecording.isError && <p role="alert">{importRecording.error.message}</p>}
     </article>}
     <p>Existing Chapter Walk content stays unchanged. Imported recordings remain personal.</p>
+  </section></>;
+}
+
+// Today's lineup from Chapter Walk's due reviews and current learning. Listening never marks a review done.
+function ChapterWalkLineup() {
+  const r = useRadio();
+  const read = useServerFn(retrieveChapterWalk);
+  const save = useServerFn(importChapterWalkRecording);
+  const lineup = useQuery({ queryKey: ["chapter-walk", r.user?.id, "lineup"], enabled: !!r.user, queryFn: () => read({ data: { kind: "lineup" } }), retry: false });
+  const items = lineup.data?.kind === "lineup" ? lineup.data.lineup.items : [];
+  const playable: { id: number; mode: "normal" | "deep"; url: string }[] = items.flatMap((i): { id: number; mode: "normal" | "deep"; url: string }[] => i.audio.normal.available ? [{ id: i.chapter.id, mode: "normal", url: i.audio.normal.url }] : i.audio.deep.available ? [{ id: i.chapter.id, mode: "deep", url: i.audio.deep.url }] : []);
+  const play = useMutation({ mutationFn: async () => {
+    const episodes: Awaited<ReturnType<typeof save>>[] = [];
+    for (const item of playable) {
+      try {
+        const duration = await chapterRecordingDuration(item.url);
+        episodes.push(await save({ data: { id: item.id, mode: item.mode, duration } }));
+      } catch { /* skip a recording that cannot load; keep the rest of the lineup */ }
+    }
+    if (!episodes.length) throw new Error("None of today's recordings could be loaded. Try again.");
+    return episodes;
+  }, onSuccess: episodes => {
+    const ids = new Set(episodes.map(e => e.id));
+    r.setQueue([...episodes, ...r.queue.filter(e => !ids.has(e.id))]);
+    if (episodes[0]) r.play(episodes[0]);
+    r.refresh();
+  } });
+  return <section className="source-draft-section" aria-label="Today's Chapter Walk lineup">
+    <h2>Today's lineup</h2>
+    <p>Built from Chapter Walk: chapters due for review first, then the new chapters you're learning. Listening here doesn't count as a review in Chapter Walk.</p>
+    {lineup.isFetching && <p role="status">Reading today's lineup…</p>}
+    {lineup.isError && <p role="alert">{lineup.error.message}</p>}
+    {lineup.isSuccess && !items.length && <p>Nothing is due or in progress in Chapter Walk today.</p>}
+    {!!items.length && <ol className="source-draft-list">{items.map(i => <li key={i.chapter.id}>
+      <strong>{i.kind === "review" ? "Review" : "New"}</strong> · {i.book.title} {i.chapter.number}{i.chapter.title ? ` · ${i.chapter.title}` : ""}{!i.audio.normal.available && !i.audio.deep.available ? " (no recording yet)" : ""}
+    </li>)}</ol>}
+    <div className="worker-actions">
+      <button className="button-primary" disabled={!playable.length || play.isPending} onClick={() => play.mutate()}>{play.isPending ? "Preparing lineup…" : `Play today's lineup (${playable.length})`}</button>
+      <button className="button-secondary" disabled={lineup.isFetching} onClick={() => void lineup.refetch()}>Refresh lineup</button>
+    </div>
+    {play.isError && <p role="alert">{play.error.message}</p>}
   </section>;
 }

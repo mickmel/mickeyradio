@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { Episode } from "./radio";
-import { chapterWalkRequest, chapterWalkBooks, chapterWalkBook, chapterWalkChapter, chapterWalkAudio, chapterWalkSave, chapterWalkEpisodeId } from "./chapter-walk";
+import { chapterWalkRequest, chapterWalkBooks, chapterWalkBook, chapterWalkChapter, chapterWalkAudio, chapterWalkSave, chapterWalkEpisodeId, chapterWalkLineup } from "./chapter-walk";
 import { boundedText } from "./content-sources.server";
 import { fetchSourceResponse } from "./source-fetch.server";
 const base = "https://chapterwalk.com/api/public/mickeyradio";
@@ -10,13 +10,14 @@ export async function readChapterWalk(input: z.infer<typeof chapterWalkRequest>)
   const data = chapterWalkRequest.parse(input);
   const key = process.env["CHAPTER_WALK_SHARE_KEY"];
   if (!key) throw new Error("Chapter Walk’s sharing key is not configured.");
-  const path = data.kind === "books" ? "books" : data.kind === "book" ? `books/${data.slug}` : data.kind === "chapter" ? `chapters/${data.id}` : `chapters/${data.id}/audio?mode=${data.mode}`;
+  const path = data.kind === "lineup" ? "recommendations" : data.kind === "books" ? "books" : data.kind === "book" ? `books/${data.slug}` : data.kind === "chapter" ? `chapters/${data.id}` : `chapters/${data.id}/audio?mode=${data.mode}`;
   const response = await fetchSourceResponse(`${base}/${path}`, { method: "GET", headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
   if (!response.ok) {
     await response.body?.cancel();
     throw new Error(response.status === 401 ? "Chapter Walk did not accept the saved sharing key." : response.status === 404 ? "This Chapter Walk item is not shared or no longer exists." : `Chapter Walk could not complete this read (${response.status}). Try again.`);
   }
   const value: unknown = JSON.parse(await boundedText(response, 750000));
+  if (data.kind === "lineup") return { kind: "lineup" as const, lineup: chapterWalkLineup.parse(value) };
   if (data.kind === "books") return { kind: "books" as const, page: chapterWalkBooks.parse(value) };
   if (data.kind === "book") return { kind: "book" as const, page: chapterWalkBook.parse(value) };
   if (data.kind === "chapter") {
