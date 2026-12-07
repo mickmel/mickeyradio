@@ -267,6 +267,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         }),
     ]);
     if (p.error || q.error) toast.error("Listening progress could not be saved.");
+    // Cloud keeps the podcast Queued list aligned with this queue.
+    else if (s.queue.some(e => e.publisher) || s.queue.length === 0) void queryClient.invalidateQueries({ queryKey: ["podcast-inbox"] });
   }
   useEffect(() => {
     if (!audio.current) return;

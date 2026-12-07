@@ -62,5 +62,5 @@ use the editor.
 - VoiceNoteCapture lives under the root RadioProvider; owner-protected voice-notes functions transcribe bounded recordings and keep private Cloud drafts by stable capture ID. Why: navigation must not lose a capture, retries must not duplicate notes, and read-only MickeyNotes credentials must never be used for writes.
 - MickeyNotes capture uses its separate create-only key after a private draft save; reuse capture IDs on uncertain sends. Why: retries must not duplicate notes or use read credentials.
 - Clips store source-time markers in Cloud; root playback owns deferred seeking and bounded replay. Why: exact moments survive navigation without a second player.
-- Podcast curation is atomic in curate_podcast_episode; new/archived items stay out of drives. Why: selection is manual.
+- Podcast curation is atomic in curate_podcast_episode; a queue trigger mirrors inbox_state. Why: lists stay aligned.
 - Daily Mix is one owner/day-stable combined episode filling all three morning slots. Why: no schema change.
