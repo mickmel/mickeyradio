@@ -10,7 +10,7 @@ export const saveListeningClip = createServerFn({ method: "POST" }).middleware([
 });
 export const listListeningClips = createServerFn({ method: "GET" }).middleware([requireRadioOwner]).inputValidator(clipListInput).handler(async ({ data, context }) => {
   setResponseHeader("Cache-Control", "private, no-store");
-  const result = await context.supabase.from("listening_clips").select("id,episode_id,position_seconds,note,created_at,archived_at", { count: "exact" }).eq("user_id", context.userId).order("created_at", { ascending: false }).filter("archived_at", data.archived ? "not.is" : "is", null).range(data.page * 30, data.page * 30 + 29);
+  const result = await context.supabase.from("listening_clips").select("id,episode_id,position_seconds,note,context_text,created_at,archived_at", { count: "exact" }).eq("user_id", context.userId).order("created_at", { ascending: false }).filter("archived_at", data.archived ? "not.is" : "is", null).range(data.page * 30, data.page * 30 + 29);
   if (result.error) throw new Error("Your clips could not be loaded.");
   const ids = [...new Set(result.data.map(e => e.episode_id))];
   const episodes = ids.length ? await context.supabase.from("episodes").select("*").eq("user_id", context.userId).in("id", ids) : { data: [], error: null };
@@ -30,4 +30,32 @@ export const deleteListeningClip = createServerFn({ method: "POST" }).middleware
 export const archiveListeningClip = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(clipArchiveInput).handler(async ({ data, context }) => {
   const result = await context.supabase.from("listening_clips").update({ archived_at: data.archived ? new Date().toISOString() : null }).eq("id", data.id).eq("user_id", context.userId);
   if (result.error) throw new Error("The clip could not be updated."); return { ok: true };
+});
+export const getClipContext = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator((value: unknown) => {
+  if (!(value instanceof FormData)) throw new Error("Clip required.");
+  const id = clipIdInput.parse({ id: value.get("id") }).id; const audio = value.get("audio");
+  if (audio !== null && (!(audio instanceof File) || !audio.size || audio.size > 4 * 1024 * 1024 || audio.type !== "audio/mpeg")) throw new Error("Use a short MP3 excerpt.");
+  return { id, audio: audio as File | null };
+}).handler(async ({ data, context }) => {
+  const clip = await context.supabase.from("listening_clips").select("id,episode_id,position_seconds,context_text").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+  if (clip.error || !clip.data) throw new Error("This clip could not be found.");
+  if (clip.data.context_text) return { status: "ready" as const, text: clip.data.context_text };
+  const ep = await context.supabase.from("episodes").select("transcript,duration_seconds,publisher").eq("id", clip.data.episode_id).eq("user_id", context.userId).maybeSingle();
+  if (ep.error || !ep.data) return { status: "unavailable" as const, text: "" };
+  const { scriptAroundClip } = await import("./listening-clips");
+  let text = !ep.data.publisher ? scriptAroundClip(ep.data.transcript, Number(clip.data.position_seconds), Number(ep.data.duration_seconds)) : "";
+  if (!text) {
+    if (!data.audio) return { status: "needs-audio" as const, text: "" };
+    const { transcribeAudio, GatewayError } = await import("@lovable.dev/ai-gateway");
+    try {
+      const result = await transcribeAudio({ model: "openai/gpt-transcribe", file: data.audio });
+      text = (typeof result === "string" ? result : result.text).trim().slice(0, 6000);
+    } catch (error) {
+      console.error("Clip transcription failed", { code: error instanceof GatewayError ? error.code : "application" });
+      return { status: "failed" as const, text: "" };
+    }
+    if (!text) return { status: "unavailable" as const, text: "" };
+  }
+  await context.supabase.from("listening_clips").update({ context_text: text }).eq("id", data.id).eq("user_id", context.userId);
+  return { status: "ready" as const, text };
 });

@@ -88,4 +88,7 @@ export async function expireAudioDownloads(owner: string, protectedIds: Set<stri
     await cache.put(key(record.id), new Response(null, { headers: { "X-Radio-Version": record.version, "X-Radio-Played-At": String(record.playedAt), "X-Radio-Bytes": "0", "X-Radio-Expired": "true" } }));
     if (protectedIds.has(record.id) || activeId() === record.id) await cache.put(key(record.id), original);
   }
+}export async function localAudioBlob(owner: string, id: string) {
+  const response = await (await caches.open(cacheName(owner))).match(key(id));
+  return response ? response.blob() : null;
 }

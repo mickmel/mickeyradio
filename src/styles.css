@@ -2787,3 +2787,4 @@ input:not([type="range"]):not([type="checkbox"]), textarea, select { font-size: 
   .auth-privacy { flex-wrap: wrap; line-height: 1.6; }
   .clip-card-heading h2, .podcast-inbox-copy h2 { font-size: 1.125rem; }
 }
+.clip-context { margin: 0.75rem 0; padding: 0.75rem 1rem; border-left: 3px solid var(--color-primary, currentColor); font-style: italic; line-height: 1.6; opacity: 0.9; }

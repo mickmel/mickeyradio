@@ -9,4 +9,12 @@ export function clipWindow(position: number, duration = 0) {
   const start = Math.round(Math.max(0, at - 15) * 1000) / 1000;
   const end = Math.round((duration > at ? Math.min(duration, at + 30) : at + 30) * 1000) / 1000;
   return { start, end };
+}/** Picks the script text around a clip by its share of the duration, snapped to sentence edges. */
+export function scriptAroundClip(script: string, position: number, duration: number, span = 450) {
+  const text = script.replace(/\s+/g, " ").trim(); if (!text || !(duration > 0)) return "";
+  const at = Math.round(Math.min(1, Math.max(0, position / duration)) * text.length);
+  let start = Math.max(0, at - span), end = Math.min(text.length, at + span);
+  const s = text.lastIndexOf(". ", start + 80); if (start > 0 && s > start - 200 && s >= 0) start = s + 2;
+  const e = text.indexOf(". ", end - 80); if (end < text.length && e >= 0 && e < end + 200) end = e + 1;
+  return (start > 0 ? "…" : "") + text.slice(start, end).trim() + (end < text.length ? "…" : "");
 }
