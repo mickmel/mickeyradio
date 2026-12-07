@@ -56,19 +56,26 @@ async function curiosityScript(db: SupabaseClient<Database>, userId: string) {
 // Five segments at the owner's chosen level: review drill, story, shadowing, conversation, the day in slow Spanish.
 async function spanishScript(db: SupabaseClient<Database>, userId: string) {
   const profile = await db.from("profiles").select("interests,spanish_level").eq("id", userId).maybeSingle();
-  const topics = interestTopics(profile.data?.interests ?? "");
+  const { fetchSofiaLearning, sofiaLevel } = await import("./hola-sofia.server");
+  const sofia = await fetchSofiaLearning().catch(() => { console.error("Spanish Radio: Hola, Sofia unavailable"); return null; });
+  const level = sofiaLevel(sofia?.level ?? null) ?? profile.data?.spanish_level ?? "beginner";
+  const topics = sofia?.interests.length ? sofia.interests : interestTopics(profile.data?.interests ?? "");
+  const sofiaInput = sofia ? [
+    sofia.reviews.length ? `Due Hola, Sofia reviews (use these first in the review drill, English prompt then Spanish answer): ${sofia.reviews.map(r => `${r.en} => ${r.es}`).join(" | ")}` : "",
+    sofia.words.length ? `Notebook phrases to recycle in the story and shadowing: ${sofia.words.map(w => `${w.es} (${w.en})`).join(" | ")}` : "",
+  ].filter(Boolean).join("\n") : "";
   const day = Number(dailyMixDay().replace(/-/g, ""));
   const body = await generateText(
-    `You host Spanish Radio, a friendly daily Spanish lesson for one English-speaking adult learner listening while driving. ${spokenRules} Level: ${spanishLevelGuide(profile.data?.spanish_level ?? "beginner")} Write five segments, each introduced briefly in English:
+    `You host Spanish Radio, a friendly daily Spanish lesson for one English-speaking adult learner listening while driving. ${spokenRules} Level: ${spanishLevelGuide(level)} Write five segments, each introduced briefly in English:
 1. Review drill: six useful words or phrases for this level. For each: say the English, then "... Say it in Spanish. ..." then the Spanish twice.
 2. Short story: about 150 words of Spanish at this level, then a two-sentence English recap.
 3. Shadowing: five short sentences from the story. Say each slowly, then "... Repite. ..." then at normal speed.
 4. Conversation warm-up: ask four simple questions in Spanish, each followed by "... ..." for the listener to answer aloud, then one sample answer.
 5. Spanish for today: three practical sentences about an ordinary morning (no invented personal events), each in Spanish then English.
 Under 1100 words. Use neutral Latin American Spanish.`,
-    `Story theme: ${topics.length ? topics[day % topics.length] : "everyday life"}. Vary vocabulary from previous days (day number ${day}).`,
+    [`Story theme: ${topics.length ? topics[day % topics.length] : "everyday life"}. Vary vocabulary from previous days (day number ${day}).`, sofiaInput].filter(Boolean).join("\n"),
   );
-  return body ? `Welcome to Spanish Radio. ¡Bienvenido!\n\n${body}\n\n¡Hasta mañana! That's Spanish Radio for today.` : "";
+  return body ? `Welcome to Spanish Radio. ¡Bienvenido!\n\n${body}\n\n${sofia?.reviews.length ? "Listening here doesn't count as a review in Hola, Sofia. " : ""}¡Hasta mañana! That's Spanish Radio for today.` : "";
 }
 
 const programNames = { brain: "Brain Gym", curiosity: "Curiosity Radio", spanish: "Spanish Radio" } as const;

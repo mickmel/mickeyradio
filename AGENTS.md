@@ -65,4 +65,4 @@ use the editor.
 - Clips store source-time markers in Cloud; root playback owns deferred seeking and bounded replay. Why: exact moments survive navigation without a second player.
 - Podcast curation is atomic in curate_podcast_episode; a queue trigger mirrors inbox_state. Why: lists stay aligned.
 - Daily Mix is one owner/day-stable combined episode filling all three morning slots. Why: no schema change.
-- Spanish Radio: daily station program by profiles.spanish_level; Sofia data only via read-only sharing.
+- Spanish Radio: Sofia level/reviews via read-only gateway (hola-sofia.server.ts), else profiles.spanish_level.
