@@ -219,3 +219,6 @@ Tests exercise malformed/revoked/worker tokens, expired/reused/concurrent code e
 - `/whoami`, `/episodes`, `/queue`, `/drive` and `/preferences` responses now also include `podcast_playback_speed` (0.5–3, from `profiles.podcast_playback_speed`). Use it for episodes with a non-null `publisher` (podcasts); use `playback_speed` for everything else. The web player follows the same rule.
 - `POST /preferences` accepts `playback_speed`, `podcast_playback_speed`, or both (at least one, each finite 0.5–3, else 400). Change only the speed for the kind of item playing.
 - When `POST /progress` saves `completed: true`, the server removes that episode from the shared queue (`queue_ids`), matching the web player. It remains in progress history ("Recently listened" on web). Clients should drop it from their local queue and move to the next item; the next `/queue` read reflects the removal.
+
+### Drive programs (single recording)
+`POST /drive` also returns `segment_ids`, `program_episode_id` and `program_status` (`ready` | `preparing` | `unavailable`). When `ready`, `drive_ids` is exactly `[program_episode_id]`, one continuous recording narrated by the home PC; otherwise `drive_ids` lists the playable segments. Podcasts are never merged into the program. Never enqueue these IDs automatically.

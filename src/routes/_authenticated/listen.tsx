@@ -53,7 +53,11 @@ function Index() {
   const driveMutation = useMutation({
     mutationFn: (input: DriveInput) => build({ data: input }), retry: false,
     onSuccess: (result, variables) => {
-      if (result.drive_ids.length) {
+      if (result.program_status === "ready") {
+        toast.success(`Your ${variables.minutes}-minute drive is one recording`, { description: `${timeLabel(result.drive_seconds)} · find it in Morning Brief. Your queue is unchanged.` });
+      } else if (result.program_status === "preparing") {
+        toast.success(`Your home PC is recording your ${variables.minutes}-minute drive`, { description: "It will appear in Morning Brief as one program. Your queue is unchanged." });
+      } else if (result.drive_ids.length) {
         toast.success(`Your ${variables.minutes}-minute drive selection is prepared`, {
           description: `${result.drive_ids.length} recordings · ${timeLabel(result.drive_seconds)} available. Your queue and playback are unchanged.`,
         });

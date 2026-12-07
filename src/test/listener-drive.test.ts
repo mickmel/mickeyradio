@@ -74,7 +74,7 @@ describe("Shared web / Android drive", () => {
     expect(response.status).toBe(200); expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(body).toMatchObject({drive_ids:[id(12),id(10)],prepared:true,drive_seconds:93,current_episode_id:id(11),current_queue_index:0,queue_ids:[id(11),id(10)]});
     expect(body.episodes[0]).toMatchObject({position_seconds:12.345,completed:false});
-    expect(body).toEqual({...await (await handleListener(new Request("http://localhost:8080/api/public/listener/v1/queue",{headers:{Authorization:`Bearer rml_${"a".repeat(64)}`}}),"queue")).json(),drive_ids:[id(12),id(10)],prepared:true,drive_seconds:93});
+    expect(body).toEqual({...await (await handleListener(new Request("http://localhost:8080/api/public/listener/v1/queue",{headers:{Authorization:`Bearer rml_${"a".repeat(64)}`}}),"queue")).json(),drive_ids:[id(12),id(10)],prepared:true,drive_seconds:93,segment_ids:[id(12),id(10)],program_episode_id:null,program_status:"unavailable"});
   });
   it("falls back when all prepared IDs are unusable or belong to yesterday/another owner",async()=>{
     for (const p of [{user_id:owner,day:dailyMixDay(),drive_ids:[id(999)]},{user_id:id(99),day:dailyMixDay(),drive_ids:[id(10)]},{user_id:owner,day:"2020-01-01",drive_ids:[id(10)]}]) {

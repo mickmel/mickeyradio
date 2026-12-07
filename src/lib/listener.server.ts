@@ -94,7 +94,7 @@ export async function handleListener(request: Request, action: ListenerAction, e
     const drive = action === "drive" ? await (async () => {
       const input = driveInput.parse(await jsonBody(request));
       const { buildOwnerDrive } = await import("./drive.server");
-      try { return await buildOwnerDrive(db, u, input); }
+      try { return await buildOwnerDrive(db, u, input, { service: true }); }
       catch { throw new ListenerError(503, "Drive unavailable."); }
     })() : null;
     if (action === "episodes" || action === "queue" || action === "drive") {
