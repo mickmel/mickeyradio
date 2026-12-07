@@ -46,7 +46,7 @@ describe("Real daily mix", () => {
     expect(second.episodeIds).toEqual(first.episodeIds);
     expect(rows.size).toBe(1);
     expect(sources.fetch).toHaveBeenCalledTimes(3);
-    expect(sources.fetch).toHaveBeenCalledWith("calendar", { headlineLimit: 4, meetingContext: true });
+    expect(sources.fetch).toHaveBeenCalledWith("calendar", { headlineLimit: 5, meetingContext: true });
     const row = [...rows.values()][0]!;
     expect(row["transcript"]).toBe("calendar facts.\n\nweather facts.\n\ntechnology facts.");
     expect(row["privacy"]).toBe("personal");

@@ -7,6 +7,7 @@ import {
   includeCalendarEvent,
   formatDraft,
   parseTechnology,
+  newsFeeds,
   spokenText,
   technologyLines,
   verifiedMailboxOwner,
@@ -273,16 +274,21 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
       ["https://www.weather.gov/ffc/"],
     );
   }
-  const xml = await boundedText(
-    await fetchSourceResponse("https://feeds.arstechnica.com/arstechnica/index", {
-      signal: AbortSignal.timeout(15000),
-    }),
-  );
-  const items = parseTechnology(xml);
+  // Fixed feed hosts only; one failing feed never blocks the others.
+  const feeds = await Promise.all(newsFeeds.map(async (feed) => {
+    try {
+      const xml = await boundedText(await fetchSourceResponse(feed.url, { signal: AbortSignal.timeout(15000), headers: { "User-Agent": "Mozilla/5.0 (compatible; MickeyRadio/1.0)" } }));
+      return parseTechnology(xml, feed.hosts, feed.name);
+    } catch {
+      console.error("News feed unavailable", { feed: feed.name });
+      return [];
+    }
+  }));
+  const limit = Math.max(1, Math.min(6, options.headlineLimit ?? 5));
+  const items: ReturnType<typeof parseTechnology> = [];
+  // Round-robin so the mix spans outlets instead of one site's top stories.
+  for (let i = 0; items.length < limit && feeds.some((f) => f[i]); i++)
+    for (const feed of feeds) { const item = feed[i]; if (item && items.length < limit) items.push(item); }
   if (!items.length) throw new Error("No technology headlines returned.");
-  return formatDraft(
-    source,
-    technologyLines(items.slice(0, Math.max(1, Math.min(5, options.headlineLimit ?? 5)))),
-    items.slice(0, Math.max(1, Math.min(5, options.headlineLimit ?? 5))).map((i) => i.url),
-  );
+  return formatDraft(source, technologyLines(items), items.map((i) => i.url));
 }

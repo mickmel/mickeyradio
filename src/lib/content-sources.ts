@@ -34,14 +34,14 @@ export function newsSummary(description: string | undefined) {
   }
   return out.trim();
 }
-export function technologyLines(items: { title: string; summary?: string }[]) {
+export function technologyLines(items: { title: string; summary?: string; source?: string }[]) {
   const leads = ["First up", "Next", "Also worth knowing", "And finally"];
   return [
-    `A few stories from Ars Technica this morning.`,
+    "A few tech stories this morning.",
     ...items.map((item, index) => {
       const lead = index === items.length - 1 && index > 0 ? "And finally" : leads[Math.min(index, leads.length - 2)] ?? "Also";
       const summary = newsSummary(item.summary);
-      return `${lead}: ${spokenText(item.title).replace(/[.!?]+$/, "")}.${summary ? ` ${summary}` : ""}`;
+      return `${lead}${item.source ? `, from ${item.source}` : ""}: ${spokenText(item.title).replace(/[.!?]+$/, "")}.${summary ? ` ${summary}` : ""}`;
     }),
   ];
 }
@@ -79,7 +79,12 @@ export function calendarLine(event: {
   const time = event.start?.dateTime;
   return `${spokenText(event.summary ?? "Untitled event")}. ${time ? new Date(time).toLocaleString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Time not provided"}.${people}`;
 }
-export function parseTechnology(xml: string) {
+export const newsFeeds = [
+  { name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index", hosts: ["arstechnica.com", "www.arstechnica.com"] },
+  { name: "TechCrunch", url: "https://techcrunch.com/feed/", hosts: ["techcrunch.com"] },
+  { name: "Engadget", url: "https://www.engadget.com/rss.xml", hosts: ["www.engadget.com", "engadget.com"] },
+] as const;
+export function parseTechnology(xml: string, hosts: readonly string[] = newsFeeds[0].hosts, sourceName = "Ars Technica") {
   if (xml.length > 1000000 || /<!DOCTYPE|<!ENTITY/i.test(xml))
     throw new Error("Unsupported technology feed.");
   const raw = new XMLParser({ parseTagValue: false, isArray: (n) => n === "item" }).parse(xml);
@@ -97,7 +102,7 @@ export function parseTechnology(xml: string) {
         const url = new URL(item.data.link);
         if (
           url.protocol !== "https:" ||
-          !["arstechnica.com", "www.arstechnica.com"].includes(url.hostname)
+          !hosts.includes(url.hostname)
         )
           return [];
         return [
@@ -106,6 +111,7 @@ export function parseTechnology(xml: string) {
             url: url.toString(),
             date: item.data.pubDate ?? "",
             summary: (item.data.description ?? "").slice(0, 4000),
+            source: sourceName,
           },
         ];
       } catch {
