@@ -96,3 +96,7 @@
 - Durable scheduled generation, research automation and spending budgets.
 - Expanded podcast subscriptions/discovery, saved drive templates, offline audio and native Android.
 - Real-device installation and background playback validation.
+
+## Automatic Chapter Walk learning
+- [ ] Extend Chapter Walk's owner-only sharing with real learning progress and due-review recommendations; its current API only exports library content and recordings.
+- [ ] Use those recommendations for automatic private Chapter Walk programming after the source API is published; station versus morning-drive placement awaits the owner's choice.
