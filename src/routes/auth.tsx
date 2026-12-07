@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { useRadio } from "@/components/radio-context";
@@ -7,12 +7,15 @@ import { radioHead } from "@/lib/radio";
 import { resolveRadioOwner } from "@/lib/radio-access";
 import { AudioLines, ShieldCheck } from "lucide-react";
 export const Route = createFileRoute("/auth")({
+  validateSearch: (s: Record<string, unknown>): { redirect?: "/link-device" } => s["redirect"] === "/link-device" ? { redirect: "/link-device" } : {},
   head: () => radioHead("Your private network"),
   component: Auth,
 });
 function Auth() {
   const navigate = useNavigate();
   const r = useRadio();
+  const search = Route.useSearch();
+  useEffect(() => { if (r.user && search.redirect) void navigate({ to: "/link-device", replace: true }); }, [r.user, search.redirect, navigate]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   async function social() {
@@ -20,12 +23,12 @@ function Auth() {
     try {
       await supabase.auth.signOut();
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: search.redirect ? `${window.location.origin}/auth?redirect=%2Flink-device` : window.location.origin,
         extraParams: { prompt: "select_account", login_hint: "mickmel@gmail.com" },
       });
       if (result.error) { setMessage(result.error.message); return; }
       if (result.redirected) return;
-      if (await resolveRadioOwner()) await navigate({ to: "/listen" });
+      if (await resolveRadioOwner()) await navigate({ to: search.redirect ?? "/listen" });
       else setMessage("This Google account does not have access to MickeyRadio. Choose your authorized account.");
     } catch { setMessage("Sign-in could not be completed. Please try again."); }
     finally { setBusy(false); }

@@ -4,9 +4,9 @@ import { RadioShell } from "@/components/radio-shell";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const owner = await resolveRadioOwner();
-    if (!owner) throw redirect({ to: "/auth" });
+    if (!owner) throw redirect({ to: "/auth", search: location.pathname === "/link-device" ? { redirect: "/link-device" } : {} });
     return { owner };
   },
   component: () => <RadioShell><Outlet /></RadioShell>,

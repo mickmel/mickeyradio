@@ -39,13 +39,14 @@ describe("Voice-note capture rules", () => {
   });
   it("keeps retries on the same capture ID and derives ownership from the verified caller", async () => {
     const input = { id: "00000000-0000-4000-8000-000000000001", transcript: "Keep this exact note." };
-    const chain = { upsert: vi.fn(), select: vi.fn(), single: vi.fn().mockResolvedValue({ data: input, error: null }) };
-    chain.upsert.mockReturnValue(chain); chain.select.mockReturnValue(chain);
+    const chain = { upsert: vi.fn().mockResolvedValue({ error: null }), select: vi.fn(), eq: vi.fn(), single: vi.fn().mockResolvedValue({ data: input, error: null }) };
+    chain.eq.mockReturnValue(chain); chain.select.mockReturnValue(chain);
     const db = { from: vi.fn().mockReturnValue(chain) } as unknown as SupabaseClient<Database>;
     await keepVoiceNoteDraft(db, "verified-owner", input);
     await keepVoiceNoteDraft(db, "verified-owner", input);
     expect(chain.upsert).toHaveBeenCalledTimes(2);
-    for (const args of chain.upsert.mock.calls) expect(args).toEqual([{ ...input, user_id: "verified-owner" }, { onConflict: "id" }]);
+    for (const args of chain.upsert.mock.calls) expect(args).toEqual([{ ...input, user_id: "verified-owner" }, { onConflict: "id", ignoreDuplicates: true }]);
+    expect(chain.eq).toHaveBeenCalledWith("user_id", "verified-owner");
   });
   it("preserves the original capture text before delivery even if a retry submits edits", async () => {
     const input = { id: "00000000-0000-4000-8000-000000000001", transcript: "Original capture." };

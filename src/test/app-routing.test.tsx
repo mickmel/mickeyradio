@@ -16,10 +16,10 @@ describe("App routing", () => {
   });
   it("places every listening page behind the owner gate, but not public worker routes", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-    for (const path of ["/listen", "/stations", "/stations/morning", "/queue", "/library", "/search", "/settings", "/integrations", "/create", "/podcasts", "/clips"]) {
+    for (const path of ["/listen", "/stations", "/stations/morning", "/queue", "/library", "/search", "/settings", "/integrations", "/create", "/podcasts", "/clips", "/link-device"]) {
       expect(router.matchRoutes(path).map(m => m.routeId)).toContain("/_authenticated");
     }
-    for (const path of ["/auth", "/api/public/ai-worker/v1/claim", "/api/public/telegram/forward"]) {
+    for (const path of ["/auth", "/api/public/ai-worker/v1/claim", "/api/public/telegram/forward", "/api/public/listener/v1/episodes", "/api/public/listener/v1/episodes/00000000-0000-4000-8000-000000000001/make-audio", "/api/public/jobs/voice-note-delivery"]) {
       expect(router.matchRoutes(path).map(m => m.routeId)).not.toContain("/_authenticated");
     }
   });

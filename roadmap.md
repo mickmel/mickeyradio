@@ -1,5 +1,12 @@
 # MickeyRadio current work
 
+## Private Android listener API
+- [x] Owner-only Chrome linking, separate hashed listener credentials, approved per-IP link limit and Settings unlink controls; browser fixtures and live Cloud revocation/code concurrency checks passed.
+- [x] Owner-scoped browsing/progress/home-worker enqueue and bounded idempotent car/phone capture; no changes to worker API/tokens. Rule checks passed.
+- [x] Durable MickeyNotes delivery and web statuses/retry; secure capture key saved and managed 15-minute schedule configured (production endpoint starts working after publication). Live Cloud delivery leases/backoff/24-hour checks passed.
+- [x] Contract in docs/android-listener-api.md, rule/integration tests and desktop/mobile browser fixtures checked; secret hashes verified unreadable by browsers.
+- [ ] Publish and test Chrome app handoff, real AAC car capture, Android Auto browsing/playback/progress and real note delivery on the owner’s physical Android device.
+
 ## Podcast player and listening clips
 - [x] Manual public RSS subscriptions; latest 10 episodes per new feed and bounded refresh, with a unified new/queued/archived inbox.
 - [x] Private atomic archive-or-queue curation; drag reorder with native touch and keyboard alternatives checked in the browser.

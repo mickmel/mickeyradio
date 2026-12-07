@@ -6,7 +6,7 @@ const input = { id: "00000000-0000-4000-8000-000000000001", transcript: "Develop
 const note = { id: input.id, title: "Development fixture", slug: `voice-note-${input.id}`, created_at: input.created_at };
 describe("MickeyNotes create-only delivery", () => {
   const fetchMock = vi.fn<typeof fetch>();
-  beforeEach(() => { vi.stubEnv("MICKEYNOTES_VOICE_NOTE_KEY", "development-test-only"); vi.stubGlobal("fetch", fetchMock); fetchMock.mockReset(); });
+  beforeEach(() => { vi.stubEnv("MICKEYNOTES_CAPTURE_KEY", ""); vi.stubEnv("MICKEYNOTES_VOICE_NOTE_KEY", "development-test-only"); vi.stubGlobal("fetch", fetchMock); fetchMock.mockReset(); });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
   it("sends plain text and the stable ID only to the fixed create endpoint", async () => {
     fetchMock.mockResolvedValue(Response.json({ ok: true, created: true, note }, { status: 201 }));
@@ -56,5 +56,23 @@ describe("MickeyNotes create-only delivery", () => {
   it("does not recreate a previously delivered, deleted note", async () => {
     fetchMock.mockResolvedValue(Response.json({ ok: true, created: false, note: null }));
     const result = await deliverVoiceNote(input); expect(result.delivered).toBe(true); expect(result.message).toContain("not recreated");
+  });
+  it("prefers the new capture key and preserves the original captured time", async () => {
+    vi.stubEnv("MICKEYNOTES_CAPTURE_KEY", "new-development-capture-key");
+    fetchMock.mockResolvedValue(Response.json({ ok: true, created: true, note }, { status: 201 }));
+    const captured_at = "2026-12-06T20:00:00-05:00";
+    expect((await deliverVoiceNote({ ...input, captured_at })).delivery).toBe("sent");
+    const options = fetchMock.mock.calls[0]?.[1];
+    expect(new Headers(options?.headers).get("Authorization")).toBe("Bearer new-development-capture-key");
+    expect(JSON.parse(String(options?.body)).captured_at).toBe(captured_at);
+  });
+  it("marks permanent failures failed and leaves server errors pending for scheduled backoff", async () => {
+    for (const status of [400, 401, 409, 413, 415, 500, 503]) {
+      fetchMock.mockResolvedValueOnce(Response.json({ ok: false }, { status }));
+      const result = await deliverVoiceNote(input);
+      expect(result.delivery).toBe(status >= 500 ? "pending" : "failed");
+      expect(result.errorCode).toBe(`http_${status}`);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(7);
   });
 });

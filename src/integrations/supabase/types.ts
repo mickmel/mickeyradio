@@ -298,6 +298,103 @@ export type Database = {
           },
         ]
       }
+      listener_capture_claims: {
+        Row: {
+          capture_id: string
+          lease_id: string
+          lease_until: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          capture_id: string
+          lease_id: string
+          lease_until: string
+          user_id: string
+        }
+        Update: {
+          capture_id?: string
+          lease_id?: string
+          lease_until?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      listener_devices: {
+        Row: {
+          created_at: string
+          id: string
+          last_used_at: string | null
+          name: string
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          name: string
+          revoked_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          name?: string
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      listener_link_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          expires_at: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          expires_at?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      listener_link_limits: {
+        Row: {
+          attempts: number
+          ip_hash: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          ip_hash: string
+          window_started_at?: string
+        }
+        Update: {
+          attempts?: number
+          ip_hash?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       listening_clips: {
         Row: {
           created_at: string
@@ -603,21 +700,54 @@ export type Database = {
       }
       voice_note_drafts: {
         Row: {
+          capture_source: string
+          captured_at: string
           created_at: string
+          delivered_at: string | null
+          delivery_attempts: number
+          delivery_lease_id: string | null
+          delivery_lease_until: string | null
+          delivery_started_at: string
+          delivery_status: string
           id: string
+          last_delivery_error: string | null
+          mickeynotes_note_id: string | null
+          next_delivery_at: string
           transcript: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          capture_source?: string
+          captured_at?: string
           created_at?: string
+          delivered_at?: string | null
+          delivery_attempts?: number
+          delivery_lease_id?: string | null
+          delivery_lease_until?: string | null
+          delivery_started_at?: string
+          delivery_status?: string
           id: string
+          last_delivery_error?: string | null
+          mickeynotes_note_id?: string | null
+          next_delivery_at?: string
           transcript: string
           user_id: string
         }
         Update: {
+          capture_source?: string
+          captured_at?: string
           created_at?: string
+          delivered_at?: string | null
+          delivery_attempts?: number
+          delivery_lease_id?: string | null
+          delivery_lease_until?: string | null
+          delivery_started_at?: string
+          delivery_status?: string
           id?: string
+          last_delivery_error?: string | null
+          mickeynotes_note_id?: string | null
+          next_delivery_at?: string
           transcript?: string
           user_id?: string
         }
@@ -676,9 +806,37 @@ export type Database = {
         Returns: string
       }
       is_radio_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      listener_authenticate: { Args: { p_hash: string }; Returns: Json }
+      listener_claim_capture: {
+        Args: { p_id: string; p_lease: string; p_user: string }
+        Returns: boolean
+      }
+      listener_enqueue: {
+        Args: { p_device: string; p_episode: string }
+        Returns: string
+      }
+      listener_exchange_code: {
+        Args: { p_hash: string; p_name: string; p_token_hash: string }
+        Returns: string
+      }
+      listener_issue_code: { Args: { p_hash: string }; Returns: undefined }
+      listener_link_limit: { Args: { p_ip_hash: string }; Returns: boolean }
+      listener_progress: {
+        Args: {
+          p_completed: boolean
+          p_device: string
+          p_episode: string
+          p_position: number
+        }
+        Returns: boolean
+      }
       radio_google_identity_verified: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      voice_note_delivery_claim: {
+        Args: { p_id: string; p_manual?: boolean; p_user: string }
+        Returns: Json
       }
       worker_enqueue: {
         Args: { p_episode: string; p_priority: string; p_remake?: boolean }

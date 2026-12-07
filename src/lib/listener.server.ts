@@ -1,0 +1,130 @@
+import { randomBytes, createHash, randomUUID } from "node:crypto";
+import { z } from "zod";
+import { stationFor } from "./radio";
+import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerTextInput, listenerLinkInput, listenerProgressInput, listenerTokenPattern, validateListenerMp4 } from "./listener";
+import { VOICE_NOTE_MAX_BYTES } from "./voice-notes";
+const headers = { "Cache-Control": "private, no-store" };
+export const listenerHash = (value: string) => createHash("sha256").update(value).digest("hex");
+export const mintListenerToken = () => `rml_${randomBytes(32).toString("hex")}`;
+export const mintListenerCode = () => randomBytes(32).toString("base64url");
+class ListenerError extends Error { constructor(public status: number, message: string) { super(message); } }
+export async function boundedListenerBody(request: Request, max: number) {
+  if (!request.body) throw new ListenerError(400, "Missing body.");
+  const reader = request.body.getReader(); const chunks: Uint8Array[] = []; let size = 0;
+  while (true) { const { done, value } = await reader.read(); if (done) break; size += value.byteLength; if (size > max) { await reader.cancel(); throw new ListenerError(413, "Request too large."); } chunks.push(value); }
+  const bytes = new Uint8Array(size); let p = 0; for (const chunk of chunks) { bytes.set(chunk, p); p += chunk.byteLength; } return bytes;
+}
+async function jsonBody(request: Request) {
+  if (!request.headers.get("content-type")?.startsWith("application/json")) throw new ListenerError(415, "Send application/json.");
+  return JSON.parse(new TextDecoder().decode(await boundedListenerBody(request, 40000))) as unknown;
+}
+export async function authenticateListener(request: Request) {
+  const token = listenerTokenPattern.exec(request.headers.get("Authorization") ?? "")?.[1];
+  if (!token) throw new ListenerError(401, "Unauthorized");
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const result = await db.rpc("listener_authenticate", { p_hash: listenerHash(token) });
+  if (result.error) throw new ListenerError(503, "Authentication temporarily unavailable.");
+  if (!result.data) throw new ListenerError(401, "Unauthorized");
+  const device = z.object({ id: z.string().uuid(), user_id: z.string().uuid(), name: z.string() }).parse(result.data);
+  return { db, device };
+}
+export type ListenerAction = "link" | "whoami" | "episodes" | "progress" | "make-audio" | "voice-notes";
+export async function handleListener(request: Request, action: ListenerAction, episodeId?: string) {
+  try {
+    if (action === "link") {
+      const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+      // Cloudflare supplies this header. Ignore arbitrary forwarded-IP headers; local requests share a bucket.
+      const ip = request.headers.get("cf-connecting-ip") ?? "local-or-unknown";
+      const limited = await db.rpc("listener_link_limit", { p_ip_hash: listenerHash(ip) });
+      if (limited.error) throw new ListenerError(503, "Linking temporarily unavailable.");
+      if (!limited.data) throw new ListenerError(429, "Too many link attempts. Try again in ten minutes.");
+      const data = listenerLinkInput.parse(await jsonBody(request)); const token = mintListenerToken();
+      const linked = await db.rpc("listener_exchange_code", { p_hash: listenerHash(data.code), p_token_hash: listenerHash(token), p_name: data.device_name });
+      if (linked.error) throw new ListenerError(503, "Linking temporarily unavailable.");
+      if (!linked.data) throw new ListenerError(400, "Invalid, expired or used link code.");
+      return Response.json({ ok: true, token, device_id: linked.data }, { headers });
+    }
+    const { db, device } = await authenticateListener(request); const u = device.user_id;
+    if (action === "whoami") return Response.json({ ok: true, device_id: device.id, device_name: device.name }, { headers });
+    if (action === "episodes") {
+      const url = new URL(request.url); const limit = z.coerce.number().int().min(1).max(100).parse(url.searchParams.get("limit") ?? 60);
+      const rows = await db.from("episodes").select("id,title,description,station_id,publisher,artwork_url,duration_seconds,created_at,audio_status,audio_url,audio_path").eq("user_id", u).eq("is_sample", false).order("created_at", { ascending: false }).limit(limit);
+      const state = await db.from("listening_states").select("episode_id,queue_ids").eq("user_id", u).maybeSingle();
+      if (rows.error || state.error) throw new ListenerError(503, "Episodes unavailable.");
+      const ids = rows.data.map(e => e.id);
+      const progress = await db.from("playback_progress").select("episode_id,position_seconds,completed").eq("user_id", u).in("episode_id", ids);
+      const saved = await db.from("saved_episodes").select("episode_id").eq("user_id", u).in("episode_id", ids);
+      const referenced = [...new Set([...(state.data?.queue_ids ?? []), ...(state.data?.episode_id ? [state.data.episode_id] : [])])].slice(0, 500);
+      const allowed = referenced.length ? await db.from("episodes").select("id").eq("user_id", u).eq("is_sample", false).in("id", referenced) : { data: [], error: null };
+      if (progress.error || saved.error || allowed.error) throw new ListenerError(503, "Listening state unavailable.");
+      const allowedIds = new Set(allowed.data?.map(e => e.id)); const episodes = [];
+      // Sign sequentially to stay below the runtime outbound concurrency limit.
+      for (const e of rows.data) {
+        let audio = absoluteHttps(e.audio_url);
+        if (!audio && e.audio_path) { if (!e.audio_path.startsWith(`${u}/`)) throw new ListenerError(503, "Audio unavailable."); const signed = await db.storage.from("radio-audio").createSignedUrl(e.audio_path, 21600); if (signed.error) throw new ListenerError(503, "Audio unavailable."); audio = absoluteHttps(signed.data.signedUrl); }
+        const p = progress.data.find(p => p.episode_id === e.id), station = stationFor(e.station_id);
+        episodes.push({ id: e.id, title: e.title, description: e.description, station_id: e.station_id, station_name: station.name, station_artwork_url: absoluteHttps(station.art), publisher: e.publisher, artwork_url: absoluteHttps(e.artwork_url), duration_seconds: e.duration_seconds, created_at: e.created_at, audio_status: listenerAudioStatus(e.audio_status, !!audio), audio_url: audio, position_seconds: Number(p?.position_seconds ?? 0), completed: p?.completed ?? false, saved: saved.data.some(s => s.episode_id === e.id) });
+      }
+      return Response.json({ ok: true, current_episode_id: state.data?.episode_id && allowedIds.has(state.data.episode_id) ? state.data.episode_id : null, queue_ids: (state.data?.queue_ids ?? []).filter(id => allowedIds.has(id)), episodes }, { headers });
+    }
+    if (action === "progress") {
+      const data = listenerProgressInput.parse(await jsonBody(request));
+      const saved = await db.rpc("listener_progress", { p_device: device.id, p_episode: data.episode_id, p_position: data.position_seconds, p_completed: data.completed });
+      if (saved.error) throw new ListenerError(503, "Progress not saved."); if (!saved.data) throw new ListenerError(404, "Episode not available.");
+      return Response.json({ ok: true }, { headers });
+    }
+    if (action === "make-audio") {
+      const id = z.string().uuid().parse(episodeId);
+      const result = await db.rpc("listener_enqueue", { p_device: device.id, p_episode: id });
+      if (result.error) throw new ListenerError(400, "Episode unavailable or not a final generated script.");
+      const e = await db.from("episodes").select("audio_status,audio_url,audio_path").eq("user_id", u).eq("id", id).single();
+      if (e.error) throw new ListenerError(503, "Audio status unavailable.");
+      return Response.json({ ok: true, audio_status: listenerAudioStatus(e.data.audio_status, !!(e.data.audio_url || e.data.audio_path)) }, { headers });
+    }
+    return await captureListenerNote(request, db, u);
+  } catch (error) {
+    const status = error instanceof ListenerError ? error.status : error instanceof z.ZodError || error instanceof SyntaxError ? 400 : 500;
+    if (status >= 500) console.error("Listener request failed", { action, status });
+    return Response.json({ ok: false, error: error instanceof ListenerError ? error.message : status === 400 ? "Invalid request." : "Request failed. Retry safely." }, { status, headers });
+  }
+}
+async function captureListenerNote(request: Request, db: Awaited<ReturnType<typeof authenticateListener>>["db"], userId: string) {
+  let input: { capture_id: string; captured_at: string; source: string; transcript?: string }, file: File | null = null;
+  const type = request.headers.get("content-type") ?? "";
+  if (type.startsWith("application/json")) input = listenerTextInput.parse(await jsonBody(request));
+  else if (type.startsWith("multipart/form-data")) {
+    const bytes = await boundedListenerBody(request, VOICE_NOTE_MAX_BYTES + 16384);
+    const form = await new Response(bytes, { headers: { "Content-Type": type } }).formData();
+    if ([...form.keys()].length !== 4 || [...form.keys()].some(k => !["capture_id", "captured_at", "source", "audio"].includes(k))) throw new ListenerError(400, "Invalid recording fields.");
+    input = listenerCaptureFields.parse({ capture_id: form.get("capture_id"), captured_at: form.get("captured_at"), source: form.get("source") });
+    const audio = form.get("audio"); if (!(audio instanceof File) || audio.type.split(";")[0] !== "audio/mp4") throw new ListenerError(415, "Use audio/mp4 AAC.");
+    if (!audio.size || audio.size > VOICE_NOTE_MAX_BYTES) throw new ListenerError(413, "Recording must be at most 4 MB."); file = audio;
+  } else throw new ListenerError(415, "Use JSON or multipart/form-data.");
+  const existing = await db.from("voice_note_drafts").select("id,user_id,transcript").eq("id", input.capture_id).maybeSingle();
+  if (existing.error) throw new ListenerError(503, "Capture unavailable.");
+  if (existing.data && existing.data.user_id !== userId) throw new ListenerError(409, "Capture ID unavailable.");
+  if (existing.data && input.transcript && existing.data.transcript !== input.transcript) throw new ListenerError(409, "Capture already has different text.");
+  if (!existing.data) {
+    const lease = randomUUID(); const claim = await db.rpc("listener_claim_capture", { p_id: input.capture_id, p_user: userId, p_lease: lease });
+    if (claim.error) throw new ListenerError(503, "Capture unavailable.");
+    if (!claim.data) throw new ListenerError(409, "Capture in progress. Retry the same capture ID.");
+    try {
+      // Recheck after claiming; another request may have saved before this lease began.
+      const prior = await db.from("voice_note_drafts").select("id,transcript").eq("id", input.capture_id).eq("user_id", userId).maybeSingle();
+      if (prior.error) throw new ListenerError(503, "Capture unavailable.");
+      if (prior.data && input.transcript && input.transcript !== prior.data.transcript) throw new ListenerError(409, "Capture already has different text.");
+      let transcript = prior.data?.transcript ?? input.transcript;
+      if (!transcript && file) {
+        try { validateListenerMp4(new Uint8Array(await file.arrayBuffer())); } catch { throw new ListenerError(400, "Use AAC MP4 no longer than 120 seconds."); }
+        const { transcribeVoiceRecording } = await import("./voice-notes.server"); const result = await transcribeVoiceRecording(file);
+        if (!result.ok) throw new ListenerError(502, "Transcription failed. Retry the same capture ID."); transcript = result.transcript;
+      }
+      if (!transcript) throw new ListenerError(502, "No transcript returned.");
+      const { keepVoiceNoteDraft } = await import("./voice-notes.server");
+      await keepVoiceNoteDraft(db, userId, { id: input.capture_id, transcript }, true, { captured_at: input.captured_at, capture_source: input.source });
+    } finally { await db.from("listener_capture_claims").delete().eq("capture_id", input.capture_id).eq("user_id", userId).eq("lease_id", lease); }
+  }
+  const { deliverStoredVoiceNote } = await import("./mickeynotes-delivery.server");
+  const result = await deliverStoredVoiceNote(db, userId, input.capture_id, false);
+  return Response.json({ ok: true, capture_id: input.capture_id, transcript: result.transcript, delivery: result.delivery }, { headers });
+}

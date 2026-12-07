@@ -3,20 +3,19 @@ import { z } from "zod";
 import { validateVoiceRecording, voiceNoteInput } from "./voice-notes";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-export async function keepVoiceNoteDraft(db: SupabaseClient<Database>, userId: string, input: z.infer<typeof voiceNoteInput>, preserveCapture = false) {
+export async function keepVoiceNoteDraft(db: SupabaseClient<Database>, userId: string, input: z.infer<typeof voiceNoteInput>, preserveCapture = false, metadata?: { captured_at: string; capture_source: string }) {
   const data = voiceNoteInput.parse(input);
   if (preserveCapture) {
     // A prior send may have succeeded even if its response never arrived.
-    const inserted = await db.from("voice_note_drafts").upsert({ id: data.id, user_id: userId, transcript: data.transcript }, { onConflict: "id", ignoreDuplicates: true });
+    const inserted = await db.from("voice_note_drafts").upsert({ id: data.id, user_id: userId, transcript: data.transcript, ...metadata }, { onConflict: "id", ignoreDuplicates: true });
     if (inserted.error) throw new Error("Your note could not be kept. Its text is still here; try saving again.");
     const existing = await db.from("voice_note_drafts").select("id,transcript,created_at").eq("id", data.id).eq("user_id", userId).single();
     if (existing.error || !existing.data) throw new Error("Your kept note could not be loaded. Try the same note again.");
     if (existing.data.transcript !== data.transcript) throw new Error("This capture already has different text. Use New note for changes; the original capture is unchanged.");
     return existing.data;
   }
-  const saved = await db.from("voice_note_drafts").upsert({ id: data.id, user_id: userId, transcript: data.transcript }, { onConflict: "id" }).select("id,transcript,created_at").single();
-  if (saved.error) throw new Error("Your note could not be kept. Its text is still here; try saving again.");
-  return saved.data;
+  // Kept captures are immutable. Never let a caller overwrite a different owner's UUID.
+  return keepVoiceNoteDraft(db, userId, data, true, metadata);
 }
 export async function transcribeVoiceRecording(file: File) {
   validateVoiceRecording(file);

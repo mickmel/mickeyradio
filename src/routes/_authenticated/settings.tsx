@@ -6,6 +6,7 @@ import { useRadio } from "@/components/radio-context";
 import { radioHead } from "@/lib/radio";
 import { toast } from "sonner";
 import { HomeWorkerPanel } from "@/components/home-worker-panel";
+import { ListenerDevicesPanel } from "@/components/listener-devices-panel";
 import { Sun, Moon, ShieldCheck, LogOut, UserRound, ArrowRight } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => radioHead("Settings"),
@@ -51,6 +52,7 @@ function Settings() {
       </div>
       <div className="settings-layout">
         <HomeWorkerPanel />
+        <ListenerDevicesPanel />
         <section className="settings-panel">
           <h2>
             <UserRound size={19} />

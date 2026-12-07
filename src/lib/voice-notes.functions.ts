@@ -18,7 +18,8 @@ export const keepVoiceNote = createServerFn({ method: "POST" })
   .middleware([requireRadioOwner]).inputValidator(voiceNoteInput)
   .handler(async ({ data, context }) => {
     const { keepVoiceNoteDraft } = await import("./voice-notes.server");
-    return keepVoiceNoteDraft(context.supabase, context.userId, data);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return keepVoiceNoteDraft(supabaseAdmin, context.userId, data, true);
   });
 
 export const saveVoiceNoteToMickeyNotes = createServerFn({ method: "POST" })
@@ -26,14 +27,15 @@ export const saveVoiceNoteToMickeyNotes = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     const { keepVoiceNoteDraft } = await import("./voice-notes.server");
-    const { deliverVoiceNote } = await import("./mickeynotes-capture.server");
-    const note = await keepVoiceNoteDraft(context.supabase, context.userId, data, true);
-    return { ...note, ...await deliverVoiceNote(note) };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { deliverStoredVoiceNote } = await import("./mickeynotes-delivery.server");
+    const note = await keepVoiceNoteDraft(supabaseAdmin, context.userId, data, true);
+    return { ...note, ...await deliverStoredVoiceNote(supabaseAdmin, context.userId, note.id, true) };
   });
 
 export const listVoiceNotes = createServerFn({ method: "GET" })
   .middleware([requireRadioOwner]).handler(async ({ context }) => {
-    const result = await context.supabase.from("voice_note_drafts").select("id,transcript,created_at").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(20);
+    const result = await context.supabase.from("voice_note_drafts").select("id,transcript,created_at,delivery_status,last_delivery_error,delivery_attempts,delivered_at").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(20);
     if (result.error) throw new Error("Your kept notes could not be loaded.");
     return result.data;
   });

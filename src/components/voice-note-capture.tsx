@@ -115,7 +115,7 @@ export function VoiceNoteCapture() {
         <details><summary>Recent captured notes</summary>
           {notes.isError && <p role="alert">Kept notes could not be loaded.</p>}
           {notes.data?.length === 0 && <p>No kept notes yet.</p>}
-          {notes.data?.map(note => <article key={note.id}><small>{new Date(note.created_at).toLocaleString()}</small><p className="mickeynotes-content">{note.transcript}</p><button className="button-secondary" disabled={busy} onClick={() => { noteId.current = note.id; setTranscript(note.transcript); setRecording(null); setMessage(""); saving.reset(); transcription.reset(); saving.mutate({ data: { id: note.id, transcript: note.transcript } }); }}>Send or retry this note</button></article>)}
+          {notes.data?.map(note => <article key={note.id}><small>{new Date(note.created_at).toLocaleString()} · Delivery: {note.delivery_status}</small><p className="mickeynotes-content">{note.transcript}</p>{note.delivery_status !== "sent" && <button className="button-secondary" disabled={busy} onClick={() => { noteId.current = note.id; setTranscript(note.transcript); setRecording(null); setMessage(""); saving.reset(); transcription.reset(); saving.mutate({ data: { id: note.id, transcript: note.transcript } }); }}>{note.delivery_status === "failed" ? "Retry" : "Send or retry this note"}</button>}</article>)}
         </details>
       </DialogContent>
     </Dialog>
