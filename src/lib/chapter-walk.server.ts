@@ -5,6 +5,7 @@ import type { Episode } from "./radio";
 import { chapterWalkRequest, chapterWalkBooks, chapterWalkBook, chapterWalkChapter, chapterWalkAudio, chapterWalkSave, chapterWalkEpisodeId, chapterWalkLineup } from "./chapter-walk";
 import { boundedText } from "./content-sources.server";
 import { fetchSourceResponse } from "./source-fetch.server";
+import { bookChapter, type ChapterWalkBookInput, type ChapterWalkBookSession } from "./chapter-walk-book";
 const base = "https://chapterwalk.com/api/public/mickeyradio";
 export async function readChapterWalk(input: z.infer<typeof chapterWalkRequest>) {
   const data = chapterWalkRequest.parse(input);
@@ -28,6 +29,27 @@ export async function readChapterWalk(input: z.infer<typeof chapterWalkRequest>)
   const audio = chapterWalkAudio.parse(value);
   if (audio.chapterId !== data.id || audio.mode !== data.mode) throw new Error("Chapter Walk returned a different recording.");
   return { kind: "audio" as const, audio };
+}
+export async function readChapterWalkBookPositions(db: SupabaseClient<Database>, owner: string) {
+  const result = await db.from("chapter_walk_book_positions").select("book_slug,chapter_number,mode").eq("user_id", owner);
+  if (result.error) throw new Error("Your remembered chapters could not be read. Try again.");
+  return result.data;
+}
+
+/** Prepare only an existing full recording; the accepted client start saves its book bookmark. */
+export async function startChapterWalkBook(db: SupabaseClient<Database>, owner: string, input: ChapterWalkBookInput) {
+  const library = await readChapterWalk({ kind: "book", slug: input.slug });
+  if (library.kind !== "book" || library.page.book.slug !== input.slug) throw new Error("Chapter Walk returned a different book.");
+  const remembered = await readChapterWalkBookPositions(db, owner);
+  const number = input.chapter ?? remembered.find(p => p.book_slug === input.slug)?.chapter_number;
+  const chapter = bookChapter(library.page.chapters, number);
+  if (!chapter) return { ok: false as const, message: `${library.page.book.name}${number ? ` ${number}` : ""}: this chapter is missing from Chapter Walk. Nothing was skipped or generated.` };
+  const read = await readChapterWalk({ kind: "audio", id: chapter.id, mode: input.mode });
+  if (read.kind !== "audio" || !read.audio.available) return { ok: false as const, message: `${library.page.book.name} ${chapter.number}: the ${input.mode === "deep" ? "Deep" : "Normal"} recording is missing. Nothing was skipped or generated.` };
+  const duration = await wavDuration(read.audio.url);
+  const episode = await saveChapterWalkRecording(db, owner, { id: chapter.id, mode: input.mode, duration });
+  const session: ChapterWalkBookSession = { slug: input.slug, name: library.page.book.name, mode: input.mode, chapter: chapter.number, chapters: Array.from({ length: Math.min(150, library.page.book.chapter_count) }, (_, i) => i + 1), episodeId: episode.id };
+  return { ok: true as const, episode, session };
 }
 export async function saveChapterWalkRecording(db: SupabaseClient<Database>, owner: string, input: z.infer<typeof chapterWalkSave>): Promise<Episode> {
   const data = chapterWalkSave.parse(input);

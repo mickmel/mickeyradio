@@ -152,6 +152,39 @@ export type Database = {
           },
         ]
       }
+      chapter_walk_book_positions: {
+        Row: {
+          book_slug: string
+          chapter_number: number
+          mode: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          book_slug: string
+          chapter_number: number
+          mode: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          book_slug?: string
+          chapter_number?: number
+          mode?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chapter_walk_book_positions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       episodes: {
         Row: {
           artwork_url: string | null

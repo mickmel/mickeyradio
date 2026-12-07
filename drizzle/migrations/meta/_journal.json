@@ -204,6 +204,20 @@
       "when": 1796678494115,
       "tag": "0028_clip_context_text",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796682276349,
+      "tag": "0029_chapter_walk_book_positions",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796682860203,
+      "tag": "0030_chapter_walk_positions_private_grants",
+      "breakpoints": true
     }
   ]
 }

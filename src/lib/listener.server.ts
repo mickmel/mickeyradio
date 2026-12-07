@@ -5,6 +5,7 @@ import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerText
 import { VOICE_NOTE_MAX_BYTES } from "./voice-notes";
 import { queueCursor } from "./playback-handoff";
 import { driveInput } from "./drive";
+import { usesPodcastSpeed } from "./playback-speed";
 const headers = { "Cache-Control": "private, no-store" };
 export const listenerHash = (value: string) => createHash("sha256").update(value).digest("hex");
 export const mintListenerToken = () => `rml_${randomBytes(32).toString("hex")}`;
@@ -146,7 +147,7 @@ export async function handleListener(request: Request, action: ListenerAction, e
         let audio = absoluteHttps(e.audio_url);
         if (!audio && e.audio_path) audio = signedUrls.get(e.audio_path) ?? null;
         const p = progress.data.find(p => p.episode_id === e.id), station = listenerStationMetadata(e.station_id);
-        episodes.push({ id: e.id, title: e.title, description: e.description, station_id: e.station_id, station_name: station.name, station_artwork_url: station.artwork_url, publisher: e.publisher, artwork_url: absoluteHttps(e.artwork_url), duration_seconds: e.duration_seconds, created_at: e.created_at, audio_status: listenerAudioStatus(e.audio_status, !!audio), audio_url: audio, position_seconds: Number(p?.position_seconds ?? 0), completed: p?.completed ?? false, saved: saved.data.some(s => s.episode_id === e.id) });
+        episodes.push({ id: e.id, title: e.title, description: e.description, station_id: e.station_id, station_name: station.name, station_artwork_url: station.artwork_url, publisher: e.publisher, playback_speed_kind: usesPodcastSpeed({ stationId: e.station_id, publisher: e.publisher }) ? "podcast" : "other", artwork_url: absoluteHttps(e.artwork_url), duration_seconds: e.duration_seconds, created_at: e.created_at, audio_status: listenerAudioStatus(e.audio_status, !!audio), audio_url: audio, position_seconds: Number(p?.position_seconds ?? 0), completed: p?.completed ?? false, saved: saved.data.some(s => s.episode_id === e.id) });
       }
       const profile = await db.from("profiles").select("playback_speed,podcast_playback_speed").eq("id", u).maybeSingle();
       if (profile.error) throw new ListenerError(503, "Preferences unavailable.");

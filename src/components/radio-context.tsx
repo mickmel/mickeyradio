@@ -15,6 +15,9 @@ import { useAudioDownloads } from "./use-audio-downloads";
 import { localAudioUrl, type DownloadStatus } from "@/lib/audio-downloads";
 import { prependProgram } from "@/lib/listening-queue";
 import { playbackSaveLane, sourcePosition } from "@/lib/playback-handoff";
+import { usesPodcastSpeed } from "@/lib/playback-speed";
+import { playChapterWalkBook } from "@/lib/chapter-walk.functions";
+import { adjacentBookChapter, type ChapterWalkBookInput, type ChapterWalkBookSession } from "@/lib/chapter-walk-book";
 
 type Progress = Record<string, number>;
 type RadioState = {
@@ -60,6 +63,11 @@ type RadioState = {
   waitingForAudio: string | null;
   cancelWaiting: () => void;
   remakeAudio: (e: Episode) => void;
+  bookSession: ChapterWalkBookSession | null;
+  bookLoading: boolean;
+  bookError: string | null;
+  startBook: (input: ChapterWalkBookInput) => void;
+  cancelBookLoading: () => void;
 };
 const RadioContext = createContext<RadioState | null>(null);
 export function useRadio() {
@@ -85,6 +93,40 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const [saved, setSaved] = useState<string[]>([]);
   const [theme, setThemeState] = useState("dark");
   const [waitingForAudio, setWaitingForAudio] = useState<string | null>(null);
+  const [bookSession, setBookSession] = useState<ChapterWalkBookSession | null>(null);
+  const [bookLoading, setBookLoading] = useState(false);
+  const [bookError, setBookError] = useState<string | null>(null);
+  const bookRef = useRef<ChapterWalkBookSession | null>(null);
+  const bookRequest = useRef(0);
+  const bookBusy = useRef(false);
+  const bookStart = useServerFn(playChapterWalkBook);
+  function clearBook() {
+    bookRequest.current++; bookRef.current = null; bookBusy.current = false; setBookSession(null); setBookLoading(false); setBookError(null);
+  }
+  async function loadBook(input: ChapterWalkBookInput, continuing = false) {
+    if (!user) return;
+    if (!continuing) clearBook();
+    const request = ++bookRequest.current;
+    void persist(); audio.current?.pause(); setPlaying(false); stateRef.current.playing = false;
+    bookBusy.current = true; setBookLoading(true); setBookError(null);
+    try {
+      const result = await bookStart({ data: input });
+      if (request !== bookRequest.current || stateRef.current.user?.id !== user.id) return;
+      if (!result.ok) { setBookError(result.message); toast.error(result.message); return; }
+      playAt(result.episode, 0);
+      bookRef.current = result.session; setBookSession(result.session);
+      // Only an accepted start changes the bookmark; a cancelled preload cannot move it.
+      void supabase.from("chapter_walk_book_positions").upsert({ user_id: user.id, book_slug: result.session.slug, chapter_number: result.session.chapter, mode: result.session.mode, updated_at: new Date().toISOString() }, { onConflict: "user_id,book_slug" }).then(saved => {
+        if (saved.error) toast.error("Your chapter could not be remembered. Try Continue again when connected.");
+        else void queryClient.invalidateQueries({ queryKey: ["chapter-walk-book-positions"] });
+      });
+      void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
+    } catch (error) {
+      if (request !== bookRequest.current) return;
+      const message = error instanceof Error ? error.message : "This chapter could not be loaded. Nothing was skipped.";
+      setBookError(message); toast.error(message);
+    } finally { if (request === bookRequest.current) { bookBusy.current = false; setBookLoading(false); } }
+  }
   const enqueue = useServerFn(enqueueWorkerEpisode);
   const workerMutation = useMutation({ mutationFn: enqueue, retry: false,
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["radio-account"] }); },
@@ -92,6 +134,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   });
   const audio = useRef<HTMLAudioElement | null>(null);
   const pendingSeek = useRef<number | null>(null);
+  const seekAssignedAt = useRef(0);
   const loadedSource = useRef<string | null>(null);
   const previewEnd = useRef<number | null>(null);
   const previewMode = useRef(false);
@@ -132,6 +175,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         if (event !== "SIGNED_OUT") void resolveRadioOwner().then(owner => { setUser(owner); void router.invalidate(); });
         else void router.invalidate();
         if (event === "SIGNED_OUT") {
+          clearBook();
           queryClient.clear();
           setProgress({});
           setSaved([]);
@@ -263,6 +307,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     // A drive queue update keeps the current writer: refresh its queue without stopping audio.
     if (shared.playback_writer === writer.current && ownsPlayback.current) return;
     ownsPlayback.current = false; handoffEpoch.current++;
+    clearBook();
     audio.current?.pause(); setPlaying(false); stateRef.current.playing = false;
     const restored = all.find(e => e.id === shared.episode_id) ?? null;
     setQueueState(nextQueue); stateRef.current.queue = nextQueue;
@@ -328,7 +373,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
     } else if (queueChanged) void queryClient.invalidateQueries({ queryKey: ["podcast-inbox"] });
   }
-  const speed = current?.publisher ? podcastSpeed : otherSpeed;
+  const speed = usesPodcastSpeed(current) ? podcastSpeed : otherSpeed;
   useEffect(() => {
     if (!audio.current) return;
     audio.current.playbackRate = speed;
@@ -370,12 +415,14 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         seek((audio.current?.currentTime ?? 0) + 30),
       );
       navigator.mediaSession.setActionHandler("nexttrack", () => {
+        if (advanceBook(1)) return;
         const s = stateRef.current;
         const i = s.queue.findIndex((e) => e.id === s.current?.id);
         const target = s.queue[i + 1];
         if (target) play(target);
       });
       navigator.mediaSession.setActionHandler("previoustrack", () => {
+        if (advanceBook(-1)) return;
         const s = stateRef.current;
         const i = s.queue.findIndex((e) => e.id === s.current?.id);
         const target = s.queue[i - 1];
@@ -386,6 +433,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [current?.id, current?.audioVersion ?? current?.audio, user?.id]);
   function play(e: Episode) {
+    clearBook();
     pendingSeek.current = null; previewEnd.current = null; previewMode.current = false;
     if (!e.audio) {
       if (!user || !e.scriptFinal || !e.transcript || e.sample || e.publisher) {
@@ -427,6 +475,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     setPlaying(true);
   }
   function toggle() {
+    if (bookBusy.current) { clearBook(); audio.current?.pause(); setPlaying(false); stateRef.current.playing = false; return; }
     if (!current) {
       const first = episodes.find((e) => e.audio);
       if (first) play(first);
@@ -465,6 +514,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     clipMutation.mutate({ data: pendingClip.current });
   }
   function next() {
+    if (advanceBook(1)) return;
     const idx = queue.findIndex((e) => e.id === current?.id);
     const target = queue[idx + 1];
     if (target) play(target);
@@ -474,10 +524,22 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     }
   }
   function previous() {
+    if (advanceBook(-1)) return;
     const idx = queue.findIndex((e) => e.id === current?.id);
     const target = queue[idx - 1];
     if (target) play(target);
     else seek(0);
+  }
+  function advanceBook(direction: 1 | -1) {
+    const session = bookRef.current;
+    if (!session || session.episodeId !== stateRef.current.current?.id) return false;
+    if (bookBusy.current) return true;
+    const chapter = adjacentBookChapter(session, direction);
+    if (chapter !== null) void loadBook({ slug: session.slug, mode: session.mode, chapter }, true);
+    else if (direction === -1 && stateRef.current.current) {
+      playAt(stateRef.current.current, 0); bookRef.current = session; setBookSession(session);
+    } else { audio.current?.pause(); setPlaying(false); stateRef.current.playing = false; toast.success(`Finished ${session.name}.`); }
+    return true;
   }
   const savedMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -526,7 +588,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     next,
     previous,
     setSpeed: (n) => {
-      if (current?.publisher) { setPodcastSpeedState(n); void updatePreference({ podcast_playback_speed: n }); }
+      if (usesPodcastSpeed(current)) { setPodcastSpeedState(n); void updatePreference({ podcast_playback_speed: n }); }
       else { setSpeedState(n); void updatePreference({ playback_speed: n }); }
     },
     podcastSpeed,
@@ -577,6 +639,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     waitingForAudio,
     cancelWaiting: () => setWaitingForAudio(null),
     remakeAudio: e => workerMutation.mutate({ data: { episodeId: e.id, priority: "preload", remake: true } }),
+    bookSession, bookLoading, bookError,
+    startBook: input => { void loadBook(input); },
+    cancelBookLoading: clearBook,
   };
   return (
     <RadioContext.Provider value={value}>
@@ -596,6 +661,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
               });
             }
             audio.current.currentTime = pendingSeek.current ?? stateRef.current.position;
+            seekAssignedAt.current = performance.now();
             loadedSource.current = stateRef.current.current?.id ?? null;
             audio.current.playbackRate = speed;
             audio.current.volume = volume;
@@ -603,7 +669,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         }}
         onSeeked={() => {
           if (audio.current && pendingSeek.current !== null) {
-            if (Math.abs(audio.current.currentTime - pendingSeek.current) >= 0.001) toast.error("This recording could not resume at the saved position.");
+            // A playing audio clock can move before seeked is delivered; do not report that as a failed seek.
+            const elapsed = audio.current.paused ? 0 : Math.max(0, performance.now() - seekAssignedAt.current) / 1000 * audio.current.playbackRate;
+            if (Math.abs(audio.current.currentTime - pendingSeek.current) > elapsed + 0.05) toast.error("This recording could not resume at the saved position.");
             pendingSeek.current = null;
           }
         }}
@@ -635,15 +703,20 @@ export function RadioProvider({ children }: { children: ReactNode }) {
           const ended = current;
           const idx = queue.findIndex((e) => e.id === ended.id);
           const target = idx >= 0 ? queue[idx + 1] : undefined;
-          const remaining = queue.filter((e) => e.id !== ended.id);
-          setQueueState(remaining); stateRef.current.queue = remaining;
-          void persist(false, true);
+          // Completion may remove a recording explicitly queued earlier; a book never adds or replaces items.
+          if (idx >= 0) {
+            const remaining = queue.filter((e) => e.id !== ended.id);
+            setQueueState(remaining); stateRef.current.queue = remaining;
+            void persist(false, true);
+          }
           void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
+          if (advanceBook(1)) return;
           if (target) play(target); else { audio.current?.pause(); setPlaying(false); }
         }}
         onError={() => {
           if (current?.audio) {
             setPlaying(false);
+            if (bookRef.current) setBookError(`${bookRef.current.name} ${bookRef.current.chapter}: this recording could not be played. Nothing was skipped.`);
             toast.error("This audio is unavailable. Try again or refresh your library.");
           }
         }}

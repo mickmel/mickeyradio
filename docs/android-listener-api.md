@@ -216,7 +216,7 @@ Tests exercise malformed/revoked/worker tokens, expired/reused/concurrent code e
 
 ## Separate podcast speed and finished items (added)
 
-- `/whoami`, `/episodes`, `/queue`, `/drive` and `/preferences` responses now also include `podcast_playback_speed` (0.5–3, from `profiles.podcast_playback_speed`). Use it for episodes with a non-null `publisher` (podcasts); use `playback_speed` for everything else. The web player follows the same rule.
+- `/whoami`, `/episodes`, `/queue`, `/drive` and `/preferences` responses also include `podcast_playback_speed` (0.5–3, from `profiles.podcast_playback_speed`). Use it for episodes with a non-null `publisher`, `station_id = podcasts`, or `station_id = chapter` (Chapter Walk); use `playback_speed` for everything else. Each `/episodes` and `/queue` episode now includes additive `playback_speed_kind: "podcast" | "other"`. The web player follows the same rule. Android must adopt this classification; older clients may still use other-content speed for Chapter Walk.
 - `POST /preferences` accepts `playback_speed`, `podcast_playback_speed`, or both (at least one, each finite 0.5–3, else 400). Change only the speed for the kind of item playing.
 - When `POST /progress` saves `completed: true`, the server removes that episode from the shared queue (`queue_ids`), matching the web player. It remains in progress history ("Recently listened" on web). Clients should drop it from their local queue and move to the next item; the next `/queue` read reflects the removal.
 

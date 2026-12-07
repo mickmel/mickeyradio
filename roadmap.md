@@ -1,5 +1,11 @@
 # MickeyRadio current work
 
+## Whole-book Chapter Walk listening
+- [x] Book picker with Normal/Deep, remembered chapter restart and missing-recording warnings.
+- [x] Root-owned ordered book playback without adding/replacing manual queue entries, using podcast speed.
+- [x] Owner-private Cloud book positions, regression tests and desktop/mobile fixture checks; real source audio duration reads passed.
+- [ ] Real owner playback after publication (sandbox Google-owner sign-in was refused); separate Android book controls are not part of this web update.
+
 ## Single-recording drives and manual queue
 - [x] Preparation and Play no longer add queue entries; shared drive selection leaves queue/cursor/progress untouched. Browser fixtures verified drive and Daily Mix preparation, station Play and explicit Add.
 - [ ] Save each chosen drive as one recording (waiting for owner's choice: assemble existing audio or narrate one new program).

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { it, expect } from "vitest";
-import { readChapterWalk } from "@/lib/chapter-walk.server";
+import { readChapterWalk, wavDuration } from "@/lib/chapter-walk.server";
 it.skipIf(!process.env["CHAPTER_WALK_SHARE_KEY"])("reads the published Chapter Walk library and existing recordings without mutations", async () => {
   const books = await readChapterWalk({ kind: "books" });
   expect(books.kind).toBe("books");
@@ -21,7 +21,10 @@ it.skipIf(!process.env["CHAPTER_WALK_SHARE_KEY"])("reads the published Chapter W
     if (recording.kind === "audio") {
       expect(recording.audio.chapterId).toBe(first.id);
       expect(recording.audio.mode).toBe(mode);
-      if (recording.audio.available) expect(recording.audio.url.startsWith("https://")).toBe(true);
+      if (recording.audio.available) {
+        expect(recording.audio.url.startsWith("https://")).toBe(true);
+        expect(await wavDuration(recording.audio.url)).toBeGreaterThan(0);
+      }
       else expect(recording.audio.url).toBeNull();
     }
   }

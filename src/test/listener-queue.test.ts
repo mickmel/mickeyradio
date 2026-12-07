@@ -33,7 +33,7 @@ describe("Listener queue and batched audio signing", () => {
     expect(response.status).toBe(200); expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(body).toMatchObject({ ok: true, playback_speed: 1.3, current_episode_id: "current", queue_ids: ["b", "a"] });
     expect(body.episodes.map((e: { id: string }) => e.id)).toEqual(["b", "a", "current"]);
-    expect(body.episodes[0]).toMatchObject({ position_seconds: 12.345, completed: true, saved: true });
+    expect(body.episodes[0]).toMatchObject({ position_seconds: 12.345, completed: true, saved: true, station_id: "chapter", publisher: null, playback_speed_kind: "podcast" });
     expect(queries.find(q => q.table === "episodes")?.ids).toEqual(["b", "a", "current"]);
     for (const q of queries) { expect(q.limit).not.toHaveBeenCalled(); expect(q.range).not.toHaveBeenCalled(); }
     const all = await (await handleListener(request("episodes"), "episodes")).json();
