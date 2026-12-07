@@ -582,6 +582,51 @@ export type Database = {
         }
         Relationships: []
       }
+      podcast_refresh_tasks: {
+        Row: {
+          day: string
+          expires_at: string
+          finished_at: string | null
+          id: string
+          lease: string | null
+          podcast_feed_id: string
+          state: string
+          token_hash: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          expires_at?: string
+          finished_at?: string | null
+          id?: string
+          lease?: string | null
+          podcast_feed_id: string
+          state?: string
+          token_hash?: string | null
+          user_id: string
+        }
+        Update: {
+          day?: string
+          expires_at?: string
+          finished_at?: string | null
+          id?: string
+          lease?: string | null
+          podcast_feed_id?: string
+          state?: string
+          token_hash?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "podcast_refresh_tasks_podcast_feed_id_fkey"
+            columns: ["podcast_feed_id"]
+            isOneToOne: false
+            referencedRelation: "podcast_feeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -876,12 +921,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_podcast_refresh: {
+        Args: { p_id: string; p_lease: string; p_token: string }
+        Returns: {
+          feed_id: string
+          feed_url: string
+          owner_id: string
+        }[]
+      }
       claim_radio_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       curate_podcast_episode: {
         Args: { _action: string; _episode_id: string }
         Returns: string
       }
+      finish_podcast_refresh: {
+        Args: { p_id: string; p_lease: string; p_ok: boolean }
+        Returns: boolean
+      }
       is_radio_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      launch_daily_podcast_refresh: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       listener_authenticate: { Args: { p_hash: string }; Returns: Json }
       listener_claim_capture: {
         Args: { p_id: string; p_lease: string; p_user: string }

@@ -1,5 +1,10 @@
 # MickeyRadio current work
 
+## Daily 6 a.m. podcast checks
+- [x] Secure DST-aware daily launch and per-subscription bounded dispatch, with duplicate prevention and existing curation preserved.
+- [x] Timing/DST and ingestion regression tests passed; live Cloud checks covered daily task deduplication, owner isolation, invalid/expired/consumed credentials and lease completion. Managed credentials, off-window skipping and unauthenticated/unknown-token denial checked through the local routes. Daily managed schedule is active.
+- [ ] Publish and observe the first real automatic 6 a.m. Eastern feed checks.
+
 ## Automatic 4 a.m. programming
 - [x] Durable owner-only daily preparation with per-source leases, bounded follow-up and DST-aware managed schedule (four daily callbacks; only Eastern 4/4:15 does work); service-scoped preload jobs reuse the home worker.
 - [x] Separate private saved daily mix and up-to-20-minute drive; real duration/speed budgets and event-driven audio readiness leave the active queue untouched.
