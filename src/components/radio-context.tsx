@@ -12,6 +12,7 @@ import { saveListeningClip } from "@/lib/listening-clips.functions";
 import { curatePodcastEpisode } from "@/lib/podcast-player.functions";
 import { useAudioDownloads } from "./use-audio-downloads";
 import { localAudioUrl, type DownloadStatus } from "@/lib/audio-downloads";
+import { prependProgram } from "@/lib/listening-queue";
 
 type Progress = Record<string, number>;
 type RadioState = {
@@ -42,6 +43,7 @@ type RadioState = {
   setSpeed: (n: number) => void;
   setVolume: (n: number) => void;
   setQueue: (e: Episode[]) => void;
+  prependQueue: (e: Episode[]) => void;
   save: (id: string) => void;
   setTheme: (s: string) => void;
   signOut: () => Promise<void>;
@@ -463,6 +465,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     setQueue: (e) => {
       setQueueState(e);
       stateRef.current.queue = e;
+      void persist();
+    },
+    prependQueue: (episodes) => {
+      const next = prependProgram(stateRef.current.queue, episodes);
+      setQueueState(next);
+      stateRef.current.queue = next;
       void persist();
     },
     save: (id) => savedMutation.mutate(id),

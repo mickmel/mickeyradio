@@ -85,8 +85,7 @@ function ChapterWalkLineup() {
     if (!episodes.length) throw new Error("None of today's recordings could be loaded. Try again.");
     return episodes;
   }, onSuccess: episodes => {
-    const ids = new Set(episodes.map(e => e.id));
-    r.setQueue([...episodes, ...r.queue.filter(e => !ids.has(e.id))]);
+    r.prependQueue(episodes);
     if (episodes[0]) r.play(episodes[0]);
     r.refresh();
   } });

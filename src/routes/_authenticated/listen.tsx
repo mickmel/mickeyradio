@@ -53,8 +53,7 @@ function Index() {
     if (!mixIds.length) return;
     const selected = mixIds.flatMap(id => r.episodes.filter(e => e.id === id && !e.sample));
     if (selected.length !== mixIds.length) return;
-    const ids = new Set(selected.map(e => e.id));
-    r.setQueue([...selected, ...r.queue.filter(e => !ids.has(e.id))]);
+    r.prependQueue(selected);
     if (selected[0]) r.play(selected[0]);
     setMixIds([]);
   }, [mixIds, r.episodes]);
@@ -64,14 +63,13 @@ function Index() {
     // 20 minutes uses today's background-prepared drive when one is ready.
     const prepared = minutes === 20 ? (morning.data?.program?.drive_ids ?? []).flatMap(id => r.episodes.filter(e => e.id === id)) : [];
     if (prepared.length) {
-      const ids = new Set(prepared.map(e => e.id));
-      r.setQueue([...prepared, ...r.queue.filter(e => !ids.has(e.id))]);
+      r.prependQueue(prepared);
       r.play(prepared[0]!);
       toast.success("Your 20-minute drive is ready", { description: `${prepared.length} episodes, prepared this morning.` });
       return;
     }
     const selected = buildDrive(r.episodes, minutes, r.speed, false, mode);
-    r.setQueue(selected);
+    r.prependQueue(selected);
     if (selected[0]) {
       r.play(selected[0]);
       toast.success(`Your ${minutes}-minute drive is ready`, {

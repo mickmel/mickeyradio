@@ -1,5 +1,9 @@
 # MickeyRadio current work
 
+## Queue preservation repair
+- [x] All program-start controls prepend through the root player using the latest queue; 26 regression tests passed. Isolated browser checks exercised station playback, fallback drive, reload and explicit clearing.
+- [x] Restored the four owner-confirmed podcasts and verified all four appear as Queued in the podcast inbox. Real Google-session playback could not be checked with the sandbox session.
+
 ## Android queue and audio-link signing
 - [x] Owner-authenticated queue endpoint with queue ordering, unqueued current episode, stale/sample/foreign exclusion and the existing episode response format.
 - [x] Shared batched six-hour audio signing with owner path validation; queue/signing and listener regression tests passed.
