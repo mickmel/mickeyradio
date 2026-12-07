@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { buildDailyMix } from "@/lib/daily-mix.functions";
 import {
   ArrowRight,
@@ -16,6 +16,7 @@ import {
 import drive from "@/assets/drive.asset.json";
 import { useRadio } from "@/components/radio-context";
 import { EpisodeCard } from "@/components/episode-card";
+import { getMorningPrograms } from "@/lib/morning-programming.functions";
 import { stations, radioHead, buildDrive, timeLabel } from "@/lib/radio";
 import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/listen")({
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/listen")({
 });
 function Index() {
   const r = useRadio();
-  const [minutes, setMinutes] = useState(30);
+  const [minutes, setMinutes] = useState(20);
   const [mode, setMode] = useState("Daily Mix");
   const [mixIds, setMixIds] = useState<string[]>([]);
   const [mixMessage, setMixMessage] = useState("");
@@ -57,7 +58,18 @@ function Index() {
     if (selected[0]) r.play(selected[0]);
     setMixIds([]);
   }, [mixIds, r.episodes]);
+  const readMorning = useServerFn(getMorningPrograms);
+  const morning = useQuery({ queryKey: ["morning-programs", r.user?.id], enabled: !!r.user, queryFn: () => readMorning(), retry: false, staleTime: 60000 });
   function makeDrive() {
+    // 20 minutes uses today's background-prepared drive when one is ready.
+    const prepared = minutes === 20 ? (morning.data?.program?.drive_ids ?? []).flatMap(id => r.episodes.filter(e => e.id === id)) : [];
+    if (prepared.length) {
+      const ids = new Set(prepared.map(e => e.id));
+      r.setQueue([...prepared, ...r.queue.filter(e => !ids.has(e.id))]);
+      r.play(prepared[0]!);
+      toast.success("Your 20-minute drive is ready", { description: `${prepared.length} episodes, prepared this morning.` });
+      return;
+    }
     const selected = buildDrive(r.episodes, minutes, r.speed, false, mode);
     r.setQueue(selected);
     if (selected[0]) {
