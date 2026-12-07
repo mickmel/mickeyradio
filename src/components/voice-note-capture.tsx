@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { useRadio } from "./radio-context";
-import { keepVoiceNote, listVoiceNotes, transcribeVoiceNote } from "@/lib/voice-notes.functions";
+import { saveVoiceNoteToMickeyNotes, listVoiceNotes, transcribeVoiceNote } from "@/lib/voice-notes.functions";
 import { VOICE_NOTE_MAX_BYTES, VOICE_NOTE_MAX_SECONDS } from "@/lib/voice-notes";
 
 export function VoiceNoteCapture() {
@@ -25,7 +25,7 @@ export function VoiceNoteCapture() {
   const starting = useRef(false);
   const alive = useRef(true);
   const transcribe = useServerFn(transcribeVoiceNote);
-  const keep = useServerFn(keepVoiceNote);
+  const keep = useServerFn(saveVoiceNoteToMickeyNotes);
   const list = useServerFn(listVoiceNotes);
   const saving = useMutation({ mutationFn: keep, retry: false, onSuccess: () => { void qc.invalidateQueries({ queryKey: ["voice-note-drafts"] }); } });
   const transcription = useMutation({ mutationFn: transcribe, retry: false, onSuccess: result => {
@@ -96,25 +96,26 @@ export function VoiceNoteCapture() {
       <DialogContent className="voice-note-dialog">
         <DialogTitle>Quick note for MickeyNotes</DialogTitle>
         <DialogDescription>Speak here without leaving MickeyRadio. Listening pauses while you record; resume it when you’re finished.</DialogDescription>
-        <p className="notice-panel">MickeyNotes currently allows reading only. Captured text is kept privately in MickeyRadio, awaiting a secure note-saving connection—not saved in MickeyNotes yet.</p>
+        <p className="notice-panel">Captured speech is saved as a private MickeyNotes note, not an assistant command. A private copy stays in MickeyRadio so a failed send can be retried.</p>
         {state === "permission" && <p role="status">Waiting for microphone permission…</p>}
         {state === "recording" && <div className="voice-note-recording"><Mic size={28} /><p role="status">Recording · {seconds}s / {VOICE_NOTE_MAX_SECONDS}s</p><button className="button-primary" onClick={() => stop()}><Square size={18} />Stop and keep note</button><button className="button-secondary" onClick={() => { stop(true); setMessage("Recording discarded."); }}>Discard recording</button></div>}
-        {(state === "stopping" || transcription.isPending || saving.isPending) && <p role="status"><LoaderCircle size={18} />{saving.isPending ? "Keeping your note privately…" : state === "stopping" ? "Finishing recording…" : "Transcribing your note…"}</p>}
+        {(state === "stopping" || transcription.isPending || saving.isPending) && <p role="status"><LoaderCircle size={18} />{saving.isPending ? "Saving your note to MickeyNotes…" : state === "stopping" ? "Finishing recording…" : "Transcribing your note…"}</p>}
         {message && <p role="status">{message}</p>}
         {transcription.isError && <p role="alert">Transcription did not return. Your recording remains here; retrying may incur another charge.</p>}
         {recording && !busy && !transcript && <button className="button-secondary" onClick={() => { const data = new FormData(); data.set("audio", recording); setMessage(""); transcription.mutate({ data }); }}>Retry transcription</button>}
         {state === "idle" && !transcription.isPending && <>
-          <label className="voice-note-text">Note text<textarea aria-label="Voice note text" rows={4} maxLength={8000} value={transcript} onChange={e => setTranscript(e.target.value)} placeholder="Or type a quick note" /></label>
-          <button className="button-primary" disabled={!transcript.trim() || saving.isPending} onClick={() => { noteId.current ??= crypto.randomUUID(); saving.mutate({ data: { id: noteId.current, transcript } }); }}>Keep note privately</button>
-          {saving.data && <p role="status">Kept privately in MickeyRadio. Still awaiting MickeyNotes delivery.</p>}
+          <label className="voice-note-text">Note text<textarea aria-label="Voice note text" rows={4} maxLength={8000} readOnly={saving.isPending || !!saving.variables} value={transcript} onChange={e => setTranscript(e.target.value)} placeholder="Or type a quick note" /></label>
+          <button className="button-primary" disabled={!transcript.trim() || saving.isPending || saving.data?.delivered === true} onClick={() => { noteId.current ??= crypto.randomUUID(); saving.mutate({ data: { id: noteId.current, transcript } }); }}>Save to MickeyNotes</button>
+          {saving.data && <p role={saving.data.delivered ? "status" : "alert"}>{saving.data.message}</p>}
           {saving.isError && <p role="alert">{saving.error.message}</p>}
+          {saving.variables && <p>Use New note for changes. Retrying keeps this capture’s original text.</p>}
           <button className="button-secondary" disabled={saving.isPending} onClick={() => { if ((transcript || recording) && !saving.data && !window.confirm("Discard this unsaved note?")) return; newNote(); }}>New note</button>
           {!recording && !transcript && <button className="button-secondary" onClick={() => void begin()}>Start recording</button>}
         </>}
-        <details><summary>Recent kept notes · awaiting MickeyNotes</summary>
+        <details><summary>Recent captured notes</summary>
           {notes.isError && <p role="alert">Kept notes could not be loaded.</p>}
           {notes.data?.length === 0 && <p>No kept notes yet.</p>}
-          {notes.data?.map(note => <article key={note.id}><small>{new Date(note.created_at).toLocaleString()}</small><p className="mickeynotes-content">{note.transcript}</p></article>)}
+          {notes.data?.map(note => <article key={note.id}><small>{new Date(note.created_at).toLocaleString()}</small><p className="mickeynotes-content">{note.transcript}</p><button className="button-secondary" disabled={busy} onClick={() => { noteId.current = note.id; setTranscript(note.transcript); setRecording(null); setMessage(""); saving.reset(); transcription.reset(); saving.mutate({ data: { id: note.id, transcript: note.transcript } }); }}>Send or retry this note</button></article>)}
         </details>
       </DialogContent>
     </Dialog>

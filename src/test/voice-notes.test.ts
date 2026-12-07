@@ -47,4 +47,14 @@ describe("Voice-note capture rules", () => {
     expect(chain.upsert).toHaveBeenCalledTimes(2);
     for (const args of chain.upsert.mock.calls) expect(args).toEqual([{ ...input, user_id: "verified-owner" }, { onConflict: "id" }]);
   });
+  it("preserves the original capture text before delivery even if a retry submits edits", async () => {
+    const input = { id: "00000000-0000-4000-8000-000000000001", transcript: "Original capture." };
+    const chain = { upsert: vi.fn().mockResolvedValue({ error: null }), select: vi.fn(), eq: vi.fn(), single: vi.fn().mockResolvedValue({ data: { ...input, created_at: "2026-12-07T00:00:00Z" }, error: null }) };
+    chain.select.mockReturnValue(chain); chain.eq.mockReturnValue(chain);
+    const db = { from: vi.fn().mockReturnValue(chain) } as unknown as SupabaseClient<Database>;
+    expect((await keepVoiceNoteDraft(db, "verified-owner", input, true)).transcript).toBe(input.transcript);
+    await expect(keepVoiceNoteDraft(db, "verified-owner", { ...input, transcript: "Edited capture." }, true)).rejects.toThrow("original capture is unchanged");
+    expect(chain.upsert).toHaveBeenCalledWith({ ...input, user_id: "verified-owner" }, { onConflict: "id", ignoreDuplicates: true });
+    expect(chain.eq).toHaveBeenCalledWith("user_id", "verified-owner");
+  });
 });

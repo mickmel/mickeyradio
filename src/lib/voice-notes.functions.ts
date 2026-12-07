@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireRadioOwner } from "./radio-access-middleware";
 import { validateVoiceRecording, voiceNoteInput } from "./voice-notes";
+import { setResponseHeader } from "@tanstack/react-start/server";
 
 export const transcribeVoiceNote = createServerFn({ method: "POST" })
   .middleware([requireRadioOwner])
@@ -18,6 +19,16 @@ export const keepVoiceNote = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { keepVoiceNoteDraft } = await import("./voice-notes.server");
     return keepVoiceNoteDraft(context.supabase, context.userId, data);
+  });
+
+export const saveVoiceNoteToMickeyNotes = createServerFn({ method: "POST" })
+  .middleware([requireRadioOwner]).inputValidator(voiceNoteInput)
+  .handler(async ({ data, context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const { keepVoiceNoteDraft } = await import("./voice-notes.server");
+    const { deliverVoiceNote } = await import("./mickeynotes-capture.server");
+    const note = await keepVoiceNoteDraft(context.supabase, context.userId, data, true);
+    return { ...note, ...await deliverVoiceNote(note) };
   });
 
 export const listVoiceNotes = createServerFn({ method: "GET" })

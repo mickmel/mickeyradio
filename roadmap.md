@@ -3,7 +3,8 @@
 ## Global voice notes
 - [x] Root microphone shortcut, bounded in-app recording, owner-only transcription and durable private kept notes.
 - [x] Native browser recorder and fixture capture flow checked on desktop/mobile; microphone-denied fallback and navigation retention passed. Real non-personal speech transcription passed. Cloud fixture persistence and same-ID retry verified; fixture removed. Anonymous/non-Google private calls denied.
-- [ ] MickeyNotes create-only capture endpoint and a separate authorized connection are required before notes can be delivered there; existing sharing connection remains read-only.
+- [x] Connect the published MickeyNotes create-only endpoint with its separate key; preserve private drafts and capture IDs on retries, keep the read-only connection unchanged, and verify production authentication without creating notes plus delivery/retry browser fixtures.
+- [ ] Publish MickeyRadio and save a real note in the owner's Google session; sandbox identity is correctly refused by the private delivery handler.
 - [ ] Native Android Auto capture remains future work, not delivered by the web microphone.
 
 ## Ripple Recall controls
