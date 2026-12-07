@@ -4,6 +4,7 @@ import { z } from "zod";
 import { fetchSourceResponse } from "./source-fetch.server";
 import {
   calendarLine,
+  includeCalendarEvent,
   formatDraft,
   parseTechnology,
   spokenText,
@@ -193,15 +194,16 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
           `calendar/v3/calendars/primary/events?${params}`,
         ),
       );
+    const events = (data.items ?? []).filter(includeCalendarEvent);
     const draft = formatDraft(
       source,
-      data.items?.length
-        ? data.items.map(calendarLine)
-        : ["No events returned for the next 24 hours."],
-      (data.items ?? []).flatMap((e) => (e.htmlLink?.startsWith("https://") ? [e.htmlLink] : [])),
+      events.length
+        ? events.map(calendarLine)
+        : ["No included appointments for the next 24 hours."],
+      events.flatMap((e) => (e.htmlLink?.startsWith("https://") ? [e.htmlLink] : [])),
     );
     if (options.meetingContext) {
-      const names = (data.items ?? []).flatMap(e => (e.attendees ?? []).filter(a => !a.self && !a.resource && a.responseStatus !== "declined").flatMap(a => a.displayName ? [a.displayName] : []));
+      const names = events.flatMap(e => (e.attendees ?? []).filter(a => !a.self && !a.resource && a.responseStatus !== "declined").flatMap(a => a.displayName ? [a.displayName] : []));
       const { prepareMeetingContext } = await import("./meeting-context.server");
       const context = await prepareMeetingContext(names);
       if (context) draft.script = `${draft.script}\n\n${context}`.slice(0, 8000);

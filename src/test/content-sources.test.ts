@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calendarLine,
+  includeCalendarEvent,
   formatDraft,
   parseTechnology,
   verifiedMailboxOwner,
@@ -9,6 +10,17 @@ import {
 } from "@/lib/content-sources";
 import { acceptsForwarding, forwardingSecret, telegramUpdate } from "@/lib/telegram.server";
 describe("Personal content rules", () => {
+  it.each(["FitXR", "Travel", "Block"])("excludes appointments titled %s", (summary) => {
+    expect(includeCalendarEvent({ summary })).toBe(false);
+    expect(includeCalendarEvent({ summary: ` ${summary.toUpperCase()} ` })).toBe(false);
+  });
+  it("excludes all-day events", () => {
+    expect(includeCalendarEvent({ summary: "Conference", start: { date: "2026-12-07" } })).toBe(false);
+  });
+  it("keeps other timed appointments", () => {
+    expect(includeCalendarEvent({ summary: "Client planning" })).toBe(true);
+    expect(includeCalendarEvent({ summary: "Travel planning meeting" })).toBe(true);
+  });
   it("rejects an unconfirmed mailbox owner", () =>
     expect(verifiedMailboxOwner("owner@example.com", undefined, "owner@example.com")).toBe(false));
   it("rejects another mailbox", () =>

@@ -38,6 +38,12 @@ export function verifiedMailboxOwner(
 ) {
   return !!confirmed && !!email && email.toLowerCase() === mailbox.toLowerCase();
 }
+export function includeCalendarEvent(event: {
+  summary?: string | undefined;
+  start?: { date?: string | undefined } | undefined;
+}) {
+  return !event.start?.date && !["fitxr", "travel", "block"].includes((event.summary ?? "").trim().toLowerCase());
+}
 export function calendarLine(event: {
   summary?: string | undefined;
   start?: { date?: string | undefined; dateTime?: string | undefined } | undefined;
