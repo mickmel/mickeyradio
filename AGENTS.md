@@ -64,4 +64,3 @@ use the editor.
 - Clips store source-time markers in Cloud; root playback owns deferred seeking and bounded replay. Why: exact moments survive navigation without a second player.
 - Podcast curation is atomic in curate_podcast_episode; a queue trigger mirrors inbox_state. Why: lists stay aligned.
 - Daily Mix is one owner/day-stable combined episode filling all three morning slots. Why: no schema change.
-- Brain Gym/Curiosity editions: station-programs.server.ts, owner/station/day IDs, built in the morning job. Why: no duplicate AI runs.
