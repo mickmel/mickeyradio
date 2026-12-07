@@ -47,7 +47,7 @@ describe("Personal content rules", () => {
   });
   it("summarizes several stories from the feed's own descriptions", () => {
     const lines = technologyLines([
-      { title: "Chip maker ships new GPU", summary: "<p>The card is twice as fast. It costs $999. Extra detail that runs on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on.</p>" },
+      { title: "Chip maker ships new GPU", summary: "<p>The card is twice as fast. It costs $999. Extra detail that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going that keeps going forever.</p>" },
       { title: "Rocket lands", summary: "" },
     ]);
     expect(lines[1]).toBe("First up: Chip maker ships new GPU. The card is twice as fast. It costs $999.");
