@@ -10,8 +10,8 @@ const owner = "00000000-0000-4000-8000-000000000001", other = "00000000-0000-400
 const token = `rml_${"a".repeat(64)}`;
 const req = (action: string, body?: object, auth: string = token) => new Request(`http://localhost:8080/api/public/listener/v1/${action}`, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${auth}`, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
 function chain(result: unknown) {
-  const q = { select: vi.fn(), eq: vi.fn(), in: vi.fn(), order: vi.fn(), limit: vi.fn(), maybeSingle: vi.fn(), single: vi.fn(), delete: vi.fn(), then: (resolve: (v: unknown) => unknown) => Promise.resolve(result).then(resolve) };
-  for (const key of ["select", "eq", "in", "order", "limit", "maybeSingle", "single", "delete"] as const) q[key].mockReturnValue(q);
+  const q = { select: vi.fn(), update: vi.fn(), eq: vi.fn(), in: vi.fn(), order: vi.fn(), limit: vi.fn(), maybeSingle: vi.fn(), single: vi.fn(), delete: vi.fn(), then: (resolve: (v: unknown) => unknown) => Promise.resolve(result).then(resolve) };
+  for (const key of ["select", "update", "eq", "in", "order", "limit", "maybeSingle", "single", "delete"] as const) q[key].mockReturnValue(q);
   return q;
 }
 describe("Private Android listener", () => {
@@ -42,15 +42,61 @@ describe("Private Android listener", () => {
   it("scopes every episode and state query to the authenticated device owner", async () => {
     mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
     const queries: ReturnType<typeof chain>[] = [];
-    mock.from.mockImplementation(table => { const q = chain({ data: table === "listening_states" ? { episode_id: other, queue_ids: [other] } : [], error: null }); queries.push(q); return q; });
+    mock.from.mockImplementation(table => { const q = chain({ data: table === "profiles" ? { playback_speed: 1.3 } : table === "listening_states" ? { episode_id: other, queue_ids: [other] } : [], error: null }); queries.push(q); return q; });
     const r = await handleListener(req("episodes"), "episodes"); expect(r.status).toBe(200);
-    expect(await r.json()).toMatchObject({ episodes: [], queue_ids: [], current_episode_id: null });
-    for (const q of queries) expect(q.eq).toHaveBeenCalledWith("user_id", owner);
+    expect(await r.json()).toMatchObject({ episodes: [], queue_ids: [], current_episode_id: null, playback_speed: 1.3 });
+    for (const q of queries.slice(0, -1)) expect(q.eq).toHaveBeenCalledWith("user_id", owner);
+    expect(queries.at(-1)?.eq).toHaveBeenCalledWith("id", owner);
     expect(queries[0]?.eq).toHaveBeenCalledWith("is_sample", false);
   });
   it("rejects invalid limits and negative or unbounded progress", () => {
     expect(listenerProgressInput.safeParse({ episode_id: id, position_seconds: -1, completed: false }).success).toBe(false);
     expect(listenerProgressInput.safeParse({ episode_id: id, position_seconds: Infinity, completed: false }).success).toBe(false);
+  });
+  it("reads the device owner's shared playback speed in whoami", async () => {
+    mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
+    const q = chain({ data: { playback_speed: 1.3 }, error: null }); mock.from.mockReturnValue(q);
+    const r = await handleListener(req("whoami"), "whoami");
+    expect(r.status).toBe(200); expect(await r.json()).toEqual({ ok: true, device_id: id, device_name: "Car", playback_speed: 1.3 });
+    expect(mock.from).toHaveBeenCalledWith("profiles"); expect(q.select).toHaveBeenCalledWith("playback_speed"); expect(q.eq).toHaveBeenCalledWith("id", owner);
+    expect(r.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+  it.each([0.5, 1.3, 3])("saves speed %s only to the authenticated device owner's profile", async speed => {
+    mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
+    const q = chain({ data: { playback_speed: speed }, error: null }); mock.from.mockReturnValue(q);
+    const request = new Request(`http://localhost:8080/api/public/listener/v1/preferences?user_id=${other}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ playback_speed: speed }) });
+    const r = await handleListener(request, "preferences");
+    expect(r.status).toBe(200); expect(await r.json()).toEqual({ ok: true, playback_speed: speed });
+    expect(mock.from).toHaveBeenCalledExactlyOnceWith("profiles"); expect(q.update).toHaveBeenCalledExactlyOnceWith({ playback_speed: speed });
+    expect(q.eq).toHaveBeenCalledExactlyOnceWith("id", owner); expect(q.select).toHaveBeenCalledWith("playback_speed"); expect(q.maybeSingle).toHaveBeenCalled();
+    expect(r.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+  it.each([0.49, 3.01, -1, null, "1.3"])("rejects invalid playback speed %s without updating a profile", async speed => {
+    mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
+    const r = await handleListener(req("preferences", { playback_speed: speed }), "preferences");
+    expect(r.status).toBe(400); expect(await r.json()).toEqual({ ok: false, error: "Invalid request." });
+    expect(r.headers.get("Cache-Control")).toBe("private, no-store"); expect(mock.from).not.toHaveBeenCalled();
+  });
+  it("rejects missing, nonfinite and caller-owned preference fields", async () => {
+    mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
+    for (const body of ['{}', '{"playback_speed":1e999}', JSON.stringify({ playback_speed: 1.3, user_id: other })]) {
+      const r = await handleListener(new Request("http://localhost:8080/api/public/listener/v1/preferences", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body }), "preferences");
+      expect(r.status).toBe(400);
+    }
+    expect(mock.from).not.toHaveBeenCalled();
+  });
+  it("denies a preferences save without a token before touching private data", async () => {
+    const r = await handleListener(new Request("http://localhost:8080/api/public/listener/v1/preferences", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"playback_speed":1.3}' }), "preferences");
+    expect(r.status).toBe(401); expect(await r.json()).toEqual({ ok: false, error: "Unauthorized" });
+    expect(r.headers.get("Cache-Control")).toBe("private, no-store"); expect(mock.rpc).not.toHaveBeenCalled(); expect(mock.from).not.toHaveBeenCalled();
+  });
+  it("does not claim success if a profile is missing or its save fails", async () => {
+    mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
+    for (const result of [{ data: null, error: null }, { data: null, error: { message: "private detail" } }]) {
+      mock.from.mockReturnValue(chain(result));
+      const r = await handleListener(req("preferences", { playback_speed: 1.3 }), "preferences");
+      expect(r.status).toBe(503); expect(await r.text()).not.toContain("private detail");
+    }
   });
   it("routes fractional progress through the owner-scoped atomic operation", async () => {
     mock.rpc.mockImplementation(async name => ({ data: name === "listener_authenticate" ? { id, user_id: owner, name: "Car" } : true, error: null }));

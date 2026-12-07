@@ -38,6 +38,7 @@ import { Route as ApiPublicAiWorkerV1ReleaseRouteImport } from './routes/api/pub
 import { Route as ApiPublicAiWorkerV1RenewRouteImport } from './routes/api/public/ai-worker/v1/renew'
 import { Route as ApiPublicListenerV1EpisodesRouteImport } from './routes/api/public/listener/v1/episodes'
 import { Route as ApiPublicListenerV1LinkRouteImport } from './routes/api/public/listener/v1/link'
+import { Route as ApiPublicListenerV1PreferencesRouteImport } from './routes/api/public/listener/v1/preferences'
 import { Route as ApiPublicListenerV1ProgressRouteImport } from './routes/api/public/listener/v1/progress'
 import { Route as ApiPublicListenerV1StationsRouteImport } from './routes/api/public/listener/v1/stations'
 import { Route as ApiPublicListenerV1VoiceNotesRouteImport } from './routes/api/public/listener/v1/voice-notes'
@@ -202,6 +203,12 @@ const ApiPublicListenerV1LinkRoute = ApiPublicListenerV1LinkRouteImport.update({
   path: '/api/public/listener/v1/link',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicListenerV1PreferencesRoute =
+  ApiPublicListenerV1PreferencesRouteImport.update({
+    id: '/api/public/listener/v1/preferences',
+    path: '/api/public/listener/v1/preferences',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicListenerV1ProgressRoute =
   ApiPublicListenerV1ProgressRouteImport.update({
     id: '/api/public/listener/v1/progress',
@@ -268,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
   '/api/public/listener/v1/episodes': typeof ApiPublicListenerV1EpisodesRouteWithChildren
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
+  '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
   '/api/public/listener/v1/progress': typeof ApiPublicListenerV1ProgressRoute
   '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
@@ -304,6 +312,7 @@ export interface FileRoutesByTo {
   '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
   '/api/public/listener/v1/episodes': typeof ApiPublicListenerV1EpisodesRouteWithChildren
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
+  '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
   '/api/public/listener/v1/progress': typeof ApiPublicListenerV1ProgressRoute
   '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
@@ -342,6 +351,7 @@ export interface FileRoutesById {
   '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
   '/api/public/listener/v1/episodes': typeof ApiPublicListenerV1EpisodesRouteWithChildren
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
+  '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
   '/api/public/listener/v1/progress': typeof ApiPublicListenerV1ProgressRoute
   '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
@@ -380,6 +390,7 @@ export interface FileRouteTypes {
     | '/api/public/ai-worker/v1/renew'
     | '/api/public/listener/v1/episodes'
     | '/api/public/listener/v1/link'
+    | '/api/public/listener/v1/preferences'
     | '/api/public/listener/v1/progress'
     | '/api/public/listener/v1/stations'
     | '/api/public/listener/v1/voice-notes'
@@ -416,6 +427,7 @@ export interface FileRouteTypes {
     | '/api/public/ai-worker/v1/renew'
     | '/api/public/listener/v1/episodes'
     | '/api/public/listener/v1/link'
+    | '/api/public/listener/v1/preferences'
     | '/api/public/listener/v1/progress'
     | '/api/public/listener/v1/stations'
     | '/api/public/listener/v1/voice-notes'
@@ -453,6 +465,7 @@ export interface FileRouteTypes {
     | '/api/public/ai-worker/v1/renew'
     | '/api/public/listener/v1/episodes'
     | '/api/public/listener/v1/link'
+    | '/api/public/listener/v1/preferences'
     | '/api/public/listener/v1/progress'
     | '/api/public/listener/v1/stations'
     | '/api/public/listener/v1/voice-notes'
@@ -479,6 +492,7 @@ export interface RootRouteChildren {
   ApiPublicAiWorkerV1RenewRoute: typeof ApiPublicAiWorkerV1RenewRoute
   ApiPublicListenerV1EpisodesRoute: typeof ApiPublicListenerV1EpisodesRouteWithChildren
   ApiPublicListenerV1LinkRoute: typeof ApiPublicListenerV1LinkRoute
+  ApiPublicListenerV1PreferencesRoute: typeof ApiPublicListenerV1PreferencesRoute
   ApiPublicListenerV1ProgressRoute: typeof ApiPublicListenerV1ProgressRoute
   ApiPublicListenerV1StationsRoute: typeof ApiPublicListenerV1StationsRoute
   ApiPublicListenerV1VoiceNotesRoute: typeof ApiPublicListenerV1VoiceNotesRoute
@@ -691,6 +705,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicListenerV1LinkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/listener/v1/preferences': {
+      id: '/api/public/listener/v1/preferences'
+      path: '/api/public/listener/v1/preferences'
+      fullPath: '/api/public/listener/v1/preferences'
+      preLoaderRoute: typeof ApiPublicListenerV1PreferencesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/listener/v1/progress': {
       id: '/api/public/listener/v1/progress'
       path: '/api/public/listener/v1/progress'
@@ -814,6 +835,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicListenerV1EpisodesRoute:
     ApiPublicListenerV1EpisodesRouteWithChildren,
   ApiPublicListenerV1LinkRoute: ApiPublicListenerV1LinkRoute,
+  ApiPublicListenerV1PreferencesRoute: ApiPublicListenerV1PreferencesRoute,
   ApiPublicListenerV1ProgressRoute: ApiPublicListenerV1ProgressRoute,
   ApiPublicListenerV1StationsRoute: ApiPublicListenerV1StationsRoute,
   ApiPublicListenerV1VoiceNotesRoute: ApiPublicListenerV1VoiceNotesRoute,

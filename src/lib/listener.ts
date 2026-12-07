@@ -2,6 +2,7 @@ import { z } from "zod";
 export const listenerTokenPattern = /^Bearer (rml_[a-f0-9]{64})$/;
 export const listenerLinkInput = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{43}$/), device_name: z.string().trim().min(1).max(80) }).strict();
 export const listenerProgressInput = z.object({ episode_id: z.string().uuid(), position_seconds: z.number().finite().min(0).max(10000000), completed: z.boolean() }).strict();
+export const listenerPreferencesInput = z.object({ playback_speed: z.number().finite().min(0.5).max(3) }).strict();
 export const listenerCaptureFields = z.object({ capture_id: z.string().uuid(), captured_at: z.string().datetime({ offset: true }), source: z.enum(["car_mic", "phone_mic"]) }).strict();
 export const listenerTextInput = listenerCaptureFields.extend({ source: z.literal("voice_search"), transcript: z.string().trim().min(1).max(8000) }).strict();
 export function absoluteHttps(value: string | null | undefined) {

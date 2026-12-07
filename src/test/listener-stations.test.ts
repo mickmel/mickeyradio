@@ -51,16 +51,17 @@ describe("Listener station browsing", () => {
   });
   it("filters owner station episodes before offset and preserves newest ordering", async () => {
     const queries: ReturnType<typeof query>[] = [];
-    mock.from.mockImplementation(table => { const q = query(table === "listening_states" ? null : []); queries.push(q); return q; });
+    mock.from.mockImplementation(table => { const q = query(table === "profiles" ? { playback_speed: 1.3 } : table === "listening_states" ? null : []); queries.push(q); return q; });
     const r = await handleListener(request("episodes?station_id=new_station&offset=5&limit=3&user_id=other"), "episodes");
     expect(r.status).toBe(200); expect(await r.json()).toMatchObject({ episodes: [], queue_ids: [], current_episode_id: null });
     expect(queries[0]?.eq).toHaveBeenCalledWith("station_id", "new_station"); expect(queries[0]?.is).toHaveBeenCalledWith("publisher", null);
     expect(queries[0]?.range).toHaveBeenCalledWith(5, 7); expect(queries[0]?.order).toHaveBeenCalledWith("created_at", { ascending: false });
-    for (const q of queries) expect(q.eq).toHaveBeenCalledWith("user_id", owner);
+    for (const q of queries.slice(0, -1)) expect(q.eq).toHaveBeenCalledWith("user_id", owner);
+    expect(queries.at(-1)?.eq).toHaveBeenCalledWith("id", owner);
     expect(queries[0]?.eq).toHaveBeenCalledWith("is_sample", false);
   });
   it("filters the synthetic podcasts group without rewriting original episode station IDs", async () => {
-    const q = query([]); mock.from.mockImplementation(table => table === "listening_states" ? query(null) : q);
+    const q = query([]); mock.from.mockImplementation(table => table === "profiles" ? query({ playback_speed: 1.3 }) : table === "listening_states" ? query(null) : q);
     const r = await handleListener(request("episodes?station_id=podcasts"), "episodes"); expect(r.status).toBe(200);
     expect(q.or).toHaveBeenCalledWith("publisher.not.is.null,station_id.eq.podcasts");
   });
@@ -70,7 +71,7 @@ describe("Listener station browsing", () => {
   });
   it("keeps unfiltered calls compatible and gives unregistered episodes no borrowed artwork", async () => {
     const e = { id: "unknown-episode", title: "Test episode", description: "", station_id: "new_station", publisher: null, artwork_url: null, duration_seconds: 10, created_at: "2026-12-07T00:00:00Z", audio_status: "ready", audio_url: "https://example.com/test.mp3", audio_path: null };
-    const q = query([e]); mock.from.mockImplementation(table => table === "episodes" ? q : query(table === "listening_states" ? null : []));
+    const q = query([e]); mock.from.mockImplementation(table => table === "episodes" ? q : query(table === "profiles" ? { playback_speed: 1.3 } : table === "listening_states" ? null : []));
     const r = await handleListener(request("episodes"), "episodes"); expect(r.status).toBe(200);
     expect((await r.json()).episodes[0]).toMatchObject({ station_id: "new_station", station_name: "New Station", station_artwork_url: null, audio_status: "ready" });
     expect(q.limit).toHaveBeenCalledWith(60); expect(q.range).not.toHaveBeenCalled(); expect(q.is).not.toHaveBeenCalled();

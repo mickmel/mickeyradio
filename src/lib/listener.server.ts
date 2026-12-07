@@ -1,7 +1,7 @@
 import { randomBytes, createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { buildListenerStations, listenerStationCounts, listenerStationMetadata, listenerEpisodeQuery } from "./listener-stations";
-import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerTextInput, listenerLinkInput, listenerProgressInput, listenerTokenPattern, validateListenerMp4 } from "./listener";
+import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerTextInput, listenerLinkInput, listenerProgressInput, listenerPreferencesInput, listenerTokenPattern, validateListenerMp4 } from "./listener";
 import { VOICE_NOTE_MAX_BYTES } from "./voice-notes";
 const headers = { "Cache-Control": "private, no-store" };
 export const listenerHash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -28,7 +28,12 @@ export async function authenticateListener(request: Request) {
   const device = z.object({ id: z.string().uuid(), user_id: z.string().uuid(), name: z.string() }).parse(result.data);
   return { db, device };
 }
-export type ListenerAction = "link" | "whoami" | "stations" | "episodes" | "progress" | "make-audio" | "voice-notes";
+function savedPlaybackSpeed(value: unknown) {
+  const result = listenerPreferencesInput.safeParse(value);
+  if (!result.success) throw new ListenerError(503, "Preferences unavailable.");
+  return result.data.playback_speed;
+}
+export type ListenerAction = "link" | "whoami" | "stations" | "episodes" | "progress" | "preferences" | "make-audio" | "voice-notes";
 export async function handleListener(request: Request, action: ListenerAction, episodeId?: string) {
   try {
     if (action === "link") {
@@ -45,7 +50,17 @@ export async function handleListener(request: Request, action: ListenerAction, e
       return Response.json({ ok: true, token, device_id: linked.data }, { headers });
     }
     const { db, device } = await authenticateListener(request); const u = device.user_id;
-    if (action === "whoami") return Response.json({ ok: true, device_id: device.id, device_name: device.name }, { headers });
+    if (action === "whoami") {
+      const profile = await db.from("profiles").select("playback_speed").eq("id", u).maybeSingle();
+      if (profile.error) throw new ListenerError(503, "Preferences unavailable.");
+      return Response.json({ ok: true, device_id: device.id, device_name: device.name, playback_speed: savedPlaybackSpeed(profile.data) }, { headers });
+    }
+    if (action === "preferences") {
+      const data = listenerPreferencesInput.parse(await jsonBody(request));
+      const profile = await db.from("profiles").update({ playback_speed: data.playback_speed }).eq("id", u).select("playback_speed").maybeSingle();
+      if (profile.error) throw new ListenerError(503, "Preferences not saved.");
+      return Response.json({ ok: true, playback_speed: savedPlaybackSpeed(profile.data) }, { headers });
+    }
     if (action === "stations") {
       const result = await db.rpc("listener_station_counts", { p_device: device.id });
       if (result.error) throw new ListenerError(503, "Stations unavailable.");
@@ -80,7 +95,9 @@ export async function handleListener(request: Request, action: ListenerAction, e
         const p = progress.data.find(p => p.episode_id === e.id), station = listenerStationMetadata(e.station_id);
         episodes.push({ id: e.id, title: e.title, description: e.description, station_id: e.station_id, station_name: station.name, station_artwork_url: station.artwork_url, publisher: e.publisher, artwork_url: absoluteHttps(e.artwork_url), duration_seconds: e.duration_seconds, created_at: e.created_at, audio_status: listenerAudioStatus(e.audio_status, !!audio), audio_url: audio, position_seconds: Number(p?.position_seconds ?? 0), completed: p?.completed ?? false, saved: saved.data.some(s => s.episode_id === e.id) });
       }
-      return Response.json({ ok: true, current_episode_id: state.data?.episode_id && allowedIds.has(state.data.episode_id) ? state.data.episode_id : null, queue_ids: (state.data?.queue_ids ?? []).filter(id => allowedIds.has(id)), episodes }, { headers });
+      const profile = await db.from("profiles").select("playback_speed").eq("id", u).maybeSingle();
+      if (profile.error) throw new ListenerError(503, "Preferences unavailable.");
+      return Response.json({ ok: true, playback_speed: savedPlaybackSpeed(profile.data), current_episode_id: state.data?.episode_id && allowedIds.has(state.data.episode_id) ? state.data.episode_id : null, queue_ids: (state.data?.queue_ids ?? []).filter(id => allowedIds.has(id)), episodes }, { headers });
     }
     if (action === "progress") {
       const data = listenerProgressInput.parse(await jsonBody(request));

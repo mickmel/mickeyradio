@@ -27,7 +27,9 @@ Responses carry `Cache-Control: private, no-store`. Do not log authorization, pr
 
 ### GET /whoami
 
-200 `{ "ok": true, "device_id": "<UUID>", "device_name": "Mickey's phone" }`.
+200 `{ "ok": true, "device_id": "<UUID>", "device_name": "Mickey's phone", "playback_speed": 1.3 }`.
+
+`playback_speed` is read from the linked device owner's existing `profiles.playback_speed`, shared with the web player. It is not a device-specific preference.
 
 ### GET /stations
 
@@ -59,6 +61,7 @@ Omitting `station_id` preserves the existing combined owner-private non-sample c
 ```json
 {
   "ok": true,
+  "playback_speed": 1.3,
   "current_episode_id": "<UUID or null>",
   "queue_ids": ["<UUID>"],
   "episodes": [{
@@ -74,6 +77,24 @@ Omitting `station_id` preserves the existing combined owner-private non-sample c
 ```
 
 Status is `ready`, `waiting`, `making`, `failed` or `none`; `none` means no playable audio and no pending/failed job. Audio URL is existing HTTPS publisher audio, otherwise a six-hour signed private `radio-audio` URL for the owner's audio path, otherwise null. Refresh before using an expired signed URL. Artwork uses the shared web station registry, only absolute HTTPS URLs (unusable episode artwork becomes null). Unregistered episode station IDs use the same title-cased name/null artwork rule as `/stations`, rather than The Morning Brief. Podcast episode DTOs retain their original `station_id` and matching station metadata for backwards compatibility; their browse group is `podcasts`. Progress/completion/bookmarks are owner-scoped. Current/queue IDs are validated against owner non-sample episodes, so stale foreign references are never returned; IDs can refer to older episodes or different stations outside this filtered page.
+
+### POST /preferences
+
+Same `rml_` bearer authentication and private/no-store response headers as the other listener routes. Send `Content-Type: application/json`:
+
+```json
+{ "playback_speed": 1.3 }
+```
+
+The speed must be a finite JSON number between **0.5 and 3**, inclusive. Missing speed, strings, null, nonfinite numbers, out-of-range values and unknown fields return 400 `{ "ok": false, "error": "Invalid request." }`. Missing/invalid/revoked token returns 401 `{ "ok": false, "error": "Unauthorized" }` before any preference access.
+
+Only `profiles.playback_speed` for the authenticated device's user is updated; request input cannot select an owner or change other preferences. Response 200 contains the value read back after saving:
+
+```json
+{ "ok": true, "playback_speed": 1.3 }
+```
+
+Both GET `/whoami` and GET `/episodes` return this shared value at the top level. The Android client should apply it as the player's playback rate and submit speed changes here. Missing/unavailable profiles return a generic 503 rather than an invented speed or successful save. The web player reads the same saved preference on its next account refresh; this does not add live cross-device updates.
 
 ### POST /progress
 
