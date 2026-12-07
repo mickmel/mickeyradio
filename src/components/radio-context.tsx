@@ -350,7 +350,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         .catch(() => toast.error("Audio could not start."));
       return;
     }
-    setPosition(progress[e.id] ?? 0);
+    // A finished (or nearly finished) episode starts over instead of ending instantly.
+    const saved = progress[e.id] ?? 0;
+    setPosition(e.duration > 0 && saved >= e.duration - 3 ? 0 : saved);
     setLoadedAudioId(null);
     setCurrent(e);
     setDuration(e.duration);
