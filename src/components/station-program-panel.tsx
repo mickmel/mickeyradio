@@ -6,9 +6,10 @@ import { useRadio } from "./radio-context";
 const copy = {
   brain: { title: "Today's Brain Gym", text: "Your due Ripple Recall prompts first (answers after a pause; nothing is graded), then three fresh challenges. Prepared automatically each morning." },
   curiosity: { title: "Today's Curiosity Radio", text: "Questions you've sent in the last three days (voice notes or Telegram messages ending with a question mark) come first; your Settings interests fill the gaps. Prepared automatically each morning." },
+  spanish: { title: "Today's Spanish Radio", text: "A review drill, a short story, repeat-after-me practice, conversation questions and everyday phrases, all at the Spanish level you pick in Settings. Prepared automatically each morning." },
 } as const;
 
-export function StationProgramPanel({ station }: { station: "brain" | "curiosity" }) {
+export function StationProgramPanel({ station }: { station: "brain" | "curiosity" | "spanish" }) {
   const r = useRadio();
   const build = useServerFn(buildStationProgram);
   const mutation = useMutation({ mutationFn: build, retry: false, onSuccess: () => r.refresh() });

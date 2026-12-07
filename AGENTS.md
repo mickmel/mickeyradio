@@ -52,11 +52,11 @@ use the editor.
 - MickeyNotes reads use the existing gateway connection through mickeynotes.server.ts, with bounded validated pages; draft saving re-reads the selected resource server-side and forces personal privacy to prevent caller-supplied content or privacy downgrades.
 - Telegram forwarding: 400 only for invalid input, 500 for storage failures. Why: MickeyNotes retries transient failures.
 - Daily mixes use fixed connected sources, owner/day/source-stable episode IDs and worker_enqueue for retry-safe home narration; sample episodes never enter account playback or drive selection. Why: real programming replaces fixtures without duplicate audio jobs.
-- Content source scripts use spoken formatting: no retrieval/publication timestamps, decoded entities, natural appointment dates, and source links outside narration. Why: feed metadata is not listening content.
+- Source scripts use spoken formatting: no feed timestamps/entities; links stay outside narration.
 - Daily mix source order is calendar, weather, then summarized stories rotated across fixed feeds; Calendar guest names exclude self, resources and declines, and never imply attendance. Why: personal agenda leads without inventing people context.
 - Filter Calendar events with includeCalendarEvent before formatting, links, and guest-context reads; version Calendar editions when filtering changes. Why: excluded appointments must not leak into narration or reuse stale audio.
 - Automatic meeting context lives in meeting-context.server.ts: bounded exact full-name matches only, reject namesakes/incomplete search pages, and append existing context only to the personal Daily Mix. Why: owner-approved meeting preparation must not guess identities.
-- Daily-mix failure logs record the source, operation stage and error code, never provider bodies or database error details. Why: retries must be diagnosable without exposing private content.
+- Daily-mix failure logs: source, stage, error code only; never provider bodies or DB details.
 - Source HTTP reads use fetchSourceResponse with manual redirects and explicit 3xx rejection. Why: the deployed runtime rejects redirect:error without a compatibility flag, while following redirects could leak credentials or bypass host validation.
 - Ripple Recall retrieval uses ripple-recall.server.ts through owner-protected GET functions and the existing gateway connection; render source HTML as text only. Why: browsing due content must never grade, mutate, or load embedded remote media.
 - VoiceNoteCapture lives under the root RadioProvider; owner-protected voice-notes functions transcribe bounded recordings and keep private Cloud drafts by stable capture ID. Why: navigation must not lose a capture, retries must not duplicate notes, and read-only MickeyNotes credentials must never be used for writes.
@@ -65,3 +65,4 @@ use the editor.
 - Clips store source-time markers in Cloud; root playback owns deferred seeking and bounded replay. Why: exact moments survive navigation without a second player.
 - Podcast curation is atomic in curate_podcast_episode; a queue trigger mirrors inbox_state. Why: lists stay aligned.
 - Daily Mix is one owner/day-stable combined episode filling all three morning slots. Why: no schema change.
+- Spanish Radio: daily station program by profiles.spanish_level; Sofia data only via read-only sharing.

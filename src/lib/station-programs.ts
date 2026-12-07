@@ -1,5 +1,15 @@
 // Client-safe helpers for the daily Brain Gym and Curiosity Radio editions.
-export type ProgramStation = "brain" | "curiosity";
+export type ProgramStation = "brain" | "curiosity" | "spanish";
+
+export const spanishLevels = [
+  { id: "beginner", label: "Beginner (A1)", guide: "A1: very short present-tense sentences, the 500 most common words, speak slowly, translate everything into English." },
+  { id: "elementary", label: "Elementary (A2)", guide: "A2: simple present, past (pretérito) and ir a + infinitive, everyday topics, translate key sentences into English." },
+  { id: "intermediate", label: "Intermediate (B1)", guide: "B1: mixed past tenses, common subjunctive triggers, connected sentences, mostly Spanish with brief English glosses for new words." },
+  { id: "upper_intermediate", label: "Upper intermediate (B2)", guide: "B2: natural speed, full range of tenses and idioms, nearly all Spanish, English only for tricky words." },
+  { id: "advanced", label: "Advanced (C1)", guide: "C1: native pace, nuanced vocabulary, regional expressions, Spanish only." },
+] as const;
+export type SpanishLevel = (typeof spanishLevels)[number]["id"];
+export const spanishLevelGuide = (level: string) => (spanishLevels.find(l => l.id === level) ?? spanishLevels[0]).guide;
 
 export async function stationEpisodeId(userId: string, day: string, station: ProgramStation) {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`station-program:v1:${station}:${userId}:${day}`));

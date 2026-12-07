@@ -1,3 +1,4 @@
+import { spanishLevels } from "@/lib/station-programs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -16,16 +17,18 @@ function Settings() {
   const r = useRadio();
   const [name, setName] = useState("");
   const [interests, setInterests] = useState("");
+  const [spanishLevel, setSpanishLevel] = useState("beginner");
   useEffect(() => {
     if (r.user)
       supabase
         .from("profiles")
-        .select("display_name,interests")
+        .select("display_name,interests,spanish_level")
         .eq("id", r.user.id)
         .single()
         .then(({ data }) => {
           setName(data?.display_name ?? "");
           setInterests(data?.interests ?? "");
+          setSpanishLevel(data?.spanish_level ?? "beginner");
         });
   }, [r.user]);
   const save = useMutation({
@@ -33,7 +36,7 @@ function Settings() {
       if (!r.user) throw new Error("Sign in to save your preferences.");
       const { error } = await supabase
         .from("profiles")
-        .update({ display_name: name, interests })
+        .update({ display_name: name, interests, spanish_level: spanishLevel })
         .eq("id", r.user.id);
       if (error) throw error;
     },
@@ -81,6 +84,12 @@ function Settings() {
                   placeholder="What would you like to explore?"
                   rows={3}
                 />
+              </label>
+              <label>
+                Your Spanish level
+                <select value={spanishLevel} onChange={(e) => setSpanishLevel(e.target.value)}>
+                  {spanishLevels.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+                </select>
               </label>
               <button className="button-primary" disabled={save.isPending}>
                 {save.isPending ? "Saving…" : "Save preferences"}

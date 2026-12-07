@@ -21,6 +21,7 @@ import {
   BookOpen,
   Brain,
   Sparkles,
+  Languages,
   Users,
   Cpu,
   ShieldCheck,
@@ -45,6 +46,7 @@ const stationIcons = {
   book: BookOpen,
   brain: Brain,
   sparkles: Sparkles,
+  languages: Languages,
   users: Users,
   cpu: Cpu,
 };

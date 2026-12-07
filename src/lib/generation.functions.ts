@@ -7,7 +7,7 @@ export const generateEpisode = createServerFn({ method: "POST" })
     z.object({
       title: z.string().trim().min(1).max(120),
       script: z.string().trim().min(20).max(1800),
-      stationId: z.enum(["morning", "chapter", "brain", "curiosity", "people", "technology"]),
+      stationId: z.enum(["morning", "chapter", "brain", "curiosity", "people", "technology", "spanish"]),
       privacy: z.enum(["general", "personal", "confidential"]),
     }),
   )

@@ -16,3 +16,11 @@ describe("Station programs", () => {
     expect(await stationEpisodeId("o", "2026-12-07", "curiosity")).not.toBe(a);
   });
 });
+
+import { spanishLevelGuide } from "@/lib/station-programs";
+describe("spanish level", () => {
+  it("uses the chosen level and falls back to beginner", () => {
+    expect(spanishLevelGuide("intermediate")).toMatch(/^B1/);
+    expect(spanishLevelGuide("unknown")).toMatch(/^A1/);
+  });
+});

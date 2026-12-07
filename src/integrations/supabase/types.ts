@@ -638,6 +638,7 @@ export type Database = {
           interests: string
           playback_speed: number
           preferred_drive_minutes: number
+          spanish_level: string
           theme: string
           worker_paused: boolean
           worker_preload_count: number
@@ -650,6 +651,7 @@ export type Database = {
           interests?: string
           playback_speed?: number
           preferred_drive_minutes?: number
+          spanish_level?: string
           theme?: string
           worker_paused?: boolean
           worker_preload_count?: number
@@ -661,6 +663,7 @@ export type Database = {
           interests?: string
           playback_speed?: number
           preferred_drive_minutes?: number
+          spanish_level?: string
           theme?: string
           worker_paused?: boolean
           worker_preload_count?: number

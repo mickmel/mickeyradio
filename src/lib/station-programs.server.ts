@@ -2,7 +2,7 @@ import { streamResponse } from "@lovable.dev/ai-gateway";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { dailyMixDay } from "./daily-mix";
-import { interestTopics, pickQuestions, recallSegment, stationEpisodeId, type ProgramStation } from "./station-programs";
+import { interestTopics, pickQuestions, recallSegment, spanishLevelGuide, stationEpisodeId, type ProgramStation } from "./station-programs";
 
 async function generateText(instructions: string, input: string) {
   let text = "";
@@ -53,6 +53,27 @@ async function curiosityScript(db: SupabaseClient<Database>, userId: string) {
   return body ? `Welcome to Curiosity Radio.\n\n${body}\n\nThat's Curiosity Radio for today. Send a question ending with a question mark by voice note or Telegram, and it may feature next time.` : "";
 }
 
+// Five segments at the owner's chosen level: review drill, story, shadowing, conversation, the day in slow Spanish.
+async function spanishScript(db: SupabaseClient<Database>, userId: string) {
+  const profile = await db.from("profiles").select("interests,spanish_level").eq("id", userId).maybeSingle();
+  const topics = interestTopics(profile.data?.interests ?? "");
+  const day = Number(dailyMixDay().replace(/-/g, ""));
+  const body = await generateText(
+    `You host Spanish Radio, a friendly daily Spanish lesson for one English-speaking adult learner listening while driving. ${spokenRules} Level: ${spanishLevelGuide(profile.data?.spanish_level ?? "beginner")} Write five segments, each introduced briefly in English:
+1. Review drill: six useful words or phrases for this level. For each: say the English, then "... Say it in Spanish. ..." then the Spanish twice.
+2. Short story: about 150 words of Spanish at this level, then a two-sentence English recap.
+3. Shadowing: five short sentences from the story. Say each slowly, then "... Repite. ..." then at normal speed.
+4. Conversation warm-up: ask four simple questions in Spanish, each followed by "... ..." for the listener to answer aloud, then one sample answer.
+5. Spanish for today: three practical sentences about an ordinary morning (no invented personal events), each in Spanish then English.
+Under 1100 words. Use neutral Latin American Spanish.`,
+    `Story theme: ${topics.length ? topics[day % topics.length] : "everyday life"}. Vary vocabulary from previous days (day number ${day}).`,
+  );
+  return body ? `Welcome to Spanish Radio. ¡Bienvenido!\n\n${body}\n\n¡Hasta mañana! That's Spanish Radio for today.` : "";
+}
+
+const programNames = { brain: "Brain Gym", curiosity: "Curiosity Radio", spanish: "Spanish Radio" } as const;
+const programDescriptions = { brain: "Your due Ripple Recall prompts, then fresh challenges.", curiosity: "Your questions and interests, explained.", spanish: "Review, a story, shadowing and conversation at your level." } as const;
+
 // One owner/day-stable edition per station; reuses an existing edition instead of regenerating.
 export async function prepareStationProgram(db: SupabaseClient<Database>, userId: string, station: ProgramStation, scheduled = false) {
   const day = dailyMixDay();
@@ -60,12 +81,12 @@ export async function prepareStationProgram(db: SupabaseClient<Database>, userId
   const existing = await db.from("episodes").select("id,audio_status,audio_path").eq("id", id).eq("user_id", userId).maybeSingle();
   if (existing.error) throw new Error("Station edition could not be read.");
   if (!existing.data) {
-    const script = (station === "brain" ? await brainScript(db, userId) : await curiosityScript(db, userId)).slice(0, 12000);
+    const script = (station === "brain" ? await brainScript(db, userId) : station === "spanish" ? await spanishScript(db, userId) : await curiosityScript(db, userId)).slice(0, 12000);
     if (script.length < 20) return { episodeId: null, reason: station === "curiosity" ? "Add interests in Settings or send a question ending with a question mark." : "Nothing could be prepared." };
     const saved = await db.from("episodes").upsert({
       id, user_id: userId, station_id: station,
-      title: `${station === "brain" ? "Brain Gym" : "Curiosity Radio"} · ${day}`,
-      description: station === "brain" ? "Your due Ripple Recall prompts, then fresh challenges." : "Your questions and interests, explained.",
+      title: `${programNames[station]} · ${day}`,
+      description: programDescriptions[station],
       transcript: script, privacy: "personal", script_final: true, is_sample: false, audio_status: "waiting", duration_seconds: 0,
     }, { onConflict: "id", ignoreDuplicates: true });
     if (saved.error) throw new Error("Station edition could not be saved.");

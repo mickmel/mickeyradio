@@ -4,6 +4,7 @@ import brain from "@/assets/brain.asset.json";
 import curiosity from "@/assets/curiosity.asset.json";
 import people from "@/assets/people.asset.json";
 import technology from "@/assets/technology.asset.json";
+import spanish from "@/assets/spanish.asset.json";
 export const stations = [
   {
     id: "morning",
@@ -58,6 +59,15 @@ export const stations = [
     art: technology.url,
     accent: "blue",
     icon: "cpu",
+  },
+  {
+    id: "spanish",
+    name: "Spanish Radio",
+    tag: "Spanish at your level",
+    description: "Review, listen, repeat. A little every day.",
+    art: spanish.url,
+    accent: "coral",
+    icon: "languages",
   },
 ] as const;
 export type Station = (typeof stations)[number];
