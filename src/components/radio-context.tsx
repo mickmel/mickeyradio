@@ -50,6 +50,7 @@ type RadioState = {
   setOtherSpeed: (n: number) => void;
   setVolume: (n: number) => void;
   setQueue: (e: Episode[]) => void;
+  markListened: (e: Episode) => void;
   prependQueue: (e: Episode[]) => void;
   acceptQueue: (e: Episode[]) => void;
   save: (id: string) => void;
@@ -537,6 +538,18 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     acceptQueue: (items) => {
       const next = items.map(e => episodesRef.current.find(existing => existing.id === e.id) ?? e);
       setQueueState(next); stateRef.current.queue = next;
+    },
+    markListened: async (e) => {
+      const u = stateRef.current.user;
+      if (!u) return;
+      const saved = await supabase.from("playback_progress").upsert({ user_id: u.id, episode_id: e.id, position_seconds: e.duration > 0 ? e.duration : 0, completed: true, updated_at: new Date().toISOString() }, { onConflict: "user_id,episode_id" });
+      if (saved.error) { toast.error("Could not mark this as listened."); return; }
+      downloads.played(e.id);
+      const next = stateRef.current.queue.filter(x => x.id !== e.id);
+      setQueueState(next); stateRef.current.queue = next;
+      ownsPlayback.current = true; void persist(true, true);
+      void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
+      toast.success("Marked as listened");
     },
     setQueue: (e) => {
       setQueueState(e);

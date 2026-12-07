@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ListMusic, Play, Trash2, ArrowUp, ArrowDown, GripVertical } from "lucide-react";
+import { ListMusic, Play, Trash2, ArrowUp, ArrowDown, GripVertical, CheckCircle2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { reorderQueue } from "@/lib/podcast-player";
 import { useRadio } from "@/components/radio-context";
@@ -96,6 +96,9 @@ function Queue() {
                   </button>
                   <button aria-label={`Play ${e.title}`} onClick={() => r.play(e)}>
                     <Play size={18} />
+                  </button>
+                  <button aria-label={`Mark ${e.title} as listened`} title="Mark as listened" onClick={() => r.markListened(e)}>
+                    <CheckCircle2 size={17} />
                   </button>
                   <button
                     aria-label={`Remove ${e.title}`}
