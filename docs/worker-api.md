@@ -69,7 +69,7 @@ lease_expires_at: ISO-8601 UTC timestamp
 deadline_at: ISO-8601 UTC timestamp
 ```
 
-Segments contain plain spoken text; markdown and bracketed stage directions are removed. Section breaks have a 600 ms pause, with no final pause. Narrate segments in order, insert their pauses, and combine into one MP3. The speed is narration speed, independent of the listener's playback preference.
+Segments contain plain spoken text; markdown and bracketed stage directions are removed. Section breaks have a 600 ms pause, with no final pause. Brain Gym's spoken “Take a moment.” cue ends a segment with a 3,000 ms thinking pause before its answer, including inside drive recordings. Narrate segments in order, insert each segment's `pause_after_ms` as actual silence (do not replace it with a fixed gap), and combine into one MP3. The speed is narration speed, independent of the listener's playback preference. Existing MP3s keep their original timing until remade.
 
 Poll the fast lane separately with `["now"]` every few seconds, and the slow lane with `["preload"]`. Follow `next_poll_seconds` as the minimum idle delay (normally 3 seconds with work, 10 when empty, 30 when paused); the slow lane may poll less often. An empty jobs list is normal.
 

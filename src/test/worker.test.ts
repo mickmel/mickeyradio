@@ -2,9 +2,33 @@ import { describe, expect, it } from "vitest";
 import { audioStatusLabel, completionItem, spokenSegments, workerRequests } from "@/lib/worker";
 import { handleWorker, handleWorkerUpload, mintWorkerToken, tokenHash, uploadSignature, validSignature } from "@/lib/worker.server";
 import type { Episode } from "@/lib/radio";
+import { recallSegment } from "@/lib/station-programs";
 
 const e: Episode = { id: "test", stationId: "curiosity", title: "Test", description: "", duration: 0, audio: null, transcript: "A final script for our test.", sample: false, privacy: "personal" };
 describe("Home worker spoken scripts", () => {
+  it("leaves three seconds before a fresh challenge answer in the same paragraph", () => {
+    expect(spokenSegments("What is two plus two? Take a moment. The answer is four."))
+      .toEqual([{ text: "What is two plus two? Take a moment.", pause_after_ms: 3000 }, { text: "The answer is four.", pause_after_ms: 0 }]);
+  });
+  it("leaves a real break for each Ripple Recall answer instead of relying on dots", () => {
+    const segments = spokenSegments(recallSegment([
+      { prompt: "Capital of Peru?", answer: "Lima", deck_name: "Geo" },
+      { prompt: "Capital of France?", answer: "Paris", deck_name: "Geo" },
+    ]));
+    const thinking = segments.filter(s => s.text.endsWith("Take a moment."));
+    expect(thinking).toHaveLength(2);
+    expect(thinking.map(s => s.pause_after_ms)).toEqual([3000, 3000]);
+    for (const city of ["Lima", "Paris"]) {
+      const answerIndex = segments.findIndex(s => s.text.includes(city));
+      expect(answerIndex).toBeGreaterThan(0);
+      expect(segments[answerIndex - 1]?.pause_after_ms).toBe(3000);
+      expect(segments[answerIndex]?.text).toMatch(/^The answer:/);
+    }
+  });
+  it("does not add a second section pause when the thinking cue ends a paragraph", () => {
+    expect(spokenSegments("Question? Take a moment.\n\nAnswer."))
+      .toEqual([{ text: "Question? Take a moment.", pause_after_ms: 3000 }, { text: "Answer.", pause_after_ms: 0 }]);
+  });
   it("splits sections and removes markdown and stage directions", () => {
     expect(spokenSegments("# First\nHello **friend**. [music]\n\n---\n## Next\nRead [this](https://example.com). (pause)\n```js\nsecret()\n```"))
       .toEqual([{ text: "First Hello friend.", pause_after_ms: 600 }, { text: "Next Read this.", pause_after_ms: 0 }]);

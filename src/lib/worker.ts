@@ -34,9 +34,24 @@ export function spokenSegments(script: string): { text: string; pause_after_ms: 
     .replace(/^\s*(?:[-*+] |\d+[.)] |>\s*)/gm, "")
     .replace(/[*_`~]/g, "");
   const parts = prose.split(/\n\s*\n/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  // A spoken thinking cue needs a real audio boundary, even inside a paragraph.
+  const segments = parts.flatMap(text => {
+    const result: { text: string; pause_after_ms: number }[] = [];
+    const cue = /\bTake a moment\b\s*[.!?…]*(?:\s*[.…]+)*/gi;
+    let start = 0;
+    for (const match of text.matchAll(cue)) {
+      result.push({ text: (text.slice(start, match.index) + "Take a moment.").trim(), pause_after_ms: 3000 });
+      start = match.index + match[0].length;
+    }
+    const remaining = text.slice(start).trim();
+    if (remaining) result.push({ text: remaining, pause_after_ms: 600 });
+    return result;
+  });
   // Bound the payload without dropping any spoken content.
-  if (parts.length > 128) parts.splice(127, parts.length - 127, parts.slice(127).join(" "));
-  return parts.map((text, i) => ({ text, pause_after_ms: i === parts.length - 1 ? 0 : 600 }));
+  if (segments.length > 128) segments.splice(127, segments.length - 127, { text: segments.slice(127).map(s => s.text).join(" "), pause_after_ms: 0 });
+  const last = segments.at(-1);
+  if (last) last.pause_after_ms = 0;
+  return segments;
 }
 
 export function audioStatusLabel(e: Episode, now = Date.now()) {
