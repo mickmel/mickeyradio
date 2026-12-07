@@ -6,7 +6,7 @@ import { radioHead } from "@/lib/radio";
 import { useRadio } from "@/components/radio-context";
 import { EpisodeCard } from "@/components/episode-card";
 import { Headphones, RefreshCw, ExternalLink } from "lucide-react";
-export const Route = createFileRoute("/podcasts")({
+export const Route = createFileRoute("/_authenticated/podcasts")({
   head: () => radioHead("Real podcasts"),
   component: Podcasts,
 });

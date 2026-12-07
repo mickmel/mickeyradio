@@ -13,7 +13,6 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RadioProvider } from "../components/radio-context";
-import { RadioShell } from "../components/radio-shell";
 import { Toaster } from "sonner";
 
 function NotFoundComponent() {
@@ -90,6 +89,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Your personal radio network. More worthwhile everyday listening.",
       },
       { name: "author", content: "MickeyRadio" },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "MickeyRadio" },
       {
         property: "og:description",
@@ -142,9 +142,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <RadioProvider>
-        <RadioShell>
-          <Outlet />
-        </RadioShell>
+        <Outlet />
         <Toaster theme="dark" position="top-center" />
       </RadioProvider>
     </QueryClientProvider>

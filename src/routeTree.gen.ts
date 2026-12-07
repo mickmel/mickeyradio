@@ -10,17 +10,19 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as CreateRouteImport } from './routes/create'
-import { Route as IntegrationsRouteImport } from './routes/integrations'
-import { Route as LibraryRouteImport } from './routes/library'
-import { Route as PodcastsRouteImport } from './routes/podcasts'
-import { Route as QueueRouteImport } from './routes/queue'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as SearchRouteImport } from './routes/search'
-import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as StationsRouteImport } from './routes/stations'
-import { Route as StationsStationIdRouteImport } from './routes/stations.$stationId'
+import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
+import { Route as AuthenticatedIntegrationsRouteImport } from './routes/_authenticated/integrations'
+import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
+import { Route as AuthenticatedListenRouteImport } from './routes/_authenticated/listen'
+import { Route as AuthenticatedPodcastsRouteImport } from './routes/_authenticated/podcasts'
+import { Route as AuthenticatedQueueRouteImport } from './routes/_authenticated/queue'
+import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedStationsRouteImport } from './routes/_authenticated/stations'
+import { Route as AuthenticatedStationsStationIdRouteImport } from './routes/_authenticated/stations.$stationId'
 import { Route as ApiPublicTelegramForwardRouteImport } from './routes/api/public/telegram/forward'
 import { Route as ApiPublicAiWorkerV1ClaimRouteImport } from './routes/api/public/ai-worker/v1/claim'
 import { Route as ApiPublicAiWorkerV1CompleteRouteImport } from './routes/api/public/ai-worker/v1/complete'
@@ -35,34 +37,13 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CreateRoute = CreateRouteImport.update({
-  id: '/create',
-  path: '/create',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IntegrationsRoute = IntegrationsRouteImport.update({
-  id: '/integrations',
-  path: '/integrations',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LibraryRoute = LibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PodcastsRoute = PodcastsRouteImport.update({
-  id: '/podcasts',
-  path: '/podcasts',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QueueRoute = QueueRouteImport.update({
-  id: '/queue',
-  path: '/queue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -70,26 +51,58 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SearchRoute = SearchRouteImport.update({
+const AuthenticatedCreateRoute = AuthenticatedCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedIntegrationsRoute =
+  AuthenticatedIntegrationsRouteImport.update({
+    id: '/integrations',
+    path: '/integrations',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedListenRoute = AuthenticatedListenRouteImport.update({
+  id: '/listen',
+  path: '/listen',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPodcastsRoute = AuthenticatedPodcastsRouteImport.update({
+  id: '/podcasts',
+  path: '/podcasts',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedQueueRoute = AuthenticatedQueueRouteImport.update({
+  id: '/queue',
+  path: '/queue',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
   id: '/search',
   path: '/search',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const SettingsRoute = SettingsRouteImport.update({
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const StationsRoute = StationsRouteImport.update({
+const AuthenticatedStationsRoute = AuthenticatedStationsRouteImport.update({
   id: '/stations',
   path: '/stations',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const StationsStationIdRoute = StationsStationIdRouteImport.update({
-  id: '/$stationId',
-  path: '/$stationId',
-  getParentRoute: () => StationsRoute,
-} as any)
+const AuthenticatedStationsStationIdRoute =
+  AuthenticatedStationsStationIdRouteImport.update({
+    id: '/$stationId',
+    path: '/$stationId',
+    getParentRoute: () => AuthenticatedStationsRoute,
+  } as any)
 const ApiPublicTelegramForwardRoute =
   ApiPublicTelegramForwardRouteImport.update({
     id: '/api/public/telegram/forward',
@@ -141,16 +154,17 @@ const ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/create': typeof CreateRoute
-  '/integrations': typeof IntegrationsRoute
-  '/library': typeof LibraryRoute
-  '/podcasts': typeof PodcastsRoute
-  '/queue': typeof QueueRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
-  '/stations': typeof StationsRouteWithChildren
-  '/stations/$stationId': typeof StationsStationIdRoute
+  '/create': typeof AuthenticatedCreateRoute
+  '/integrations': typeof AuthenticatedIntegrationsRoute
+  '/library': typeof AuthenticatedLibraryRoute
+  '/listen': typeof AuthenticatedListenRoute
+  '/podcasts': typeof AuthenticatedPodcastsRoute
+  '/queue': typeof AuthenticatedQueueRoute
+  '/search': typeof AuthenticatedSearchRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/stations': typeof AuthenticatedStationsRouteWithChildren
+  '/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
   '/api/public/ai-worker/v1/complete': typeof ApiPublicAiWorkerV1CompleteRoute
@@ -163,16 +177,17 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/create': typeof CreateRoute
-  '/integrations': typeof IntegrationsRoute
-  '/library': typeof LibraryRoute
-  '/podcasts': typeof PodcastsRoute
-  '/queue': typeof QueueRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
-  '/stations': typeof StationsRouteWithChildren
-  '/stations/$stationId': typeof StationsStationIdRoute
+  '/create': typeof AuthenticatedCreateRoute
+  '/integrations': typeof AuthenticatedIntegrationsRoute
+  '/library': typeof AuthenticatedLibraryRoute
+  '/listen': typeof AuthenticatedListenRoute
+  '/podcasts': typeof AuthenticatedPodcastsRoute
+  '/queue': typeof AuthenticatedQueueRoute
+  '/search': typeof AuthenticatedSearchRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/stations': typeof AuthenticatedStationsRouteWithChildren
+  '/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
   '/api/public/ai-worker/v1/complete': typeof ApiPublicAiWorkerV1CompleteRoute
@@ -185,17 +200,19 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/create': typeof CreateRoute
-  '/integrations': typeof IntegrationsRoute
-  '/library': typeof LibraryRoute
-  '/podcasts': typeof PodcastsRoute
-  '/queue': typeof QueueRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
-  '/stations': typeof StationsRouteWithChildren
-  '/stations/$stationId': typeof StationsStationIdRoute
+  '/_authenticated/create': typeof AuthenticatedCreateRoute
+  '/_authenticated/integrations': typeof AuthenticatedIntegrationsRoute
+  '/_authenticated/library': typeof AuthenticatedLibraryRoute
+  '/_authenticated/listen': typeof AuthenticatedListenRoute
+  '/_authenticated/podcasts': typeof AuthenticatedPodcastsRoute
+  '/_authenticated/queue': typeof AuthenticatedQueueRoute
+  '/_authenticated/search': typeof AuthenticatedSearchRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/stations': typeof AuthenticatedStationsRouteWithChildren
+  '/_authenticated/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
   '/api/public/ai-worker/v1/complete': typeof ApiPublicAiWorkerV1CompleteRoute
@@ -210,12 +227,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/reset-password'
     | '/create'
     | '/integrations'
     | '/library'
+    | '/listen'
     | '/podcasts'
     | '/queue'
-    | '/reset-password'
     | '/search'
     | '/settings'
     | '/stations'
@@ -232,12 +250,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/reset-password'
     | '/create'
     | '/integrations'
     | '/library'
+    | '/listen'
     | '/podcasts'
     | '/queue'
-    | '/reset-password'
     | '/search'
     | '/settings'
     | '/stations'
@@ -253,17 +272,19 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
     | '/auth'
-    | '/create'
-    | '/integrations'
-    | '/library'
-    | '/podcasts'
-    | '/queue'
     | '/reset-password'
-    | '/search'
-    | '/settings'
-    | '/stations'
-    | '/stations/$stationId'
+    | '/_authenticated/create'
+    | '/_authenticated/integrations'
+    | '/_authenticated/library'
+    | '/_authenticated/listen'
+    | '/_authenticated/podcasts'
+    | '/_authenticated/queue'
+    | '/_authenticated/search'
+    | '/_authenticated/settings'
+    | '/_authenticated/stations'
+    | '/_authenticated/stations/$stationId'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
     | '/api/public/ai-worker/v1/complete'
@@ -276,16 +297,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
-  CreateRoute: typeof CreateRoute
-  IntegrationsRoute: typeof IntegrationsRoute
-  LibraryRoute: typeof LibraryRoute
-  PodcastsRoute: typeof PodcastsRoute
-  QueueRoute: typeof QueueRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  SearchRoute: typeof SearchRoute
-  SettingsRoute: typeof SettingsRoute
-  StationsRoute: typeof StationsRouteWithChildren
   ApiPublicTelegramForwardRoute: typeof ApiPublicTelegramForwardRoute
   ApiPublicAiWorkerV1ClaimRoute: typeof ApiPublicAiWorkerV1ClaimRoute
   ApiPublicAiWorkerV1CompleteRoute: typeof ApiPublicAiWorkerV1CompleteRoute
@@ -305,46 +319,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/create': {
-      id: '/create'
-      path: '/create'
-      fullPath: '/create'
-      preLoaderRoute: typeof CreateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/integrations': {
-      id: '/integrations'
-      path: '/integrations'
-      fullPath: '/integrations'
-      preLoaderRoute: typeof IntegrationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/library': {
-      id: '/library'
-      path: '/library'
-      fullPath: '/library'
-      preLoaderRoute: typeof LibraryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/podcasts': {
-      id: '/podcasts'
-      path: '/podcasts'
-      fullPath: '/podcasts'
-      preLoaderRoute: typeof PodcastsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/queue': {
-      id: '/queue'
-      path: '/queue'
-      fullPath: '/queue'
-      preLoaderRoute: typeof QueueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -354,33 +340,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/search': {
-      id: '/search'
+    '/_authenticated/create': {
+      id: '/_authenticated/create'
+      path: '/create'
+      fullPath: '/create'
+      preLoaderRoute: typeof AuthenticatedCreateRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/integrations': {
+      id: '/_authenticated/integrations'
+      path: '/integrations'
+      fullPath: '/integrations'
+      preLoaderRoute: typeof AuthenticatedIntegrationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/library': {
+      id: '/_authenticated/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AuthenticatedLibraryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/listen': {
+      id: '/_authenticated/listen'
+      path: '/listen'
+      fullPath: '/listen'
+      preLoaderRoute: typeof AuthenticatedListenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/podcasts': {
+      id: '/_authenticated/podcasts'
+      path: '/podcasts'
+      fullPath: '/podcasts'
+      preLoaderRoute: typeof AuthenticatedPodcastsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/queue': {
+      id: '/_authenticated/queue'
+      path: '/queue'
+      fullPath: '/queue'
+      preLoaderRoute: typeof AuthenticatedQueueRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/search': {
+      id: '/_authenticated/search'
       path: '/search'
       fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedSearchRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/settings': {
-      id: '/settings'
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/stations': {
-      id: '/stations'
+    '/_authenticated/stations': {
+      id: '/_authenticated/stations'
       path: '/stations'
       fullPath: '/stations'
-      preLoaderRoute: typeof StationsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedStationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/stations/$stationId': {
-      id: '/stations/$stationId'
+    '/_authenticated/stations/$stationId': {
+      id: '/_authenticated/stations/$stationId'
       path: '/$stationId'
       fullPath: '/stations/$stationId'
-      preLoaderRoute: typeof StationsStationIdRouteImport
-      parentRoute: typeof StationsRoute
+      preLoaderRoute: typeof AuthenticatedStationsStationIdRouteImport
+      parentRoute: typeof AuthenticatedStationsRoute
     }
     '/api/public/telegram/forward': {
       id: '/api/public/telegram/forward'
@@ -441,30 +469,51 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface StationsRouteChildren {
-  StationsStationIdRoute: typeof StationsStationIdRoute
+interface AuthenticatedStationsRouteChildren {
+  AuthenticatedStationsStationIdRoute: typeof AuthenticatedStationsStationIdRoute
 }
 
-const StationsRouteChildren: StationsRouteChildren = {
-  StationsStationIdRoute: StationsStationIdRoute,
+const AuthenticatedStationsRouteChildren: AuthenticatedStationsRouteChildren = {
+  AuthenticatedStationsStationIdRoute: AuthenticatedStationsStationIdRoute,
 }
 
-const StationsRouteWithChildren = StationsRoute._addFileChildren(
-  StationsRouteChildren,
-)
+const AuthenticatedStationsRouteWithChildren =
+  AuthenticatedStationsRoute._addFileChildren(
+    AuthenticatedStationsRouteChildren,
+  )
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCreateRoute: typeof AuthenticatedCreateRoute
+  AuthenticatedIntegrationsRoute: typeof AuthenticatedIntegrationsRoute
+  AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
+  AuthenticatedListenRoute: typeof AuthenticatedListenRoute
+  AuthenticatedPodcastsRoute: typeof AuthenticatedPodcastsRoute
+  AuthenticatedQueueRoute: typeof AuthenticatedQueueRoute
+  AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedStationsRoute: typeof AuthenticatedStationsRouteWithChildren
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCreateRoute: AuthenticatedCreateRoute,
+  AuthenticatedIntegrationsRoute: AuthenticatedIntegrationsRoute,
+  AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
+  AuthenticatedListenRoute: AuthenticatedListenRoute,
+  AuthenticatedPodcastsRoute: AuthenticatedPodcastsRoute,
+  AuthenticatedQueueRoute: AuthenticatedQueueRoute,
+  AuthenticatedSearchRoute: AuthenticatedSearchRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedStationsRoute: AuthenticatedStationsRouteWithChildren,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
-  CreateRoute: CreateRoute,
-  IntegrationsRoute: IntegrationsRoute,
-  LibraryRoute: LibraryRoute,
-  PodcastsRoute: PodcastsRoute,
-  QueueRoute: QueueRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  SearchRoute: SearchRoute,
-  SettingsRoute: SettingsRoute,
-  StationsRoute: StationsRouteWithChildren,
   ApiPublicTelegramForwardRoute: ApiPublicTelegramForwardRoute,
   ApiPublicAiWorkerV1ClaimRoute: ApiPublicAiWorkerV1ClaimRoute,
   ApiPublicAiWorkerV1CompleteRoute: ApiPublicAiWorkerV1CompleteRoute,

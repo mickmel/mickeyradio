@@ -7,7 +7,7 @@ import { radioHead } from "@/lib/radio";
 import { toast } from "sonner";
 import { HomeWorkerPanel } from "@/components/home-worker-panel";
 import { Sun, Moon, ShieldCheck, LogOut, UserRound, ArrowRight } from "lucide-react";
-export const Route = createFileRoute("/settings")({
+export const Route = createFileRoute("/_authenticated/settings")({
   head: () => radioHead("Settings"),
   component: Settings,
 });

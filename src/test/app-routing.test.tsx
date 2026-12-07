@@ -14,4 +14,13 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+  it("places every listening page behind the owner gate, but not public worker routes", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    for (const path of ["/listen", "/stations", "/stations/morning", "/queue", "/library", "/search", "/settings", "/integrations", "/create", "/podcasts"]) {
+      expect(router.matchRoutes(path).map(m => m.routeId)).toContain("/_authenticated");
+    }
+    for (const path of ["/auth", "/api/public/ai-worker/v1/claim", "/api/public/telegram/forward"]) {
+      expect(router.matchRoutes(path).map(m => m.routeId)).not.toContain("/_authenticated");
+    }
+  });
 });

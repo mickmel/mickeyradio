@@ -3,7 +3,7 @@ import { ListMusic, Play, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { useRadio } from "@/components/radio-context";
 import { radioHead, stationFor, timeLabel } from "@/lib/radio";
 import { EpisodeAudioStatus } from "@/components/episode-audio-status";
-export const Route = createFileRoute("/queue")({
+export const Route = createFileRoute("/_authenticated/queue")({
   head: () => radioHead("Your queue"),
   component: Queue,
 });

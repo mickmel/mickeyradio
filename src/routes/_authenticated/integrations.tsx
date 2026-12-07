@@ -13,7 +13,7 @@ import {
 import { pairTelegram, telegramInbox, sendRadioTelegram } from "@/lib/telegram.functions";
 import { sourceNames, type ContentSource } from "@/lib/content-sources";
 import type { Tables } from "@/integrations/supabase/types";
-export const Route = createFileRoute("/integrations")({
+export const Route = createFileRoute("/_authenticated/integrations")({
   head: () => radioHead("Integrations"),
   component: Integrations,
 });

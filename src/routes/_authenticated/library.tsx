@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRadio } from "@/components/radio-context";
 import { EpisodeCard } from "@/components/episode-card";
 import { radioHead } from "@/lib/radio";
-export const Route = createFileRoute("/library")({
+export const Route = createFileRoute("/_authenticated/library")({
   validateSearch: (s): { view?: string } => ({
     view: typeof s["view"] === "string" ? s["view"] : "all",
   }),

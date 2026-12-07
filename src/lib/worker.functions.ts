@@ -1,20 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireRadioOwner } from "./radio-access-middleware";
 
-export const createWorkerToken = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+export const createWorkerToken = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).handler(async ({ context }) => {
   const { mintWorkerToken, tokenHash } = await import("./worker.server");
   const token = mintWorkerToken();
   const result = await context.supabase.rpc("worker_token_manage", { p_action: "create", p_hash: tokenHash(token) });
   if (result.error) throw new Error("Your worker token could not be created.");
   return { token };
 });
-export const revokeWorkerToken = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+export const revokeWorkerToken = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).handler(async ({ context }) => {
   const result = await context.supabase.rpc("worker_token_manage", { p_action: "revoke" });
   if (result.error) throw new Error("Your worker token could not be revoked.");
   return { ok: true };
 });
-export const enqueueWorkerEpisode = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const enqueueWorkerEpisode = createServerFn({ method: "POST" }).middleware([requireRadioOwner])
   .inputValidator(z.object({ episodeId: z.string().uuid(), priority: z.enum(["now", "preload"]), remake: z.boolean().default(false) }))
   .handler(async ({ data, context }) => {
     const episode = await context.supabase.from("episodes").select("audio_status,audio_path").eq("id", data.episodeId).single();

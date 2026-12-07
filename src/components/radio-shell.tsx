@@ -32,7 +32,7 @@ import { useRadio } from "./radio-context";
 import { stations, stationFor, timeLabel } from "@/lib/radio";
 import { audioStatusLabel } from "@/lib/worker";
 const navigation = [
-  { to: "/", label: "Home", icon: Home },
+  { to: "/listen", label: "Home", icon: Home },
   { to: "/stations", label: "Stations", icon: Radio },
   { to: "/queue", label: "Queue", icon: ListMusic },
   { to: "/library", label: "Library", icon: Library },

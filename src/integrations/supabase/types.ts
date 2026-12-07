@@ -568,6 +568,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_radio_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_radio_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      radio_google_identity_verified: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       worker_enqueue: {
         Args: { p_episode: string; p_priority: string; p_remake?: boolean }
         Returns: string

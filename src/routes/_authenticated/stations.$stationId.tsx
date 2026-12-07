@@ -3,7 +3,7 @@ import { stations, radioHead, stationFor } from "@/lib/radio";
 import { useRadio } from "@/components/radio-context";
 import { EpisodeCard } from "@/components/episode-card";
 import { Play, Plug, ArrowRight } from "lucide-react";
-export const Route = createFileRoute("/stations/$stationId")({
+export const Route = createFileRoute("/_authenticated/stations/$stationId")({
   beforeLoad: ({ params }) => {
     if (!stations.some((s) => s.id === params.stationId)) throw notFound();
   },

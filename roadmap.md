@@ -1,5 +1,11 @@
 # MickeyRadio current work
 
+## Private access
+- [x] Require Google sign-in and permanently restrict access to the verified owner account.
+- [x] Anonymous access blocked on all listening pages; worker endpoints still require their tokens; route and owner-verification tests pass.
+- [ ] Owner must complete first Google sign-in; the real Google round trip is not testable without that account.
+
+
 ## Home PC audio worker
 - [x] Secure, revocable worker token and atomic priority/lease/retry job API.
 - [x] Private signed MP3 uploads and duplicate-safe completion.
@@ -14,7 +20,7 @@
 - [x] Privacy rules and integration screen: 26 tests pass; temporary listener denied personal content; unsigned forwarding denied; desktop/mobile checked.
 
 ## Waiting on owner or source projects
-- [ ] Owner must sign up and confirm the connected Gmail address to bind personal-source access; no owner app account exists yet.
+- [ ] Owner must sign in with mickmel@gmail.com through Google to pin private access; no owner app account exists yet.
 - [ ] MickeyNotes must add read-only note/people sharing and durable Telegram forwarding; inspected source has only LinkedIn tracking tools.
 - [ ] Chapter Walk must add read-only palace/chapter and existing-audio sharing; no supported retrieval API found.
 - [ ] Ripple Recall must add read-only subscribed deck/due-review sharing; no supported retrieval API found.

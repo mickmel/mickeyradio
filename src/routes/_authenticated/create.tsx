@@ -6,7 +6,7 @@ import { radioHead, stations } from "@/lib/radio";
 import { useRadio } from "@/components/radio-context";
 import { generateEpisode } from "@/lib/generation.functions";
 import { Sparkles, ShieldCheck, AudioLines } from "lucide-react";
-export const Route = createFileRoute("/create")({
+export const Route = createFileRoute("/_authenticated/create")({
   head: () => radioHead("Create an episode"),
   component: Create,
 });

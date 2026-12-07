@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireRadioOwner } from "./radio-access-middleware";
 export const pullContentSource = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireRadioOwner])
   .inputValidator(z.object({ source: z.enum(["gmail", "calendar", "weather", "technology"]) }))
   .handler(async ({ data, context }) => {
     const { requireSourceOwner, fetchSource } = await import("./content-sources.server");
@@ -37,7 +37,7 @@ export const pullContentSource = createServerFn({ method: "POST" })
     }
   });
 export const listSourceDrafts = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireRadioOwner])
   .handler(async ({ context }) => {
     const result = await context.supabase
       .from("source_drafts")
@@ -48,7 +48,7 @@ export const listSourceDrafts = createServerFn({ method: "GET" })
     return result.data;
   });
 export const narrateSourceDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireRadioOwner])
   .inputValidator(
     z.object({
       draftId: z.string().uuid(),

@@ -1739,10 +1739,15 @@ input[type="range"] {
   font-size: 12px;
   font-weight: 500;
 }
-.google-button {
-  background: var(--google-background);
-  color: var(--google-foreground);
-  border-color: var(--google-border);
+ .google-button {
+  background: #131314;
+  border: 1px solid #8E918F;
+  color: #E3E3E3;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  gap: 10px;
+  padding: 12px;
 }
 .auth-links {
   display: flex;

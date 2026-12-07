@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { stations, radioHead } from "@/lib/radio";
-export const Route = createFileRoute("/stations")({
+export const Route = createFileRoute("/_authenticated/stations")({
   head: () => radioHead("Your stations"),
   component: Stations,
 });

@@ -1,3 +1,5 @@
+import { useRouter } from "@tanstack/react-router";
+import { resolveRadioOwner } from "@/lib/radio-access";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
@@ -47,6 +49,7 @@ export function useRadio() {
 }
 export function RadioProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [current, setCurrent] = useState<Episode | null>(null);
@@ -71,9 +74,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   stateRef.current = { current, position, queue, user };
   useEffect(() => {
     let active = true;
-    supabase.auth.getUser().then(({ data }) => {
+    resolveRadioOwner().then((owner) => {
       if (active) {
-        setUser(data.user);
+        setUser(owner);
         setReady(true);
       }
     });
@@ -81,7 +84,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) {
-        setUser(session?.user ?? null);
+        setUser(null);
+        if (event !== "SIGNED_OUT") void resolveRadioOwner().then(owner => { setUser(owner); void router.invalidate(); });
+        else void router.invalidate();
         if (event === "SIGNED_OUT") {
           queryClient.clear();
           setProgress({});
@@ -97,7 +102,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [queryClient]);
+  }, [queryClient, router]);
   const data = useQuery({
     queryKey: ["radio-account", user?.id],
     enabled: !!user,
@@ -396,6 +401,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       await queryClient.cancelQueries();
       queryClient.clear();
       await supabase.auth.signOut();
+      await router.navigate({ to: "/auth", replace: true });
     },
     refresh: () => void queryClient.invalidateQueries({ queryKey: ["radio-account"] }),
     waitingForAudio,

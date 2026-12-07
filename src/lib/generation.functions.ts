@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireRadioOwner } from "./radio-access-middleware";
 export const generateEpisode = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireRadioOwner])
   .inputValidator(
     z.object({
       title: z.string().trim().min(1).max(120),

@@ -46,3 +46,6 @@ use the editor.
 - Worker tokens and leases are hash-only in Cloud, with explicit secret-column revokes; privileged worker operations first authenticate the token and scope every job to its owner.
 - Signed upload routes stream bounded MP3s to immutable attempt paths, with owner/attempt/expiry-bound HMAC and worker authentication; verify stored metadata before atomic completion.
 - RadioProvider polls only while audio is pending and owns the auto-play intent; queue persistence triggers bounded upcoming-script preloading without timer jobs in Cloud.
+
+- Listening pages live under the client-only _authenticated owner gate; root RadioProvider preserves audio across navigation but fetches private state only after server-verified owner access.
+- Owner access is pinned by the singleton source_owner role, claimed only by a confirmed Google OAuth identity; private functions use requireRadioOwner and Cloud policies require is_radio_owner. Public worker/Telegram routes keep their independent token/signature authentication.

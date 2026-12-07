@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireRadioOwner } from "./radio-access-middleware";
 export const pairTelegram = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireRadioOwner])
   .handler(async ({ context }) => {
     const { requireSourceOwner } = await import("./content-sources.server");
     await requireSourceOwner(context.supabase, context.userId);
@@ -20,7 +20,7 @@ export const pairTelegram = createServerFn({ method: "POST" })
     return { command: `/radio ${code}` };
   });
 export const telegramInbox = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireRadioOwner])
   .handler(async ({ context }) => {
     const link = await context.supabase
       .from("telegram_links")
@@ -36,7 +36,7 @@ export const telegramInbox = createServerFn({ method: "GET" })
     return { paired: !!link.data?.chat_id, messages: messages.data ?? [] };
   });
 export const sendRadioTelegram = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireRadioOwner])
   .inputValidator(z.object({ text: z.string().trim().min(1).max(4096) }))
   .handler(async ({ data, context }) => {
     const { requireSourceOwner } = await import("./content-sources.server");
