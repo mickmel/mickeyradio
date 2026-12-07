@@ -36,6 +36,7 @@ import { Route as ApiPublicAiWorkerV1FailRouteImport } from './routes/api/public
 import { Route as ApiPublicAiWorkerV1HeartbeatRouteImport } from './routes/api/public/ai-worker/v1/heartbeat'
 import { Route as ApiPublicAiWorkerV1ReleaseRouteImport } from './routes/api/public/ai-worker/v1/release'
 import { Route as ApiPublicAiWorkerV1RenewRouteImport } from './routes/api/public/ai-worker/v1/renew'
+import { Route as ApiPublicListenerV1ClipsRouteImport } from './routes/api/public/listener/v1/clips'
 import { Route as ApiPublicListenerV1EpisodesRouteImport } from './routes/api/public/listener/v1/episodes'
 import { Route as ApiPublicListenerV1LinkRouteImport } from './routes/api/public/listener/v1/link'
 import { Route as ApiPublicListenerV1PreferencesRouteImport } from './routes/api/public/listener/v1/preferences'
@@ -192,6 +193,12 @@ const ApiPublicAiWorkerV1RenewRoute =
     path: '/api/public/ai-worker/v1/renew',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicListenerV1ClipsRoute =
+  ApiPublicListenerV1ClipsRouteImport.update({
+    id: '/api/public/listener/v1/clips',
+    path: '/api/public/listener/v1/clips',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicListenerV1EpisodesRoute =
   ApiPublicListenerV1EpisodesRouteImport.update({
     id: '/api/public/listener/v1/episodes',
@@ -273,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/api/public/ai-worker/v1/heartbeat': typeof ApiPublicAiWorkerV1HeartbeatRoute
   '/api/public/ai-worker/v1/release': typeof ApiPublicAiWorkerV1ReleaseRoute
   '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
+  '/api/public/listener/v1/clips': typeof ApiPublicListenerV1ClipsRoute
   '/api/public/listener/v1/episodes': typeof ApiPublicListenerV1EpisodesRouteWithChildren
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
   '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
@@ -310,6 +318,7 @@ export interface FileRoutesByTo {
   '/api/public/ai-worker/v1/heartbeat': typeof ApiPublicAiWorkerV1HeartbeatRoute
   '/api/public/ai-worker/v1/release': typeof ApiPublicAiWorkerV1ReleaseRoute
   '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
+  '/api/public/listener/v1/clips': typeof ApiPublicListenerV1ClipsRoute
   '/api/public/listener/v1/episodes': typeof ApiPublicListenerV1EpisodesRouteWithChildren
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
   '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
@@ -349,6 +358,7 @@ export interface FileRoutesById {
   '/api/public/ai-worker/v1/heartbeat': typeof ApiPublicAiWorkerV1HeartbeatRoute
   '/api/public/ai-worker/v1/release': typeof ApiPublicAiWorkerV1ReleaseRoute
   '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
+  '/api/public/listener/v1/clips': typeof ApiPublicListenerV1ClipsRoute
   '/api/public/listener/v1/episodes': typeof ApiPublicListenerV1EpisodesRouteWithChildren
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
   '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
@@ -388,6 +398,7 @@ export interface FileRouteTypes {
     | '/api/public/ai-worker/v1/heartbeat'
     | '/api/public/ai-worker/v1/release'
     | '/api/public/ai-worker/v1/renew'
+    | '/api/public/listener/v1/clips'
     | '/api/public/listener/v1/episodes'
     | '/api/public/listener/v1/link'
     | '/api/public/listener/v1/preferences'
@@ -425,6 +436,7 @@ export interface FileRouteTypes {
     | '/api/public/ai-worker/v1/heartbeat'
     | '/api/public/ai-worker/v1/release'
     | '/api/public/ai-worker/v1/renew'
+    | '/api/public/listener/v1/clips'
     | '/api/public/listener/v1/episodes'
     | '/api/public/listener/v1/link'
     | '/api/public/listener/v1/preferences'
@@ -463,6 +475,7 @@ export interface FileRouteTypes {
     | '/api/public/ai-worker/v1/heartbeat'
     | '/api/public/ai-worker/v1/release'
     | '/api/public/ai-worker/v1/renew'
+    | '/api/public/listener/v1/clips'
     | '/api/public/listener/v1/episodes'
     | '/api/public/listener/v1/link'
     | '/api/public/listener/v1/preferences'
@@ -490,6 +503,7 @@ export interface RootRouteChildren {
   ApiPublicAiWorkerV1HeartbeatRoute: typeof ApiPublicAiWorkerV1HeartbeatRoute
   ApiPublicAiWorkerV1ReleaseRoute: typeof ApiPublicAiWorkerV1ReleaseRoute
   ApiPublicAiWorkerV1RenewRoute: typeof ApiPublicAiWorkerV1RenewRoute
+  ApiPublicListenerV1ClipsRoute: typeof ApiPublicListenerV1ClipsRoute
   ApiPublicListenerV1EpisodesRoute: typeof ApiPublicListenerV1EpisodesRouteWithChildren
   ApiPublicListenerV1LinkRoute: typeof ApiPublicListenerV1LinkRoute
   ApiPublicListenerV1PreferencesRoute: typeof ApiPublicListenerV1PreferencesRoute
@@ -691,6 +705,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAiWorkerV1RenewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/listener/v1/clips': {
+      id: '/api/public/listener/v1/clips'
+      path: '/api/public/listener/v1/clips'
+      fullPath: '/api/public/listener/v1/clips'
+      preLoaderRoute: typeof ApiPublicListenerV1ClipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/listener/v1/episodes': {
       id: '/api/public/listener/v1/episodes'
       path: '/api/public/listener/v1/episodes'
@@ -832,6 +853,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAiWorkerV1HeartbeatRoute: ApiPublicAiWorkerV1HeartbeatRoute,
   ApiPublicAiWorkerV1ReleaseRoute: ApiPublicAiWorkerV1ReleaseRoute,
   ApiPublicAiWorkerV1RenewRoute: ApiPublicAiWorkerV1RenewRoute,
+  ApiPublicListenerV1ClipsRoute: ApiPublicListenerV1ClipsRoute,
   ApiPublicListenerV1EpisodesRoute:
     ApiPublicListenerV1EpisodesRouteWithChildren,
   ApiPublicListenerV1LinkRoute: ApiPublicListenerV1LinkRoute,

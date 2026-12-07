@@ -96,6 +96,26 @@ Only `profiles.playback_speed` for the authenticated device's user is updated; r
 
 Both GET `/whoami` and GET `/episodes` return this shared value at the top level. The Android client should apply it as the player's playback rate and submit speed changes here. Missing/unavailable profiles return a generic 503 rather than an invented speed or successful save. The web player reads the same saved preference on its next account refresh; this does not add live cross-device updates.
 
+### POST /clips
+
+Same `rml_` bearer authentication, JSON content type, error format and `Cache-Control: private, no-store` headers as the other listener routes. Saves a moment to the same private `public.listening_clips` collection used by the web player's Clip button.
+
+```json
+{ "clip_id": "<client-generated UUID>", "episode_id": "<UUID>", "position_seconds": 123.456 }
+```
+
+Both IDs must be UUIDs. Position must be a finite JSON number from **0 through 172800**, inclusive, measured in source-audio seconds. Do not apply playback speed or round to minutes. Storage uses `numeric(12,3)` (millisecond precision); the response returns the stored position. Missing/malformed IDs, missing/nonfinite/out-of-range positions, unknown fields, or a missing/foreign/sample episode return **400**, never 404. Missing/invalid/revoked token returns 401 before private access.
+
+Save one stable `clip_id` with each offline marker and reuse it on retries. The server derives the user from the authenticated device and checks the episode belongs to that user and has `is_sample = false`. It upserts `{ id: clip_id, user_id, episode_id, position_seconds }` using `onConflict: "id", ignoreDuplicates: true`. A duplicate owned clip returns 200 without modifying its episode, timestamp or note; its original stored position is returned even if the retry sends a different position. The requested episode must still pass validation on retries. An ID belonging to a different user returns 400 without changing that clip or revealing its position. Storage failures return a safe 503; no caller-selected user is accepted.
+
+200 response:
+
+```json
+{ "ok": true, "clip_id": "<UUID>", "position_seconds": 123.456 }
+```
+
+These clips appear in the existing web Clips list; this endpoint does not alter playback, progress, queues or speed.
+
 ### POST /progress
 
 JSON `{ "episode_id": "<UUID>", "position_seconds": 123.456, "completed": false }`. Position finite and non-negative (safety bound 10,000,000 seconds); completion must be boolean. Atomically upserts private playback progress and changes current episode in listening state, preserving queue order. 200 `{ "ok": true }`; 404 if episode is unavailable/not owned/sample. Client should save periodically and on playback transitions, not every audio tick.

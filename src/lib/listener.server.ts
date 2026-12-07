@@ -1,7 +1,7 @@
 import { randomBytes, createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { buildListenerStations, listenerStationCounts, listenerStationMetadata, listenerEpisodeQuery } from "./listener-stations";
-import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerTextInput, listenerLinkInput, listenerProgressInput, listenerPreferencesInput, listenerTokenPattern, validateListenerMp4 } from "./listener";
+import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerTextInput, listenerLinkInput, listenerProgressInput, listenerPreferencesInput, listenerClipInput, listenerTokenPattern, validateListenerMp4 } from "./listener";
 import { VOICE_NOTE_MAX_BYTES } from "./voice-notes";
 const headers = { "Cache-Control": "private, no-store" };
 export const listenerHash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -33,7 +33,7 @@ function savedPlaybackSpeed(value: unknown) {
   if (!result.success) throw new ListenerError(503, "Preferences unavailable.");
   return result.data.playback_speed;
 }
-export type ListenerAction = "link" | "whoami" | "stations" | "episodes" | "progress" | "preferences" | "make-audio" | "voice-notes";
+export type ListenerAction = "link" | "whoami" | "stations" | "episodes" | "progress" | "preferences" | "clips" | "make-audio" | "voice-notes";
 export async function handleListener(request: Request, action: ListenerAction, episodeId?: string) {
   try {
     if (action === "link") {
@@ -60,6 +60,20 @@ export async function handleListener(request: Request, action: ListenerAction, e
       const profile = await db.from("profiles").update({ playback_speed: data.playback_speed }).eq("id", u).select("playback_speed").maybeSingle();
       if (profile.error) throw new ListenerError(503, "Preferences not saved.");
       return Response.json({ ok: true, playback_speed: savedPlaybackSpeed(profile.data) }, { headers });
+    }
+    if (action === "clips") {
+      const data = listenerClipInput.parse(await jsonBody(request));
+      const episode = await db.from("episodes").select("id").eq("id", data.episode_id).eq("user_id", u).eq("is_sample", false).maybeSingle();
+      if (episode.error) throw new ListenerError(503, "Clip not saved.");
+      if (!episode.data) throw new ListenerError(400, "Invalid clip.");
+      // DO NOTHING on ID conflicts preserves both offline retries and other owners' clips.
+      const saved = await db.from("listening_clips").upsert({ id: data.clip_id, user_id: u, episode_id: data.episode_id, position_seconds: data.position_seconds }, { onConflict: "id", ignoreDuplicates: true });
+      if (saved.error) throw new ListenerError(saved.error.code === "23503" || saved.error.code === "23514" ? 400 : 503, "Clip not saved.");
+      const clip = await db.from("listening_clips").select("id,user_id,position_seconds").eq("id", data.clip_id).maybeSingle();
+      if (clip.error || !clip.data) throw new ListenerError(503, "Clip not saved.");
+      if (clip.data.user_id !== u) throw new ListenerError(400, "Invalid clip.");
+      // Return the original marker on retry and numeric(12,3) precision on a new save.
+      return Response.json({ ok: true, clip_id: clip.data.id, position_seconds: Number(clip.data.position_seconds) }, { headers });
     }
     if (action === "stations") {
       const result = await db.rpc("listener_station_counts", { p_device: device.id });
