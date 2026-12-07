@@ -167,6 +167,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
             transcript: e.transcript,
             sample: e.is_sample,
             inboxState: e.inbox_state,
+            createdAt: e.created_at,
             ...(e.published_at ? { publishedAt: e.published_at } : {}),
             audioStatus: e.audio_status === "waiting" || e.audio_status === "making" || e.audio_status === "failed" ? e.audio_status : "ready",
             scriptFinal: e.script_final,

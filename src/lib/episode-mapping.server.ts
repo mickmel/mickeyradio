@@ -13,5 +13,5 @@ export async function episodeForPlayback(db: SupabaseClient<Database>, e: Row): 
     sample: e.is_sample, privacy: e.privacy === "general" ? "general" : e.privacy === "confidential" ? "confidential" : "personal",
     audioStatus: e.audio_status === "waiting" || e.audio_status === "making" || e.audio_status === "failed" ? e.audio_status : "ready", scriptFinal: e.script_final,
     ...(e.publisher ? { publisher: e.publisher } : {}), ...(e.artwork_url ? { artwork: e.artwork_url } : {}), ...(e.source_url ? { sourceUrl: e.source_url } : {}),
-    inboxState: e.inbox_state, ...(e.published_at ? { publishedAt: e.published_at } : {}) };
+    inboxState: e.inbox_state, createdAt: e.created_at, ...(e.published_at ? { publishedAt: e.published_at } : {}) };
 }

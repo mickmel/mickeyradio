@@ -81,6 +81,7 @@ export type Episode = {
   jobQueuedAt?: string;
   inboxState?: string;
   publishedAt?: string;
+  createdAt?: string;
 };
 export const stationFor = (id: string) => stations.find((s) => s.id === id) ?? stations[0];
 export function timeLabel(seconds: number) {

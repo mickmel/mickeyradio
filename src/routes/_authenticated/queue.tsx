@@ -63,6 +63,15 @@ function Queue() {
                   <p>
                     {e.publisher ? "Publisher audio" : e.sample ? "Sample edition" : "Original audio"} · {e.duration ? timeLabel(e.duration) : "Duration on playback"}
                   </p>
+                  <p>
+                    {(() => {
+                      const value = e.publishedAt ?? (e.publisher ? undefined : e.createdAt);
+                      const date = value ? new Date(value) : null;
+                      return date && Number.isFinite(date.getTime())
+                        ? <>{e.publishedAt ? "Released" : "Created"} <time dateTime={value}>{date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time></>
+                        : e.publisher ? "Release date unavailable" : "Date unavailable";
+                    })()}
+                  </p>
                 </div>
                 <div className="queue-row-actions">
                   <button
