@@ -14,10 +14,10 @@ export function MorningProgramsPanel() {
   const ready = result.data?.audio.filter(a => a.ready).length ?? 0;
   const failed = result.data?.sources.filter(s => s.state === "failed").length ?? 0;
   const preparing = !!program && ((result.data?.sources.length ?? 0) < 3 || result.data?.sources.some(s => s.state === "working" || s.state === "pending"));
-  const play = (kind: "daily" | "drive") => { const episodes = kind === "daily" ? daily : drive; if (episodes[0]) { if (kind === "drive" && program) r.setSpeed(program.playback_speed); r.setQueue(episodes); r.play(episodes[0]); } };
+  const play = (kind: "daily" | "drive") => { const episodes = kind === "daily" ? daily : drive; if (episodes[0]) { if (kind === "drive" && program) r.setSpeed(program.playback_speed); const ids = new Set(episodes.map(e => e.id)); r.setQueue([...episodes, ...r.queue.filter(e => !ids.has(e.id))]); r.play(episodes[0]); } };
   return <section className="source-draft-section" aria-label="Automatic morning programming">
     <h2>Your 4 a.m. preparations</h2>
-    <p>Starts around 4 a.m. Eastern every day, with one follow-up at 4:15. Your home PC must be online to finish narration. Your current queue stays unchanged until you choose Play.</p>
+    <p>Starts around 4 a.m. Eastern every day, with one follow-up at 4:15. Your home PC must be online to finish narration. Choosing Play puts that program ahead of your current queue without removing anything.</p>
     {result.isError && <p role="alert">Your morning preparation status could not be loaded.</p>}
     {!program && !result.isFetching && !result.isError && <p>No automatic preparation saved for today yet.</p>}
     {program && <>
