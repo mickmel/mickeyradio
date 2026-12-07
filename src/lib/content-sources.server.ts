@@ -12,6 +12,7 @@ import {
   verifiedMailboxOwner,
   type ContentSource,
 } from "./content-sources";
+const CALENDAR_IDS = ["primary", "mickey@greenmellenmedia.com"];
 export async function boundedText(response: Response, limit = 1000000) {
   if (!response.ok) {
     const body = (await response.text()).slice(0, 2000);
@@ -169,13 +170,14 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
       singleEvents: "true",
       orderBy: "startTime",
       maxResults: "12",
-      fields: "items(summary,start,end,htmlLink,attendees(displayName,self,resource,responseStatus))",
+      fields: "items(iCalUID,summary,start,end,htmlLink,attendees(displayName,self,resource,responseStatus))",
     });
     const data = z
       .object({
         items: z
           .array(
             z.object({
+              iCalUID: z.string().optional(),
               summary: z.string().optional(),
               start: z
                 .object({ date: z.string().optional(), dateTime: z.string().optional() })
@@ -187,14 +189,16 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
           )
           .optional(),
       })
-      .parse(
-        await connectorJson(
-          "google_calendar",
-          "GOOGLE_CALENDAR_API_KEY",
-          `calendar/v3/calendars/primary/events?${params}`,
-        ),
-      );
-    const events = (data.items ?? []).filter(includeCalendarEvent);
+      ;
+    // Appointments live on both the personal and work calendars; merge, dedupe recurring copies, then sort.
+    const reads = await Promise.all(CALENDAR_IDS.map(async id => data.parse(
+      await connectorJson("google_calendar", "GOOGLE_CALENDAR_API_KEY", `calendar/v3/calendars/${encodeURIComponent(id)}/events?${params}`),
+    ).items ?? []));
+    const seen = new Set<string>();
+    const events = reads.flat().filter(includeCalendarEvent).filter(e => {
+      const key = e.iCalUID ? `${e.iCalUID}|${e.start?.dateTime ?? ""}` : `${e.summary}|${e.start?.dateTime}`;
+      if (seen.has(key)) return false; seen.add(key); return true;
+    }).sort((a, b) => Date.parse(a.start?.dateTime ?? "") - Date.parse(b.start?.dateTime ?? "")).slice(0, 12);
     const draft = formatDraft(
       source,
       events.length
