@@ -68,7 +68,7 @@ export async function handleListener(request: Request, action: ListenerAction, e
     }
     if (action === "preferences") {
       const data = listenerPreferencesInput.parse(await jsonBody(request));
-      const profile = await db.from("profiles").update(data).eq("id", u).select("playback_speed,podcast_playback_speed").maybeSingle();
+      const profile = await db.from("profiles").update({ ...(data.playback_speed !== undefined && { playback_speed: data.playback_speed }), ...(data.podcast_playback_speed !== undefined && { podcast_playback_speed: data.podcast_playback_speed }) }).eq("id", u).select("playback_speed,podcast_playback_speed").maybeSingle();
       if (profile.error) throw new ListenerError(503, "Preferences not saved.");
       return Response.json({ ok: true, ...savedPlaybackSpeed(profile.data) }, { headers });
     }
