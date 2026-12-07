@@ -5,6 +5,8 @@ import {
   calendarLine,
   formatDraft,
   parseTechnology,
+  spokenText,
+  technologyLines,
   verifiedMailboxOwner,
   type ContentSource,
 } from "./content-sources";
@@ -149,11 +151,12 @@ export async function fetchSource(source: ContentSource) {
         .parse(JSON.parse(part.slice(split + 4).trim()));
       const header = (name: string) =>
         message.payload.headers.find((h) => h.name.toLowerCase() === name)?.value ?? "Not provided";
-      lines.push(`From ${header("from")}. Subject: ${header("subject")}.`);
+      const from = spokenText(header("from").replace(/<[^>]+>/g, "")).replace(/\b[^\s]+@[^\s]+\b/g, "").trim();
+      lines.push(`A message from ${from || "a sender whose name was not provided"}, about ${spokenText(header("subject"))}.`);
     }
     return formatDraft(
       source,
-      ["Inbox subjects only; email bodies have not been read.", ...lines],
+      ["These are subject lines only; I haven’t read the messages themselves.", ...lines],
       ["https://mail.google.com/"],
     );
   }
@@ -254,7 +257,7 @@ export async function fetchSource(source: ContentSource) {
         .slice(0, 3)
         .map(
           (p) =>
-            `${p.name}: ${p.temperature} degrees ${p.temperatureUnit}. ${p.shortForecast}. Wind ${p.windSpeed}.`,
+            `${p.name}, expect ${p.shortForecast.toLowerCase()}, with a temperature of ${p.temperature} degrees ${p.temperatureUnit === "F" ? "Fahrenheit" : p.temperatureUnit === "C" ? "Celsius" : p.temperatureUnit}. Winds ${p.windSpeed.replace(/mph/g, "miles per hour")}.`,
         ),
       ["https://www.weather.gov/ffc/"],
     );
@@ -269,10 +272,7 @@ export async function fetchSource(source: ContentSource) {
   if (!items.length) throw new Error("No technology headlines returned.");
   return formatDraft(
     source,
-    [
-      "Headlines from Ars Technica; not full articles or independent analysis.",
-      ...items.map((i) => `${i.title}. Published ${i.date}.`),
-    ],
+    technologyLines(items),
     items.map((i) => i.url),
   );
 }

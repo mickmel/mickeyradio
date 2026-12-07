@@ -14,6 +14,23 @@ export type SourceDraft = {
   privacy: "general" | "personal";
   links: string[];
 };
+export function spokenText(value: string) {
+  const entities: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—" };
+  return value.replace(/<[^>]*>/g, " ").replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
+    if (!entity.startsWith("#")) return entities[entity.toLowerCase()] ?? match;
+    const code = entity[1]?.toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
+    return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : "";
+  }).replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+}
+export function technologyLines(items: { title: string }[]) {
+  return [
+    "Here’s a quick look at the latest headlines from Ars Technica. This is a headline roundup, not a full report.",
+    ...items.map((item, index) => `${index === 0 ? "First up" : index === items.length - 1 ? "And finally" : "Also in the news"}: ${spokenText(item.title).replace(/[.!?]+$/, "")}.`),
+  ];
+}
+function spokenDate(date: string) {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric" });
+}
 export function verifiedMailboxOwner(
   email: string | undefined,
   confirmed: string | undefined,
@@ -31,10 +48,10 @@ export function calendarLine(event: {
     const last = end
       ? new Date(Date.parse(`${end}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)
       : event.start.date;
-    return `${event.summary ?? "Untitled event"}. All day, ${event.start.date}${last !== event.start.date ? ` through ${last}` : ""}.`;
+    return `${spokenText(event.summary ?? "Untitled event")}. All day, ${spokenDate(event.start.date)}${last !== event.start.date ? ` through ${spokenDate(last)}` : ""}.`;
   }
   const time = event.start?.dateTime;
-  return `${event.summary ?? "Untitled event"}. ${time ? new Date(time).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) : "Time not provided"}.`;
+  return `${spokenText(event.summary ?? "Untitled event")}. ${time ? new Date(time).toLocaleString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Time not provided"}.`;
 }
 export function parseTechnology(xml: string) {
   if (xml.length > 1000000 || /<!DOCTYPE|<!ENTITY/i.test(xml))
@@ -59,7 +76,7 @@ export function parseTechnology(xml: string) {
           return [];
         return [
           {
-            title: item.data.title.replace(/<[^>]*>/g, "").slice(0, 220),
+            title: spokenText(item.data.title).slice(0, 220),
             url: url.toString(),
             date: item.data.pubDate ?? "",
           },
@@ -76,10 +93,16 @@ export function formatDraft(
   links: string[] = [],
 ): SourceDraft {
   const personal = source === "gmail" || source === "calendar";
+  const intros: Record<ContentSource, string> = {
+    gmail: "Let’s check your inbox.",
+    calendar: "Here’s what’s on your calendar for the next twenty-four hours.",
+    weather: "Here’s your forecast for Marietta, Georgia.",
+    technology: "Let’s catch up on technology.",
+  };
   return {
     title: `${sourceNames[source]} briefing`,
     script:
-      `${sourceNames[source]}. Retrieved ${new Date().toISOString()}.\n\n${lines.join("\n\n")}`.slice(
+      `${intros[source]}\n\n${lines.map(spokenText).join("\n\n")}`.slice(
         0,
         1800,
       ),

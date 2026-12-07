@@ -4,6 +4,8 @@ import {
   formatDraft,
   parseTechnology,
   verifiedMailboxOwner,
+  spokenText,
+  technologyLines,
 } from "@/lib/content-sources";
 import { acceptsForwarding, forwardingSecret, telegramUpdate } from "@/lib/telegram.server";
 describe("Personal content rules", () => {
@@ -24,7 +26,22 @@ describe("Personal content rules", () => {
   it("uses exclusive all-day end dates", () =>
     expect(
       calendarLine({ summary: "Trip", start: { date: "2026-10-21" }, end: { date: "2026-10-24" } }),
-    ).toBe("Trip. All day, 2026-10-21 through 2026-10-23."));
+    ).toBe("Trip. All day, October 21 through October 23."));
+  it("keeps publication and retrieval timestamps out of spoken briefings", () => {
+    const lines = technologyLines([{ title: "A new discovery", date: "Sun, 06 Dec 2026 17:29:12 +0000" } as { title: string }]);
+    const script = formatDraft("technology", lines).script;
+    expect(script).toContain("First up: A new discovery.");
+    expect(script).not.toMatch(/Published|Retrieved|17:29|\+0000|2026/);
+  });
+  it("decodes feed entities and excludes URLs from spoken text", () => {
+    expect(spokenText("Steam&#039;s &amp; &#x2019; <b>news</b> https://example.com/long-path")).toBe("Steam's & ’ news");
+  });
+  it("speaks useful appointment dates and times, not machine dates", () => {
+    const line = calendarLine({ summary: "Planning", start: { dateTime: "2026-12-07T14:30:00Z" } });
+    expect(line).toContain("December 7");
+    expect(line).toContain("9:30 AM");
+    expect(line).not.toContain("2026-12-07");
+  });
   it("rejects feeds with entity declarations", () =>
     expect(() => parseTechnology("<!DOCTYPE rss>")).toThrow());
   it("rejects nonpublisher news links", () =>
