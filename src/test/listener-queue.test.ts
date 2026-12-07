@@ -39,7 +39,9 @@ describe("Listener queue and batched audio signing", () => {
     const all = await (await handleListener(request("episodes"), "episodes")).json();
     expect(body.episodes[0]).toEqual(all.episodes.find((e: { id: string }) => e.id === "b"));
     state = { queue_ids: ["b", "a"], episode_id: "b" };
-    expect((await (await handleListener(request("queue"), "queue")).json()).episodes.map((e: { id: string }) => e.id)).toEqual(["b", "a"]);
+    const current = await (await handleListener(request("queue"), "queue")).json();
+    expect(current.episodes.map((e: { id: string }) => e.id)).toEqual(["b", "a"]);
+    expect(current.current_queue_index).toBe(0);
   });
   it("omits deleted, foreign and sample queue episodes and invalid current IDs", async () => {
     state = { queue_ids: ["b", "deleted", "foreign", "sample", "a"], episode_id: "deleted" };
@@ -50,7 +52,7 @@ describe("Listener queue and batched audio signing", () => {
   });
   it("returns empty data for missing state", async () => {
     state = null; const body = await (await handleListener(request("queue"), "queue")).json();
-    expect(body).toEqual({ ok: true, playback_speed: 1.3, current_episode_id: null, queue_ids: [], episodes: [] }); expect(mock.sign).not.toHaveBeenCalled();
+    expect(body).toEqual({ ok: true, playback_speed: 1.3, current_episode_id: null, queue_ids: [], current_queue_index: null, playback_updated_at: null, episodes: [] }); expect(mock.sign).not.toHaveBeenCalled();
   });
   it("rejects a missing token before any private access", async () => {
     const r = await handleListener(request("queue", ""), "queue"); expect(r.status).toBe(401); expect(await r.json()).toEqual({ ok: false, error: "Unauthorized" });

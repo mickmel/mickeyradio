@@ -13,6 +13,7 @@ import { curatePodcastEpisode } from "@/lib/podcast-player.functions";
 import { useAudioDownloads } from "./use-audio-downloads";
 import { localAudioUrl, type DownloadStatus } from "@/lib/audio-downloads";
 import { prependProgram } from "@/lib/listening-queue";
+import { playbackSaveLane, sourcePosition } from "@/lib/playback-handoff";
 
 type Progress = Record<string, number>;
 type RadioState = {
@@ -82,6 +83,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   });
   const audio = useRef<HTMLAudioElement | null>(null);
   const pendingSeek = useRef<number | null>(null);
+  const loadedSource = useRef<string | null>(null);
   const previewEnd = useRef<number | null>(null);
   const previewMode = useRef(false);
   const pendingClip = useRef<{ id: string; episodeId: string; position: number } | null>(null);
@@ -92,10 +94,15 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   });
   const curate = useServerFn(curatePodcastEpisode);
   const queueMutation = useMutation({ mutationFn: async (episode: Episode) => { await curate({ data: { id: episode.id, action: "queued" } }); return episode; },
-    onSuccess: episode => { const q = stateRef.current.queue; if (!q.some(e => e.id === episode.id)) { const next = [...q, episode]; setQueueState(next); stateRef.current.queue = next; void persist(); } void queryClient.invalidateQueries({ queryKey: ["podcast-inbox"] }); void queryClient.invalidateQueries({ queryKey: ["radio-account"] }); toast.success("Added to your queue"); },
+    onSuccess: episode => { const q = stateRef.current.queue; if (!q.some(e => e.id === episode.id)) { const next = [...q, episode]; setQueueState(next); stateRef.current.queue = next; ownsPlayback.current = true; void persist(true, true); } void queryClient.invalidateQueries({ queryKey: ["podcast-inbox"] }); void queryClient.invalidateQueries({ queryKey: ["radio-account"] }); toast.success("Added to your queue"); },
     onError: () => toast.error("This podcast could not be queued. Try again."),
   });
   const lastSaved = useRef(0);
+  const writer = useRef<string | null>(null);
+  const ownsPlayback = useRef(false);
+  const saveLane = useRef(playbackSaveLane());
+  const sharedUpdatedAt = useRef<string | null>(null);
+  const handoffEpoch = useRef(0);
   const stateRef = useRef({ current, position, queue, user, playing });
   stateRef.current = { current, position, queue, user, playing };
   useEffect(() => {
@@ -121,6 +128,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
           setLoadedAudioId(null); pendingClip.current = null; pendingSeek.current = null; previewEnd.current = null; previewMode.current = false;
           setWaitingForAudio(null);
           setQueueState([]);
+          ownsPlayback.current = false; writer.current = null; sharedUpdatedAt.current = null; handoffEpoch.current++;
           audio.current?.pause();
         } else queryClient.invalidateQueries();
       }
@@ -204,11 +212,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     },
   });
   const episodes = data.data?.episodes ?? [];
+  const episodesRef = useRef(episodes); episodesRef.current = episodes;
   const downloads = useAudioDownloads(user?.id, queue, episodes, current?.id ?? null);
   useEffect(() => {
     if (!data.data) return;
     const all = data.data.episodes;
-    setQueueState(q => q.flatMap(e => all.filter(x => x.id === e.id)));
+    setQueueState(q => q.map(e => all.find(x => x.id === e.id) ?? e));
     if (waitingForAudio) {
       const finished = all.find(e => e.id === waitingForAudio);
       if (finished?.audioStatus === "failed") {
@@ -231,46 +240,79 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       setSpeedState(Number(d.profile.playback_speed));
       setThemeState(d.profile.theme);
     }
-    if (d.state && !current) {
-      const all = d.episodes;
-      setQueueState(d.state.queue_ids.flatMap((id) => all.filter((e) => e.id === id)));
-      const restored = all.find((e) => e.id === d.state?.episode_id);
-      if (restored) {
-        setCurrent(restored);
-        setPosition(
-          Number(d.progress.find((p) => p.episode_id === restored.id)?.position_seconds ?? 0),
-        );
+    if (d.state) applySharedState(d.state, Number(d.progress.find(p => p.episode_id === d.state?.episode_id)?.position_seconds ?? 0), d.episodes);
+  }, [data.data]);
+  function applySharedState(shared: { episode_id: string | null; queue_ids: string[]; updated_at: string; playback_writer: string | null }, at: number, all: Episode[]) {
+    if (shared.updated_at === sharedUpdatedAt.current) return;
+    sharedUpdatedAt.current = shared.updated_at;
+    if (shared.playback_writer === writer.current && ownsPlayback.current) return;
+    ownsPlayback.current = false; handoffEpoch.current++;
+    audio.current?.pause(); setPlaying(false); stateRef.current.playing = false;
+    const nextQueue = shared.queue_ids.flatMap(id => { const item = all.find(e => e.id === id); return item ? [item] : []; });
+    const restored = all.find(e => e.id === shared.episode_id) ?? null;
+    setQueueState(nextQueue); stateRef.current.queue = nextQueue;
+    setCurrent(restored); stateRef.current.current = restored;
+    const position = sourcePosition(at);
+    setPosition(position); stateRef.current.position = position;
+    setDuration(restored?.duration ?? 0);
+    if (restored) setProgress(p => ({ ...p, [restored.id]: position }));
+    if (restored && loadedAudioId === restored.id && audio.current?.readyState) audio.current.currentTime = position;
+    else pendingSeek.current = position;
+    previewEnd.current = null; previewMode.current = false;
+  }
+  const applySharedRef = useRef(applySharedState); applySharedRef.current = applySharedState;
+  useEffect(() => {
+    if (!user) return;
+    let disposed = false, timer: ReturnType<typeof setTimeout> | undefined;
+    async function refreshShared() {
+      const state = await supabase.from("listening_states").select("*").eq("user_id", user!.id).maybeSingle();
+      if (disposed || state.error || !state.data || state.data.updated_at === sharedUpdatedAt.current) return;
+      if (state.data.playback_writer === writer.current && ownsPlayback.current) { sharedUpdatedAt.current = state.data.updated_at; return; }
+      const all = episodesRef.current;
+      if ([...state.data.queue_ids, ...(state.data.episode_id ? [state.data.episode_id] : [])].some(id => !all.some(e => e.id === id))) {
+        ownsPlayback.current = false; handoffEpoch.current++; audio.current?.pause();
+        void queryClient.invalidateQueries({ queryKey: ["radio-account", user!.id] }); return;
+      }
+      const ids = [...new Set([...all.map(e => e.id), ...state.data.queue_ids, ...(state.data.episode_id ? [state.data.episode_id] : [])])];
+      const progress = ids.length ? await supabase.from("playback_progress").select("episode_id,position_seconds").eq("user_id", user!.id).in("episode_id", ids) : null;
+      if (!disposed && !progress?.error) {
+        setProgress(p => ({ ...p, ...Object.fromEntries((progress?.data ?? []).map(row => [row.episode_id, Number(row.position_seconds)])) }));
+        applySharedRef.current(state.data, Number(progress?.data?.find(p => p.episode_id === state.data?.episode_id)?.position_seconds ?? 0), all);
       }
     }
-  }, [data.data]);
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(() => void refreshShared(), 100); };
+    let subscribed = false;
+    const channel = supabase.channel(`playback:${user.id}`, { config: { private: true } })
+      .on("broadcast", { event: "changed" }, schedule)
+      .subscribe(status => { if (status === "SUBSCRIBED") { if (subscribed) schedule(); subscribed = true; } });
+    const visibility = () => { if (document.visibilityState === "hidden") void persist(); else schedule(); };
+    const leaving = () => { void persist(); };
+    window.addEventListener("focus", schedule); window.addEventListener("online", schedule); window.addEventListener("pagehide", leaving);
+    document.addEventListener("visibilitychange", visibility);
+    void refreshShared();
+    return () => { disposed = true; clearTimeout(timer); void supabase.removeChannel(channel); window.removeEventListener("focus", schedule); window.removeEventListener("online", schedule); window.removeEventListener("pagehide", leaving); document.removeEventListener("visibilitychange", visibility); };
+  }, [user?.id]);
   useEffect(() => {
     document.documentElement.dataset["theme"] = theme;
   }, [theme]);
-  async function persist() {
+  async function persist(takeover = false, queueChanged = false) {
     const s = stateRef.current;
-    if (!s.user) return;
-    const [p, q] = await Promise.all([
-      s.current ? supabase
-        .from("playback_progress")
-        .upsert({
-          user_id: s.user.id,
-          episode_id: s.current.id,
-          position_seconds: s.position,
-          completed: s.current.duration > 0 && s.position >= s.current.duration * 0.95,
-          updated_at: new Date().toISOString(),
-        }) : Promise.resolve({ error: null }),
-      supabase
-        .from("listening_states")
-        .upsert({
-          user_id: s.user.id,
-          episode_id: s.current?.id ?? null,
-          queue_ids: s.queue.map((e) => e.id),
-          updated_at: new Date().toISOString(),
-        }),
-    ]);
-    if (p.error || q.error) toast.error("Listening progress could not be saved.");
-    // Cloud keeps the podcast Queued list aligned with this queue.
-    else if (s.queue.some(e => e.publisher) || s.queue.length === 0) void queryClient.invalidateQueries({ queryKey: ["podcast-inbox"] });
+    if (!s.user || (!takeover && !ownsPlayback.current)) return;
+    writer.current ??= crypto.randomUUID();
+    const at = sourcePosition(s.current?.id === loadedAudioId ? audio.current?.currentTime ?? s.position : s.position);
+    const epoch = handoffEpoch.current;
+    // Generated RPC types omit nullable SQL arguments; null explicitly clears the current track.
+    const input = { p_writer: writer.current, p_episode: (s.current?.id ?? null) as unknown as string, p_position: at, p_completed: !!s.current && s.current.duration > 0 && at >= s.current.duration * 0.95, ...(queueChanged ? { p_queue: s.queue.map(e => e.id) } : {}), p_takeover: takeover };
+    const result = await saveLane.current(async () => {
+      if (epoch !== handoffEpoch.current || stateRef.current.user?.id !== s.user?.id) return null;
+      return supabase.rpc("playback_save", input);
+    });
+    if (!result) return;
+    if (result.error) toast.error("Listening progress could not be saved.");
+    else if (!result.data) {
+      ownsPlayback.current = false; handoffEpoch.current++; audio.current?.pause(); setPlaying(false);
+      void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
+    } else if (queueChanged) void queryClient.invalidateQueries({ queryKey: ["podcast-inbox"] });
   }
   useEffect(() => {
     if (!audio.current) return;
@@ -289,6 +331,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       if (cancelled || stateRef.current.user?.id !== owner || stateRef.current.current?.id !== episode.id) { if (local) URL.revokeObjectURL(local); return; }
       objectUrl = local;
       if (!audio.current) return;
+      loadedSource.current = null;
       audio.current.src = local ?? episode.audio!;
       audio.current.load();
       if (stateRef.current.playing) audio.current.play().catch(() => {
@@ -338,6 +381,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       audio.current?.pause();
       setCurrent(e);
       setPosition(0);
+      stateRef.current.current = e; stateRef.current.position = 0; ownsPlayback.current = true;
+      void persist(true);
       setDuration(0);
       setWaitingForAudio(e.id);
       workerMutation.mutate({ data: { episodeId: e.id, priority: "now", remake: false } });
@@ -346,6 +391,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     setWaitingForAudio(null);
     void persist();
     if (current?.id === e.id && current.audio) {
+      ownsPlayback.current = true; void persist(true);
       audio.current
         ?.play()
         .then(() => setPlaying(true))
@@ -354,9 +400,13 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     }
     // A finished (or nearly finished) episode starts over instead of ending instantly.
     const saved = progress[e.id] ?? 0;
-    setPosition(e.duration > 0 && saved >= e.duration - 3 ? 0 : saved);
+    const start = e.duration > 0 && saved >= e.duration - 3 ? 0 : saved;
+    pendingSeek.current = start;
+    setPosition(start);
     setLoadedAudioId(null);
     setCurrent(e);
+    stateRef.current.current = e; stateRef.current.position = start; ownsPlayback.current = true;
+    void persist(true);
     setDuration(e.duration);
     lastSaved.current = 0;
     setPlaying(true);
@@ -372,13 +422,15 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       setPlaying(false); stateRef.current.playing = false;
       audio.current?.pause();
       void persist();
-    } else { if (previewEnd.current === null) previewMode.current = false; audio.current?.play().catch(() => toast.error("Audio could not start.")); }
+    } else { ownsPlayback.current = true; void persist(true); if (previewEnd.current === null) previewMode.current = false; audio.current?.play().catch(() => toast.error("Audio could not start.")); }
   }
   function seek(n: number) {
     previewEnd.current = null; previewMode.current = false;
     const value = Math.min(duration || current?.duration || 0, Math.max(0, n));
     if (audio.current) audio.current.currentTime = value;
     setPosition(value);
+    stateRef.current.position = value; ownsPlayback.current = true;
+    void persist(true);
   }
   function playAt(e: Episode, position: number, end?: number) {
     if (!e.audio) { toast.error("This clipped audio is not available."); return; }
@@ -386,7 +438,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     const n = Math.max(0, position);
     if (current?.id === e.id && audio.current && audio.current.readyState >= 1) {
       audio.current.currentTime = n; setPosition(n); stateRef.current.position = n;
-    } else { pendingSeek.current = n; setPosition(n); }
+    } else { pendingSeek.current = n; setPosition(n); stateRef.current.position = n; }
+    void persist(true);
     previewEnd.current = end ?? null;
     previewMode.current = end !== undefined;
   }
@@ -452,7 +505,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     clip,
     clipping: clipMutation.isPending,
     canClip: !!current?.audio && loadedAudioId === current.id,
-    addToQueue: e => { if (e.publisher) queueMutation.mutate(e); else { const q = [...stateRef.current.queue.filter(x => x.id !== e.id), e]; setQueueState(q); stateRef.current.queue = q; void persist(); } },
+    addToQueue: e => { if (e.publisher) queueMutation.mutate(e); else { const q = [...stateRef.current.queue.filter(x => x.id !== e.id), e]; setQueueState(q); stateRef.current.queue = q; ownsPlayback.current = true; void persist(true, true); } },
     toggle,
     seek,
     next,
@@ -465,13 +518,13 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     setQueue: (e) => {
       setQueueState(e);
       stateRef.current.queue = e;
-      void persist();
+      ownsPlayback.current = true; void persist(true, true);
     },
     prependQueue: (episodes) => {
       const next = prependProgram(stateRef.current.queue, episodes);
       setQueueState(next);
       stateRef.current.queue = next;
-      void persist();
+      ownsPlayback.current = true; void persist(true, true);
     },
     save: (id) => savedMutation.mutate(id),
     setTheme: (s) => {
@@ -506,24 +559,34 @@ export function RadioProvider({ children }: { children: ReactNode }) {
                 if (!result.error) { setQueueState(q => q.map(e => e.id === current.id ? { ...e, duration: seconds } : e)); void queryClient.invalidateQueries({ queryKey: ["radio-account"] }); }
               });
             }
-            audio.current.currentTime = pendingSeek.current ?? position;
-            pendingSeek.current = null;
+            audio.current.currentTime = pendingSeek.current ?? stateRef.current.position;
+            loadedSource.current = stateRef.current.current?.id ?? null;
             audio.current.playbackRate = speed;
             audio.current.volume = volume;
           }
         }}
-        onPlay={() => setPlaying(true)}
+        onSeeked={() => {
+          if (audio.current && pendingSeek.current !== null) {
+            if (Math.abs(audio.current.currentTime - pendingSeek.current) >= 0.001) toast.error("This recording could not resume at the saved position.");
+            pendingSeek.current = null;
+          }
+        }}
+        onPlay={() => { setPlaying(true); stateRef.current.playing = true; if (!ownsPlayback.current) { ownsPlayback.current = true; void persist(true); } }}
         onPause={() => {
           setPlaying(false);
+          stateRef.current.playing = false;
           void persist();
         }}
         onTimeUpdate={() => {
+          // Loading a new source emits a zero-position event before metadata.
+          // It must not erase a restored handoff seek or the previous track's progress.
+          if (loadedSource.current !== stateRef.current.current?.id || pendingSeek.current !== null) return;
           const n = audio.current?.currentTime ?? 0;
           if (previewEnd.current !== null && n >= previewEnd.current) { previewEnd.current = null; audio.current?.pause(); }
           setPosition(n);
           stateRef.current.position = n;
           if (current) setProgress((v) => ({ ...v, [current.id]: n }));
-          if (n - lastSaved.current >= 15 || n < lastSaved.current) {
+          if (ownsPlayback.current && (n - lastSaved.current >= 5 || n < lastSaved.current)) {
             lastSaved.current = n;
             void persist();
           }

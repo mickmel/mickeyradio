@@ -1,5 +1,11 @@
 # MickeyRadio current work
 
+## Exact playback handoff
+- [x] Atomic queue/current-track/source-millisecond saves with stale-device protection; transactional migration checks verified queue preservation, independent positions, backward seeks and rejection of the previous writer.
+- [x] Private live web notifications and foreground refresh; save pause, seek, track changes and backgrounding, with five-second playing checkpoints.
+- [x] Android handoff contract and 78 regression tests passed; two isolated browser sessions verified exact positions, queue order, foreground handoff, reload and returning to an earlier track.
+- [ ] Publish/reload and verify real device/realtime delivery. Android must adopt the documented takeover/progress protocol in its own app; native source is not in this project.
+
 ## Queue preservation repair
 - [x] All program-start controls prepend through the root player using the latest queue; 26 regression tests passed. Isolated browser checks exercised station playback, fallback drive, reload and explicit clearing.
 - [x] Restored the four owner-confirmed podcasts and verified all four appear as Queued in the podcast inbox. Real Google-session playback could not be checked with the sandbox session.

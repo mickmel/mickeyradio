@@ -107,6 +107,17 @@ describe("Private Android listener", () => {
     mock.from.mockReturnValue(chain({ data: { id, user_id: other, transcript: "Private other-owner text" }, error: null }));
     const r = await handleListener(req("voice-notes", { capture_id: id, captured_at: "2026-12-07T01:00:00Z", source: "voice_search", transcript: "New text" }), "voice-notes"); expect(r.status).toBe(409); expect(await r.text()).not.toContain("Private other-owner text"); expect(mock.deliver).not.toHaveBeenCalled();
   });
+  it("claims a handoff and rejects stale device progress without retrying ownership", async () => {
+    mock.rpc.mockImplementation(async name => ({ data: name === "listener_authenticate" ? { id, user_id: owner, name: "Car" } : "saved", error: null }));
+    const saved = await handleListener(req("progress", { episode_id: id, position_seconds: 123.456, completed: false, takeover: true }), "progress");
+    expect(saved.status).toBe(200);
+    expect(mock.rpc).toHaveBeenCalledWith("listener_progress_handoff", { p_device: id, p_episode: id, p_position: 123.456, p_completed: false, p_takeover: true });
+    mock.rpc.mockImplementation(async name => ({ data: name === "listener_authenticate" ? { id, user_id: owner, name: "Car" } : "conflict", error: null }));
+    const stale = await handleListener(req("progress", { episode_id: id, position_seconds: 124.789, completed: false, takeover: false }), "progress");
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toEqual({ ok: false, error: "Playback moved to another device. Refresh the queue before resuming." });
+    expect(stale.headers.get("Cache-Control")).toBe("private, no-store");
+  });
   it("retries an existing capture without re-transcribing or creating another draft", async () => {
     mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
     mock.from.mockReturnValue(chain({ data: { id, user_id: owner, transcript: "Existing thought" }, error: null }));

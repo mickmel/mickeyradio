@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildListenerStations, listenerStationCounts, listenerStationMetadata, listenerEpisodeQuery } from "./listener-stations";
 import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerTextInput, listenerLinkInput, listenerProgressInput, listenerPreferencesInput, listenerClipInput, listenerTokenPattern, validateListenerMp4 } from "./listener";
 import { VOICE_NOTE_MAX_BYTES } from "./voice-notes";
+import { queueCursor } from "./playback-handoff";
 const headers = { "Cache-Control": "private, no-store" };
 export const listenerHash = (value: string) => createHash("sha256").update(value).digest("hex");
 export const mintListenerToken = () => `rml_${randomBytes(32).toString("hex")}`;
@@ -91,13 +92,13 @@ export async function handleListener(request: Request, action: ListenerAction, e
       let query = db.from("episodes").select("id,title,description,station_id,publisher,artwork_url,duration_seconds,created_at,audio_status,audio_url,audio_path").eq("user_id", u).eq("is_sample", false);
       if (station_id === "podcasts") query = query.or("publisher.not.is.null,station_id.eq.podcasts");
       else if (station_id !== undefined) query = query.eq("station_id", station_id).is("publisher", null);
-      const queueState = action === "queue" ? await db.from("listening_states").select("episode_id,queue_ids").eq("user_id", u).maybeSingle() : null;
+      const queueState = action === "queue" ? await db.from("listening_states").select("episode_id,queue_ids,updated_at").eq("user_id", u).maybeSingle() : null;
       if (queueState?.error) throw new ListenerError(503, "Episodes unavailable.");
       const queueOrder = [...new Set([...(queueState?.data?.queue_ids ?? []), ...(queueState?.data?.episode_id ? [queueState.data.episode_id] : [])])];
       const rows = action === "queue"
         ? queueOrder.length ? await query.in("id", queueOrder) : { data: [], error: null }
         : await (offset === 0 ? query.order("created_at", { ascending: false }).limit(limit) : query.order("created_at", { ascending: false }).range(offset, offset + limit - 1));
-      const state = queueState ?? await db.from("listening_states").select("episode_id,queue_ids").eq("user_id", u).maybeSingle();
+      const state = queueState ?? await db.from("listening_states").select("episode_id,queue_ids,updated_at").eq("user_id", u).maybeSingle();
       if (rows.error || state.error) throw new ListenerError(503, "Episodes unavailable.");
       if (action === "queue") {
         const byId = new Map(rows.data.map(e => [e.id, e]));
@@ -132,10 +133,19 @@ export async function handleListener(request: Request, action: ListenerAction, e
       }
       const profile = await db.from("profiles").select("playback_speed").eq("id", u).maybeSingle();
       if (profile.error) throw new ListenerError(503, "Preferences unavailable.");
-      return Response.json({ ok: true, playback_speed: savedPlaybackSpeed(profile.data), current_episode_id: state.data?.episode_id && allowedIds.has(state.data.episode_id) ? state.data.episode_id : null, queue_ids: (state.data?.queue_ids ?? []).filter(id => allowedIds.has(id)), episodes }, { headers });
+      const currentId = state.data?.episode_id && allowedIds.has(state.data.episode_id) ? state.data.episode_id : null;
+      const queueIds = (state.data?.queue_ids ?? []).filter(id => allowedIds.has(id));
+      return Response.json({ ok: true, playback_speed: savedPlaybackSpeed(profile.data), current_episode_id: currentId, queue_ids: queueIds, current_queue_index: queueCursor(queueIds, currentId), playback_updated_at: state.data?.updated_at ?? null, episodes }, { headers });
     }
     if (action === "progress") {
       const data = listenerProgressInput.parse(await jsonBody(request));
+      if (data.takeover !== undefined) {
+        const saved = await db.rpc("listener_progress_handoff", { p_device: device.id, p_episode: data.episode_id, p_position: data.position_seconds, p_completed: data.completed, p_takeover: data.takeover });
+        if (saved.error) throw new ListenerError(503, "Progress not saved.");
+        if (saved.data === "conflict") throw new ListenerError(409, "Playback moved to another device. Refresh the queue before resuming.");
+        if (saved.data !== "saved") throw new ListenerError(404, "Episode not available.");
+        return Response.json({ ok: true }, { headers });
+      }
       const saved = await db.rpc("listener_progress", { p_device: device.id, p_episode: data.episode_id, p_position: data.position_seconds, p_completed: data.completed });
       if (saved.error) throw new ListenerError(503, "Progress not saved."); if (!saved.data) throw new ListenerError(404, "Episode not available.");
       return Response.json({ ok: true }, { headers });

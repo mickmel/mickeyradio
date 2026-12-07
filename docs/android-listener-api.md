@@ -102,7 +102,7 @@ Only `profiles.playback_speed` for the authenticated device's user is updated; r
 { "ok": true, "playback_speed": 1.3 }
 ```
 
-GET `/whoami`, `/episodes` and `/queue` return this shared value at the top level. The Android client should apply it as the player's playback rate and submit speed changes here. Missing/unavailable profiles return a generic 503 rather than an invented speed or successful save. The web player reads the same saved preference on its next account refresh; this does not add live cross-device updates.
+GET `/whoami`, `/episodes` and `/queue` return this shared value at the top level. The Android client should apply it as the player's playback rate and submit speed changes here. Missing/unavailable profiles return a generic 503 rather than an invented speed or successful save. The web player reads the same saved preference on its next account refresh.
 
 ### POST /clips
 
@@ -127,6 +127,16 @@ These clips appear in the existing web Clips list; this endpoint does not alter 
 ### POST /progress
 
 JSON `{ "episode_id": "<UUID>", "position_seconds": 123.456, "completed": false }`. Position finite and non-negative (safety bound 10,000,000 seconds); completion must be boolean. Atomically upserts private playback progress and changes current episode in listening state, preserving queue order. 200 `{ "ok": true }`; 404 if episode is unavailable/not owned/sample. Client should save periodically and on playback transitions, not every audio tick.
+
+#### Seamless handoff (Android client adoption required)
+
+`GET /queue` and `/episodes` additionally return `current_queue_index` (zero-based index in returned `queue_ids`, or null for an unqueued/unavailable current episode) and `playback_updated_at` (server timestamp, or null). Use `/queue` before resuming: it includes the current episode even when unqueued and every queued track's `position_seconds`. Restore queue order exactly; select `current_episode_id`, not the first item, and seek to that episode's source position **before** starting audio. Do not apply speed to positions, round to minutes, or restart a nearly completed track during a handoff.
+
+`POST /progress` now optionally accepts `takeover: boolean`. Send `true` once on the user's explicit Play/resume/handoff action; send `false` on subsequent periodic saves, pause, seek, backgrounding and track transitions while this device owns playback. A different active device causes a `409` with `Playback moved to another device. Refresh the queue before resuming.` Stop local audio and timers, discard pending stale progress, and refresh `/queue`; never retry a conflict with `takeover: true` automatically. Serialize saves so an older request cannot finish after a newer one. Save source milliseconds at least every five seconds while playing and flush immediately on pause, seek, track change and backgrounding. Save the old track before changing to the new track.
+
+Omitting `takeover` retains the legacy progress behavior for backwards compatibility; **older Android clients do not have stale-writer protection** until they adopt this protocol. Browsing `/queue` never claims playback. No native Android source is in this project, so this contract is the required handoff for that app.
+
+Web players listen to private owner-only playback notifications and refresh on focus/reconnection. A remote handoff pauses the older web player and restores the remote queue/current track/position without auto-playing. Web saves queue/current track/progress atomically, keeps per-track source positions to three decimal places, and sends queue edits only when the queue actually changes (progress saves cannot overwrite queue order). Unloading an app forcibly or losing connectivity before the last save can still leave up to the five-second checkpoint gap; a confirmed pause/background flush is the exact handoff point.
 
 ### POST /episodes/{id}/make-audio
 

@@ -434,6 +434,7 @@ export type Database = {
       listening_states: {
         Row: {
           episode_id: string | null
+          playback_writer: string | null
           queue_ids: string[]
           updated_at: string
           user_id: string
@@ -441,12 +442,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           episode_id?: string | null
+          playback_writer?: string | null
           queue_ids?: string[]
           updated_at?: string
           user_id: string
         }
         Update: {
           episode_id?: string | null
+          playback_writer?: string | null
           queue_ids?: string[]
           updated_at?: string
           user_id?: string
@@ -973,6 +976,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      listener_progress_handoff: {
+        Args: {
+          p_completed: boolean
+          p_device: string
+          p_episode: string
+          p_position: number
+          p_takeover: boolean
+        }
+        Returns: string
+      }
       listener_station_counts: {
         Args: { p_device: string }
         Returns: {
@@ -1009,6 +1022,29 @@ export type Database = {
       morning_set_stations: {
         Args: { p_day: string; p_ids: string[]; p_owner: string }
         Returns: undefined
+      }
+      playback_save: {
+        Args: {
+          p_completed: boolean
+          p_episode: string
+          p_position: number
+          p_queue?: string[]
+          p_takeover?: boolean
+          p_writer: string
+        }
+        Returns: boolean
+      }
+      playback_save_internal: {
+        Args: {
+          p_completed: boolean
+          p_episode: string
+          p_owner: string
+          p_position: number
+          p_queue: string[]
+          p_takeover: boolean
+          p_writer: string
+        }
+        Returns: boolean
       }
       radio_google_identity_verified: {
         Args: Record<PropertyKey, never>
