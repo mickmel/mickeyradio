@@ -99,4 +99,4 @@
 
 ## Automatic Chapter Walk learning
 - [ ] Extend Chapter Walk's owner-only sharing with real learning progress and due-review recommendations; its current API only exports library content and recordings.
-- [ ] Use those recommendations for automatic private Chapter Walk programming after the source API is published; station versus morning-drive placement awaits the owner's choice.
+- [ ] Use those recommendations for automatic private Chapter Walk programming after the source API is published; owner chose a separate daily station lineup from due reviews and current learning, without changing the active queue. This waits on Chapter Walk’s sharing extension.
