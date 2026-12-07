@@ -40,15 +40,17 @@ export const getClipContext = createServerFn({ method: "POST" }).middleware([req
   const clip = await context.supabase.from("listening_clips").select("id,episode_id,position_seconds,context_text").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
   if (clip.error || !clip.data) throw new Error("This clip could not be found.");
   if (clip.data.context_text) return { status: "ready" as const, text: clip.data.context_text };
-  const ep = await context.supabase.from("episodes").select("transcript,duration_seconds,publisher").eq("id", clip.data.episode_id).eq("user_id", context.userId).maybeSingle();
+  const ep = await context.supabase.from("episodes").select("transcript,duration_seconds,publisher,audio_url").eq("id", clip.data.episode_id).eq("user_id", context.userId).maybeSingle();
   if (ep.error || !ep.data) return { status: "unavailable" as const, text: "" };
   const { scriptAroundClip } = await import("./listening-clips");
   let text = !ep.data.publisher ? scriptAroundClip(ep.data.transcript, Number(clip.data.position_seconds), Number(ep.data.duration_seconds)) : "";
   if (!text) {
-    if (!data.audio) return { status: "needs-audio" as const, text: "" };
+    let audio = data.audio;
+    if (!audio && ep.data.audio_url) { const { fetchEpisodeExcerpt } = await import("./clip-audio.server"); audio = await fetchEpisodeExcerpt(ep.data.audio_url, Number(clip.data.position_seconds), Number(ep.data.duration_seconds)); }
+    if (!audio) return { status: "needs-audio" as const, text: "" };
     const { transcribeAudio, GatewayError } = await import("@lovable.dev/ai-gateway");
     try {
-      const result = await transcribeAudio({ model: "openai/gpt-transcribe", file: data.audio });
+      const result = await transcribeAudio({ model: "openai/gpt-transcribe", file: audio });
       text = (typeof result === "string" ? result : result.text).trim().slice(0, 6000);
     } catch (error) {
       console.error("Clip transcription failed", { code: error instanceof GatewayError ? error.code : "application" });
