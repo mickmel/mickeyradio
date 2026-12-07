@@ -460,6 +460,7 @@ export type Database = {
           drive_ids: string[]
           drive_seconds: number
           playback_speed: number
+          station_ids: string[]
           updated_at: string
           user_id: string
         }
@@ -470,6 +471,7 @@ export type Database = {
           drive_ids?: string[]
           drive_seconds?: number
           playback_speed?: number
+          station_ids?: string[]
           updated_at?: string
           user_id: string
         }
@@ -479,6 +481,7 @@ export type Database = {
           drive_ids?: string[]
           drive_seconds?: number
           playback_speed?: number
+          station_ids?: string[]
           updated_at?: string
           user_id?: string
         }
@@ -998,6 +1001,10 @@ export type Database = {
       }
       morning_refresh: {
         Args: { p_day: string; p_owner: string }
+        Returns: undefined
+      }
+      morning_set_stations: {
+        Args: { p_day: string; p_ids: string[]; p_owner: string }
         Returns: undefined
       }
       radio_google_identity_verified: {

@@ -15,7 +15,7 @@ export function MorningProgramsPanel() {
   const ready = result.data?.audio.filter(a => a.ready).length ?? 0;
   const failed = result.data?.sources.filter(s => s.state === "failed").length ?? 0;
   const preparing = !!program && ((result.data?.sources.length ?? 0) < 3 || result.data?.sources.some(s => s.state === "working" || s.state === "pending"));
-  const play = (kind: "daily" | "drive") => { const episodes = kind === "daily" ? daily : drive; if (episodes[0]) { if (kind === "drive" && program) r.setSpeed(program.playback_speed); const ids = new Set(episodes.map(e => e.id)); r.setQueue([...episodes, ...r.queue.filter(e => !ids.has(e.id))]); r.play(episodes[0]); } };
+  const play = (kind: "daily" | "drive") => { const episodes = kind === "daily" ? daily : drive; if (episodes[0]) { const ids = new Set(episodes.map(e => e.id)); r.setQueue([...episodes, ...r.queue.filter(e => !ids.has(e.id))]); r.play(episodes[0]); } };
   return <section className="source-draft-section" aria-label="Automatic morning programming">
     <h2>Your 4 a.m. preparations</h2>
     <p>Starts around 4 a.m. Eastern every day, with one follow-up at 4:15. Your home PC must be online to finish narration. Choosing Play puts that program ahead of your current queue without removing anything.</p>
@@ -23,7 +23,7 @@ export function MorningProgramsPanel() {
     {!program && !result.isFetching && !result.isError && <p>No automatic preparation saved for today yet.</p>}
     {program && <>
       <p>Daily Mix: {ready} of {dailyIds.length} Daily Mix files have audio.{failed ? ` ${failed} sources could not be prepared.` : ""}</p>
-      <p>20-minute drive: {timeLabel(program.drive_seconds)} available at {program.playback_speed}×. Uses today’s briefings first, then existing recordings and manually queued podcasts; never adds filler.</p>
+      <p>20-minute drive: about {timeLabel(Math.round(program.drive_seconds * program.playback_speed / (r.speed || 1)))} at your current {r.speed}× speed. Starts with the Daily Mix, then Brain Gym, Curiosity Radio and your Chapter Walk lineup, then fills leftover time with recordings and queued podcasts.</p>
       <div className="worker-actions">
         <button className="button-primary" disabled={preparing || daily.length !== dailyIds.length || !daily.length || ready !== dailyIds.length} onClick={() => play("daily")}>Play prepared Daily Mix</button>
         <button className="button-secondary" disabled={!drive.length} onClick={() => play("drive")}>Play prepared 20-minute drive</button>

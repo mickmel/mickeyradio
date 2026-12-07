@@ -50,3 +50,48 @@ export async function saveChapterWalkRecording(db: SupabaseClient<Database>, own
   if (saved.error) throw new Error("The recording could not be added to your private station. Try again.");
   return episode;
 }
+
+/** Reads only a WAV header (bounded range request) so unattended imports know the real duration. */
+export async function wavDuration(value: string): Promise<number> {
+  const url = new URL(value);
+  if (!/\.(supabase\.co|lovable\.cloud)$/.test(url.hostname) || !url.pathname.startsWith("/storage/v1/object/public/locus-images/")) throw new Error("Unexpected recording host.");
+  const response = await fetchSourceResponse(url.toString(), { method: "GET", headers: { Range: "bytes=0-65535" }, signal: AbortSignal.timeout(15000) });
+  if (!response.ok || !response.body) { await response.body?.cancel(); throw new Error("Recording header unavailable."); }
+  const reader = response.body.getReader();
+  const parts: Uint8Array[] = []; let size = 0;
+  while (size < 65536) { const { done, value: chunk } = await reader.read(); if (done) break; parts.push(chunk); size += chunk.length; }
+  await reader.cancel().catch(() => undefined);
+  const bytes = new Uint8Array(size); let at = 0; for (const p of parts) { bytes.set(p.subarray(0, size - at), at); at += p.length; }
+  const view = new DataView(bytes.buffer);
+  const tag = (o: number) => String.fromCharCode(...bytes.subarray(o, o + 4));
+  if (size < 12 || tag(0) !== "RIFF" || tag(8) !== "WAVE") throw new Error("Not a WAV recording.");
+  let byteRate = 0;
+  for (let o = 12; o + 8 <= size;) {
+    const id = tag(o), len = view.getUint32(o + 4, true);
+    if (id === "fmt " && o + 16 <= size) byteRate = view.getUint32(o + 16, true);
+    if (id === "data") {
+      const total = Number(response.headers.get("content-range")?.split("/")[1]);
+      const dataLen = len > 0 && len < 0xffffffff ? len : Number.isFinite(total) ? total - o - 8 : 0;
+      const seconds = byteRate ? dataLen / byteRate : 0;
+      if (!(seconds >= 1 && seconds <= 14400)) throw new Error("Recording has no usable duration.");
+      return seconds;
+    }
+    o += 8 + len + (len % 2);
+  }
+  throw new Error("Recording has no usable duration.");
+}
+
+/** Imports today's recommended recordings in lineup order; never changes the active queue or Chapter Walk. */
+export async function prepareChapterWalkLineup(db: SupabaseClient<Database>, owner: string, limit = 6): Promise<string[]> {
+  const read = await readChapterWalk({ kind: "lineup" });
+  if (read.kind !== "lineup") return [];
+  const ids: string[] = [];
+  for (const item of read.lineup.items) {
+    if (ids.length >= limit) break;
+    const pick = item.audio.normal.available ? { mode: "normal" as const, url: item.audio.normal.url } : item.audio.deep.available ? { mode: "deep" as const, url: item.audio.deep.url } : null;
+    if (!pick) continue;
+    try { ids.push((await saveChapterWalkRecording(db, owner, { id: item.chapter.id, mode: pick.mode, duration: await wavDuration(pick.url) })).id); }
+    catch { console.error("Chapter Walk lineup item skipped", { chapter: item.chapter.id }); }
+  }
+  return ids;
+}
