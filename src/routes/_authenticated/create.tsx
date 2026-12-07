@@ -76,7 +76,7 @@ function Create() {
           <label>
             Privacy
             <select value={privacy} onChange={(e) => setPrivacy(e.target.value as typeof privacy)}>
-              <option value="general">General — safe with passengers</option>
+              <option value="general">General</option>
               <option value="personal">Personal — only for me</option>
               <option value="confidential">Confidential — sensitive information</option>
             </select>

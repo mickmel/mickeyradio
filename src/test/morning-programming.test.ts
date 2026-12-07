@@ -31,10 +31,10 @@ describe("Automatic 4 a.m. programming", () => {
   it("resolves the pinned owner, claims at most three source tasks, and uses no user session", async () => {
     const f = fixture();await prepareScheduledMorning(f.db,new Date("2026-12-07T09:00:00Z"));
     expect(f.from).toHaveBeenCalledWith("user_roles");
-    expect(mock.prepare).toHaveBeenCalledTimes(3);
+    expect(mock.prepare).toHaveBeenCalledTimes(1);
+    expect(mock.prepare).toHaveBeenCalledWith(f.db,"owner",{ day:"2026-12-07" });
     for (const source of ["calendar","weather","technology"]) {
       expect(f.rpc).toHaveBeenCalledWith("morning_claim",expect.objectContaining({ p_owner:"owner",p_day:"2026-12-07",p_source:source }));
-      expect(mock.prepare).toHaveBeenCalledWith(f.db,"owner",false,{ source,day:"2026-12-07" });
       expect(f.rpc).toHaveBeenCalledWith("morning_finish",expect.objectContaining({ p_owner:"owner",p_episode:"episode",p_source:source }));
     }
   });

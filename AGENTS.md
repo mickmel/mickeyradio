@@ -35,10 +35,10 @@ use the editor.
 - Guest content consists only of clearly marked, general development fixtures; all account-owned content uses owner-scoped Cloud RLS and private storage.
 - Persist preferences, bookmarks, queues, and progress to Cloud, never browser storage; update progress periodically and at playback transitions to limit writes.
 - Keep any AI script generation in authenticated server functions using the Gateway SDK; preserve unknown outcomes. Audio rendering uses the home worker only, with no cloud TTS fallback.
-- Use actual audio duration for queues and speed-adjusted budgets; passenger-safe queues exclude non-general episodes.
+- Use actual audio duration for queues and speed-adjusted budgets.
 - PWA support is manifest-only in this milestone; do not add offline workers without the guarded PWA workflow.
 
-- Manual public podcasts use the fixed rss2json reader, bounded validated metadata, and owner/feed/GUID deduplication; never server-fetch arbitrary feed or enclosure hosts. Why: avoid SSRF while supporting manual subscriptions.
+- Manual public podcasts use the fixed rss2json reader, bounded validated metadata, and owner/feed/GUID deduplication; never server-fetch arbitrary feed or enclosure hosts. Why: avoid SSRF.
 - Personal source access uses the singleton source_owner role, initially claimed only after confirmed app identity matches the connected mailbox; it then stays pinned to that user ID to prevent visitor access.
 - Content source helpers live in content-sources.server.ts behind authenticated functions; bounded reads create private Cloud drafts, with narration separate and source privacy enforced server-side.
 - Shared Telegram delivery uses a signed forwarding route, single-use owner pairing and update-ID deduplication; never replace another app's bot webhook.
@@ -55,7 +55,7 @@ use the editor.
 - Content source scripts use spoken formatting: no retrieval/publication timestamps, decoded entities, natural appointment dates, and source links outside narration. Why: feed metadata is not listening content.
 - Daily mix source order is calendar, weather, then capped news; Calendar guest names exclude self, resources and declines, and never imply attendance. Why: personal agenda leads without inventing people context.
 - Filter Calendar events with includeCalendarEvent before formatting, links, and guest-context reads; version Calendar editions when filtering changes. Why: excluded appointments must not leak into narration or reuse stale audio.
-- Automatic meeting context lives in meeting-context.server.ts: bounded exact full-name matches only, reject namesakes/incomplete search pages, and append existing context only to personal Calendar editions. Why: owner-approved meeting preparation must not guess identities or leak into passenger queues.
+- Automatic meeting context lives in meeting-context.server.ts: bounded exact full-name matches only, reject namesakes/incomplete search pages, and append existing context only to the personal Daily Mix. Why: owner-approved meeting preparation must not guess identities.
 - Daily-mix failure logs record the source, operation stage and error code, never provider bodies or database error details. Why: retries must be diagnosable without exposing private content.
 - Source HTTP reads use fetchSourceResponse with manual redirects and explicit 3xx rejection. Why: the deployed runtime rejects redirect:error without a compatibility flag, while following redirects could leak credentials or bypass host validation.
 - Ripple Recall retrieval uses ripple-recall.server.ts through owner-protected GET functions and the existing gateway connection; render source HTML as text only. Why: browsing due content must never grade, mutate, or load embedded remote media.
@@ -63,3 +63,4 @@ use the editor.
 - MickeyNotes capture uses its separate create-only key after a private draft save; reuse capture IDs on uncertain sends. Why: retries must not duplicate notes or use read credentials.
 - Clips store source-time markers in Cloud; root playback owns deferred seeking and bounded replay. Why: exact moments survive navigation without a second player.
 - Podcast curation is atomic in curate_podcast_episode; new/archived items stay out of drives. Why: selection is manual.
+- Daily Mix is one owner/day-stable combined episode filling all three morning slots. Why: one file, no Cloud schema change.

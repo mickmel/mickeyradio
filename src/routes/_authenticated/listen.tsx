@@ -12,7 +12,6 @@ import {
   Headphones,
   Radio,
   Sun,
-  ShieldCheck,
 } from "lucide-react";
 import drive from "@/assets/drive.asset.json";
 import { useRadio } from "@/components/radio-context";
@@ -34,7 +33,6 @@ export const Route = createFileRoute("/_authenticated/listen")({
 function Index() {
   const r = useRadio();
   const [minutes, setMinutes] = useState(30);
-  const [safe, setSafe] = useState(false);
   const [mode, setMode] = useState("Daily Mix");
   const [mixIds, setMixIds] = useState<string[]>([]);
   const [mixMessage, setMixMessage] = useState("");
@@ -45,22 +43,23 @@ function Index() {
     onSuccess: result => {
       setMixIds(result.episodeIds);
       setMixMessage(result.episodeIds.length
-        ? `${result.episodeIds.length} real briefings prepared for ${result.day}. Relay Worker makes the audio; playback starts when it is ready.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`
-        : `No briefings could be prepared. ${result.warnings.join(" ")}`);
+        ? `Your Daily Mix for ${result.day} is prepared. Relay Worker makes the audio; playback starts when it is ready.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`
+        : `The Daily Mix could not be prepared. ${result.warnings.join(" ")}`);
       r.refresh();
     },
     onError: () => setMixMessage("Your daily mix could not be built. Your existing audio is unchanged; try again."),
   });
   useEffect(() => {
     if (!mixIds.length) return;
-    const selected = mixIds.flatMap(id => r.episodes.filter(e => e.id === id && !e.sample && (!safe || e.privacy === "general")));
+    const selected = mixIds.flatMap(id => r.episodes.filter(e => e.id === id && !e.sample));
     if (selected.length !== mixIds.length) return;
-    r.setQueue(selected);
+    const ids = new Set(selected.map(e => e.id));
+    r.setQueue([...selected, ...r.queue.filter(e => !ids.has(e.id))]);
     if (selected[0]) r.play(selected[0]);
     setMixIds([]);
-  }, [mixIds, r.episodes, safe]);
+  }, [mixIds, r.episodes]);
   function makeDrive() {
-    const selected = buildDrive(r.episodes, minutes, r.speed, safe, mode);
+    const selected = buildDrive(r.episodes, minutes, r.speed, false, mode);
     r.setQueue(selected);
     if (selected[0]) {
       r.play(selected[0]);
@@ -143,12 +142,6 @@ function Index() {
             </select>
           </div>
         </div>
-        <label className="passenger-toggle">
-          <ShieldCheck size={14} />
-          <span>Passenger-safe</span>
-          <input type="checkbox" checked={safe} onChange={(e) => setSafe(e.target.checked)} />
-          <span className="toggle-track" />
-        </label>
         <div className="hero-caption">A BETTER JOURNEY STARTS WITH A GOOD LISTEN</div>
       </section>
       <section className="daily-mix">
@@ -160,12 +153,12 @@ function Index() {
             <h3>Your Daily Mix</h3>
             <span>MADE FOR YOU</span>
           </div>
-          <p>Your calendar and meeting guests come first, followed by Marietta weather and one short news headline. Passenger-safe skips your personal agenda.</p>
+          <p>Your calendar and meeting guests come first in one briefing, followed by Marietta weather and one short news headline.</p>
           <p role="status">{mix.isPending ? "Retrieving real sources and sending scripts to Relay Worker…" : mixMessage}</p>
         </div>
         <button
           disabled={mix.isPending || mixIds.length > 0}
-          onClick={() => mix.mutate({ data: { passengerSafe: safe } })}
+          onClick={() => mix.mutate(undefined)}
         >
           <Play size={15} fill="currentColor" />
           {mix.isPending ? "Building My Daily Mix…" : "Build My Daily Mix"}

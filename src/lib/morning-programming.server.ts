@@ -9,22 +9,25 @@ export async function prepareScheduledMorning(db: SupabaseClient<Database>, now 
   const owner = await db.from("user_roles").select("user_id").eq("role", "source_owner").single();
   if (owner.error || !owner.data) throw new Error("The morning preparation owner is unavailable.");
   const userId = owner.data.user_id;
-  const results = await Promise.all((["calendar", "weather", "technology"] as const).map(async source => {
+  // The Cloud job table tracks three source slots; one combined episode fills every claimed slot.
+  const claimed: { source: string; lease: string }[] = [];
+  for (const source of ["calendar", "weather", "technology"] as const) {
     const lease = crypto.randomUUID();
     const claim = await db.rpc("morning_claim", { p_owner: userId, p_day: window.day, p_source: source, p_lease: lease });
     if (claim.error) throw new Error("Morning preparation could not be claimed.");
-    if (!claim.data) return "skipped";
-    let episode: string | null = null;
-    try {
-      const result = await prepareDailyMix(db, userId, false, { source, day: window.day });
-      episode = result.episodeIds[0] ?? null;
-    } catch {
-      // Source bodies, guest names and database details are never written to callback logs.
-      console.error("Scheduled morning source unavailable", { source });
-    }
+    if (claim.data) claimed.push({ source, lease });
+  }
+  if (!claimed.length) return { ok: true, skipped: false };
+  let episode: string | null = null;
+  try {
+    episode = (await prepareDailyMix(db, userId, { day: window.day })).episodeIds[0] ?? null;
+  } catch {
+    // Source bodies, guest names and database details are never written to callback logs.
+    console.error("Scheduled daily mix unavailable");
+  }
+  for (const { source, lease } of claimed) {
     const finished = await db.rpc("morning_finish", { p_owner: userId, p_day: window.day, p_source: source, p_lease: lease, ...(episode ? { p_episode: episode } : {}) });
     if (finished.error) throw new Error("Morning preparation could not be saved.");
-    return episode ? "prepared" : "failed";
-  }));
-  return { ok: !results.includes("failed"), skipped: false };
+  }
+  return { ok: !!episode, skipped: false };
 }

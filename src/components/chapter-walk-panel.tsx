@@ -62,6 +62,6 @@ export function ChapterWalkPanel() {
       {importRecording.isSuccess && <p role="status">Recording saved to your private station{importRecording.data.action === "queue" ? " and added to your queue" : ""}.</p>}
       {importRecording.isError && <p role="alert">{importRecording.error.message}</p>}
     </article>}
-    <p>Existing Chapter Walk content stays unchanged. Imported recordings remain personal and excluded from passenger-safe drives.</p>
+    <p>Existing Chapter Walk content stays unchanged. Imported recordings remain personal.</p>
   </section>;
 }

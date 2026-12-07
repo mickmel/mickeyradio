@@ -188,8 +188,8 @@ function DraftEditor({ draft }: { draft: Tables<"source_drafts"> }) {
       <p>
         Retrieved {new Date(draft.fetched_at).toLocaleString()}.{" "}
         {draft.privacy === "personal"
-          ? "Personal — excluded from passenger-safe queues."
-          : "General — safe with passengers."}
+          ? "Personal"
+          : "General"}
       </p>
       <label>
         Draft title

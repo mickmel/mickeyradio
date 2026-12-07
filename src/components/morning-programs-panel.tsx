@@ -9,7 +9,8 @@ export function MorningProgramsPanel() {
   const result = useQuery({ queryKey: ["morning-programs", r.user?.id], enabled: !!r.user, queryFn: () => read(), retry: false,
     refetchInterval: query => query.state.data?.program && (query.state.data.sources.length < 3 || query.state.data.sources.some(s => s.state === "working" || s.state === "pending") || query.state.data.audio.some(a => !a.ready && !a.failed)) ? 5000 : false });
   const program = result.data?.program;
-  const daily = (program?.daily_ids ?? []).flatMap(id => r.episodes.filter(e => e.id === id));
+  const dailyIds = [...new Set(program?.daily_ids ?? [])];
+  const daily = dailyIds.flatMap(id => r.episodes.filter(e => e.id === id));
   const drive = (program?.drive_ids ?? []).flatMap(id => r.episodes.filter(e => e.id === id));
   const ready = result.data?.audio.filter(a => a.ready).length ?? 0;
   const failed = result.data?.sources.filter(s => s.state === "failed").length ?? 0;
@@ -21,10 +22,10 @@ export function MorningProgramsPanel() {
     {result.isError && <p role="alert">Your morning preparation status could not be loaded.</p>}
     {!program && !result.isFetching && !result.isError && <p>No automatic preparation saved for today yet.</p>}
     {program && <>
-      <p>Daily Mix: {ready} of {program.daily_ids.length} prepared briefings have audio.{failed ? ` ${failed} sources could not be prepared.` : ""}</p>
+      <p>Daily Mix: {ready} of {dailyIds.length} Daily Mix files have audio.{failed ? ` ${failed} sources could not be prepared.` : ""}</p>
       <p>20-minute drive: {timeLabel(program.drive_seconds)} available at {program.playback_speed}×. Uses today’s briefings first, then existing recordings and manually queued podcasts; never adds filler.</p>
       <div className="worker-actions">
-        <button className="button-primary" disabled={preparing || daily.length !== program.daily_ids.length || !daily.length || ready !== program.daily_ids.length} onClick={() => play("daily")}>Play prepared Daily Mix</button>
+        <button className="button-primary" disabled={preparing || daily.length !== dailyIds.length || !daily.length || ready !== dailyIds.length} onClick={() => play("daily")}>Play prepared Daily Mix</button>
         <button className="button-secondary" disabled={!drive.length} onClick={() => play("drive")}>Play prepared 20-minute drive</button>
       </div>
       {preparing && <p role="status">Preparing today’s source briefings…</p>}
