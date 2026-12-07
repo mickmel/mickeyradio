@@ -45,6 +45,14 @@ describe("Personal content rules", () => {
     expect(script).toContain("First up: A new discovery.");
     expect(script).not.toMatch(/Published|Retrieved|17:29|\+0000|2026/);
   });
+  it("summarizes several stories from the feed's own descriptions", () => {
+    const lines = technologyLines([
+      { title: "Chip maker ships new GPU", summary: "<p>The card is twice as fast. It costs $999. Extra detail that runs on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on.</p>" },
+      { title: "Rocket lands", summary: "" },
+    ]);
+    expect(lines[1]).toBe("First up: Chip maker ships new GPU. The card is twice as fast. It costs $999.");
+    expect(lines[2]).toBe("And finally: Rocket lands.");
+  });
   it("decodes feed entities and excludes URLs from spoken text", () => {
     expect(spokenText("Steam&#039;s &amp; &#x2019; <b>news</b> https://example.com/long-path")).toBe("Steam's & ’ news");
   });

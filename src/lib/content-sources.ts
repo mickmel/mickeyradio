@@ -22,10 +22,27 @@ export function spokenText(value: string) {
     return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : "";
   }).replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
 }
-export function technologyLines(items: { title: string }[]) {
+// Summaries come only from the feed's own description, trimmed at a sentence boundary.
+export function newsSummary(description: string | undefined) {
+  const text = spokenText(description ?? "").replace(/\s*Read full article.*$/i, "").trim();
+  if (!text) return "";
+  const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [text];
+  let out = "";
+  for (const sentence of sentences) {
+    if ((out + sentence).length > 240) break;
+    out += sentence;
+  }
+  return out.trim();
+}
+export function technologyLines(items: { title: string; summary?: string }[]) {
+  const leads = ["First up", "Next", "Also worth knowing", "And finally"];
   return [
-    "Here’s a quick look at the latest headlines from Ars Technica. This is a headline roundup, not a full report.",
-    ...items.map((item, index) => `${index === 0 ? "First up" : index === items.length - 1 ? "And finally" : "Also in the news"}: ${spokenText(item.title).replace(/[.!?]+$/, "")}.`),
+    `A few stories from Ars Technica this morning.`,
+    ...items.map((item, index) => {
+      const lead = index === items.length - 1 && index > 0 ? "And finally" : leads[Math.min(index, leads.length - 2)] ?? "Also";
+      const summary = newsSummary(item.summary);
+      return `${lead}: ${spokenText(item.title).replace(/[.!?]+$/, "")}.${summary ? ` ${summary}` : ""}`;
+    }),
   ];
 }
 function spokenDate(date: string) {
@@ -73,7 +90,7 @@ export function parseTechnology(xml: string) {
     .slice(0, 20)
     .flatMap((value) => {
       const item = z
-        .object({ title: z.string(), link: z.string(), pubDate: z.string().optional() })
+        .object({ title: z.string(), link: z.string(), pubDate: z.string().optional(), description: z.string().optional() })
         .safeParse(value);
       if (!item.success) return [];
       try {
@@ -88,6 +105,7 @@ export function parseTechnology(xml: string) {
             title: spokenText(item.data.title).slice(0, 220),
             url: url.toString(),
             date: item.data.pubDate ?? "",
+            summary: (item.data.description ?? "").slice(0, 4000),
           },
         ];
       } catch {

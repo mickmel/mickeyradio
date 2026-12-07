@@ -25,7 +25,7 @@ export async function prepareDailyMix(db: SupabaseClient<Database>, userId: stri
       let stationId: string | null = null;
       for (const source of dailyMixSources) {
         try {
-          const draft = await fetchSource(source, { headlineLimit: 1, ...(source === "calendar" ? { meetingContext: true } : {}) });
+          const draft = await fetchSource(source, { headlineLimit: 4, ...(source === "calendar" ? { meetingContext: true } : {}) });
           scripts.push(draft.script);
           links.push(...draft.links);
           stationId ??= draft.stationId;
