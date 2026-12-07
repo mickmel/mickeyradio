@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { buildDailyMix } from "@/lib/daily-mix.functions";
 import {
   ArrowRight,
@@ -16,8 +16,9 @@ import {
 import drive from "@/assets/drive.asset.json";
 import { useRadio } from "@/components/radio-context";
 import { EpisodeCard } from "@/components/episode-card";
-import { getMorningPrograms } from "@/lib/morning-programming.functions";
-import { stations, radioHead, buildDrive, timeLabel } from "@/lib/radio";
+import { buildMyDrive } from "@/lib/drive.functions";
+import { driveInput, type DriveInput } from "@/lib/drive";
+import { stations, radioHead, timeLabel } from "@/lib/radio";
 import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/listen")({
   head: () => ({
@@ -32,8 +33,8 @@ export const Route = createFileRoute("/_authenticated/listen")({
 });
 function Index() {
   const r = useRadio();
-  const [minutes, setMinutes] = useState(20);
-  const [mode, setMode] = useState("Daily Mix");
+  const [minutes, setMinutes] = useState<DriveInput["minutes"]>(20);
+  const [mode, setMode] = useState<DriveInput["mode"]>("Daily Mix");
   const [mixIds, setMixIds] = useState<string[]>([]);
   const [mixMessage, setMixMessage] = useState("");
   const buildMix = useServerFn(buildDailyMix);
@@ -57,26 +58,24 @@ function Index() {
     if (selected[0]) r.play(selected[0]);
     setMixIds([]);
   }, [mixIds, r.episodes]);
-  const readMorning = useServerFn(getMorningPrograms);
-  const morning = useQuery({ queryKey: ["morning-programs", r.user?.id], enabled: !!r.user, queryFn: () => readMorning(), retry: false, staleTime: 60000 });
-  function makeDrive() {
-    // 20 minutes uses today's background-prepared drive when one is ready.
-    const prepared = minutes === 20 ? (morning.data?.program?.drive_ids ?? []).flatMap(id => r.episodes.filter(e => e.id === id)) : [];
-    if (prepared.length) {
-      r.prependQueue(prepared);
-      r.play(prepared[0]!);
-      toast.success("Your 20-minute drive is ready", { description: `${prepared.length} episodes, prepared this morning.` });
-      return;
-    }
-    const selected = buildDrive(r.episodes, minutes, r.speed, false, mode);
-    r.prependQueue(selected);
-    if (selected[0]) {
-      r.play(selected[0]);
-      toast.success(`Your ${minutes}-minute drive is ready`, {
-        description: `${selected.length} episodes · ${timeLabel(selected.reduce((n, e) => n + e.duration / r.speed, 0))} available. More programming will fill your drive as your library grows.`,
-      });
-    } else toast.info("No playable episodes fit this drive yet.");
-  }
+  const queryClient = useQueryClient();
+  const build = useServerFn(buildMyDrive);
+  const driveMutation = useMutation({
+    mutationFn: (input: DriveInput) => build({ data: input }), retry: false,
+    onSuccess: (result, variables) => {
+      if (result.drive_ids.length) {
+        r.acceptQueue(result.queue);
+        const first = result.queue.find(e => e.id === result.drive_ids[0]);
+        if (first) r.play(first);
+        toast.success(`Your ${variables.minutes}-minute drive is ready`, {
+          description: result.prepared ? `${result.drive_ids.length} episodes, prepared this morning.` : `${result.drive_ids.length} episodes · ${timeLabel(result.drive_seconds)} available. More programming will fill your drive as your library grows.`,
+        });
+      } else toast.info("No playable episodes fit this drive yet.");
+      void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
+      void queryClient.invalidateQueries({ queryKey: ["podcast-inbox"] });
+    },
+    onError: () => toast.error("Your drive could not be built. Try again."),
+  });
   return (
     <main className="page-content home-page">
       <div className="welcome-row">
@@ -121,7 +120,7 @@ function Index() {
             <Clock size={14} /> HOW MUCH TIME DO YOU HAVE?
           </div>
           <div className="duration-presets">
-            {[10, 20, 30, 45, 60, 90].map((n) => (
+            {([10, 20, 30, 45, 60, 90] as const).map((n) => (
               <button
                 key={n}
                 onClick={() => setMinutes(n)}
@@ -134,7 +133,7 @@ function Index() {
             ))}
           </div>
           <div className="drive-actions">
-            <button className="button-primary" onClick={makeDrive}>
+            <button className="button-primary" disabled={driveMutation.isPending} onClick={() => driveMutation.mutate({ minutes, mode })}>
               <Sparkles size={16} />
               Build My Drive
               <ArrowRight size={17} />
@@ -142,7 +141,7 @@ function Index() {
             <select
               aria-label="Listening mode"
               value={mode}
-              onChange={(e) => setMode(e.target.value)}
+              onChange={(e) => setMode(driveInput.shape.mode.parse(e.target.value))}
             >
               <option>Daily Mix</option>
               <option>Learning Drive</option>

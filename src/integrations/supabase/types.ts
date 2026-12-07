@@ -946,6 +946,10 @@ export type Database = {
         Args: { _action: string; _episode_id: string }
         Returns: string
       }
+      drive_queue_prepend: {
+        Args: { p_ids: string[]; p_owner: string }
+        Returns: string[]
+      }
       finish_podcast_refresh: {
         Args: { p_id: string; p_lease: string; p_ok: boolean }
         Returns: boolean

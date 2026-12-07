@@ -1,5 +1,10 @@
 # MickeyRadio current work
 
+## Shared web / Android drive
+- [x] Shared owner-scoped selection and transactional non-takeover queue prepend; rolled-back Cloud verification checks passed.
+- [x] Web button, listener route and contract; drive/listener regression and isolated browser checks passed, including same-writer queue refresh without interrupting audio.
+- [ ] Publish and physical Android drive playback (requires owner device).
+
 ## Exact playback handoff
 - [x] Atomic queue/current-track/source-millisecond saves with stale-device protection; transactional migration checks verified queue preservation, independent positions, backward seeks and rejection of the previous writer.
 - [x] Private live web notifications and foreground refresh; save pause, seek, track changes and backgrounding, with five-second playing checkpoints.

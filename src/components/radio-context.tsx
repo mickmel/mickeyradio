@@ -51,6 +51,7 @@ type RadioState = {
   setVolume: (n: number) => void;
   setQueue: (e: Episode[]) => void;
   prependQueue: (e: Episode[]) => void;
+  acceptQueue: (e: Episode[]) => void;
   save: (id: string) => void;
   setTheme: (s: string) => void;
   signOut: () => Promise<void>;
@@ -256,10 +257,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   function applySharedState(shared: { episode_id: string | null; queue_ids: string[]; updated_at: string; playback_writer: string | null }, at: number, all: Episode[]) {
     if (shared.updated_at === sharedUpdatedAt.current) return;
     sharedUpdatedAt.current = shared.updated_at;
+    const nextQueue = shared.queue_ids.flatMap(id => { const item = all.find(e => e.id === id); return item ? [item] : []; });
+    setQueueState(nextQueue); stateRef.current.queue = nextQueue;
+    // A drive queue update keeps the current writer: refresh its queue without stopping audio.
     if (shared.playback_writer === writer.current && ownsPlayback.current) return;
     ownsPlayback.current = false; handoffEpoch.current++;
     audio.current?.pause(); setPlaying(false); stateRef.current.playing = false;
-    const nextQueue = shared.queue_ids.flatMap(id => { const item = all.find(e => e.id === id); return item ? [item] : []; });
     const restored = all.find(e => e.id === shared.episode_id) ?? null;
     setQueueState(nextQueue); stateRef.current.queue = nextQueue;
     setCurrent(restored); stateRef.current.current = restored;
@@ -278,10 +281,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     async function refreshShared() {
       const state = await supabase.from("listening_states").select("*").eq("user_id", user!.id).maybeSingle();
       if (disposed || state.error || !state.data || state.data.updated_at === sharedUpdatedAt.current) return;
-      if (state.data.playback_writer === writer.current && ownsPlayback.current) { sharedUpdatedAt.current = state.data.updated_at; return; }
       const all = episodesRef.current;
       if ([...state.data.queue_ids, ...(state.data.episode_id ? [state.data.episode_id] : [])].some(id => !all.some(e => e.id === id))) {
-        ownsPlayback.current = false; handoffEpoch.current++; audio.current?.pause();
+        if (state.data.playback_writer !== writer.current || !ownsPlayback.current) { ownsPlayback.current = false; handoffEpoch.current++; audio.current?.pause(); }
         void queryClient.invalidateQueries({ queryKey: ["radio-account", user!.id] }); return;
       }
       const ids = [...new Set([...all.map(e => e.id), ...state.data.queue_ids, ...(state.data.episode_id ? [state.data.episode_id] : [])])];
@@ -532,6 +534,10 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     setPodcastSpeed: (n) => { setPodcastSpeedState(n); void updatePreference({ podcast_playback_speed: n }); },
     setOtherSpeed: (n) => { setSpeedState(n); void updatePreference({ playback_speed: n }); },
     setVolume: setVolumeState,
+    acceptQueue: (items) => {
+      const next = items.map(e => episodesRef.current.find(existing => existing.id === e.id) ?? e);
+      setQueueState(next); stateRef.current.queue = next;
+    },
     setQueue: (e) => {
       setQueueState(e);
       stateRef.current.queue = e;

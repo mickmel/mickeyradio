@@ -5,6 +5,12 @@ import type { Database } from "@/integrations/supabase/types";
 import { morningWindow } from "@/lib/morning-programming";
 const mock = vi.hoisted(() => ({ prepare: vi.fn() }));
 vi.mock("@/lib/daily-mix.server", () => ({ prepareDailyMix: mock.prepare }));
+// Keep scheduling unit checks isolated from connected source reads and audio imports.
+vi.mock("@/lib/station-programs.server", () => ({
+  prepareStationProgram: vi.fn(async () => ({ episodeId: null })),
+  ensureStationsReady: vi.fn(async () => ({ filled: [] })),
+}));
+vi.mock("@/lib/chapter-walk.server", () => ({ prepareChapterWalkLineup: vi.fn(async () => []) }));
 import { prepareScheduledMorning } from "@/lib/morning-programming.server";
 function fixture(allowed = true, owner = "owner") {
   const rpc = vi.fn(async (name: string, _args: Record<string, unknown>) => ({ data: name === "morning_claim" ? allowed : true, error: null }));
