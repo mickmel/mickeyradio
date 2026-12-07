@@ -640,6 +640,7 @@ export type Database = {
           id: string
           interests: string
           playback_speed: number
+          podcast_playback_speed: number
           preferred_drive_minutes: number
           spanish_level: string
           theme: string
@@ -653,6 +654,7 @@ export type Database = {
           id: string
           interests?: string
           playback_speed?: number
+          podcast_playback_speed?: number
           preferred_drive_minutes?: number
           spanish_level?: string
           theme?: string
@@ -665,6 +667,7 @@ export type Database = {
           id?: string
           interests?: string
           playback_speed?: number
+          podcast_playback_speed?: number
           preferred_drive_minutes?: number
           spanish_level?: string
           theme?: string

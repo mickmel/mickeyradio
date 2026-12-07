@@ -42,6 +42,10 @@ type RadioState = {
   next: () => void;
   previous: () => void;
   setSpeed: (n: number) => void;
+  podcastSpeed: number;
+  otherSpeed: number;
+  setPodcastSpeed: (n: number) => void;
+  setOtherSpeed: (n: number) => void;
   setVolume: (n: number) => void;
   setQueue: (e: Episode[]) => void;
   prependQueue: (e: Episode[]) => void;
@@ -70,7 +74,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const [duration, setDuration] = useState(0);
   const [loadedAudioId, setLoadedAudioId] = useState<string | null>(null);
   const [queue, setQueueState] = useState<Episode[]>([]);
-  const [speed, setSpeedState] = useState(1);
+  const [otherSpeed, setSpeedState] = useState(1);
+  const [podcastSpeed, setPodcastSpeedState] = useState(1);
   const [volume, setVolumeState] = useState(0.8);
   const [progress, setProgress] = useState<Progress>({});
   const [saved, setSaved] = useState<string[]>([]);
@@ -238,6 +243,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     setSaved(d.saved.map((s) => s.episode_id));
     if (d.profile) {
       setSpeedState(Number(d.profile.playback_speed));
+      setPodcastSpeedState(Number(d.profile.podcast_playback_speed));
       setThemeState(d.profile.theme);
     }
     if (d.state) applySharedState(d.state, Number(d.progress.find(p => p.episode_id === d.state?.episode_id)?.position_seconds ?? 0), d.episodes);
@@ -314,6 +320,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
     } else if (queueChanged) void queryClient.invalidateQueries({ queryKey: ["podcast-inbox"] });
   }
+  const speed = current?.publisher ? podcastSpeed : otherSpeed;
   useEffect(() => {
     if (!audio.current) return;
     audio.current.playbackRate = speed;
@@ -480,7 +487,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     },
     onError: (e) => toast.error(e.message),
   });
-  async function updatePreference(values: { theme?: string; playback_speed?: number }) {
+  async function updatePreference(values: { theme?: string; playback_speed?: number; podcast_playback_speed?: number }) {
     if (!user) return;
     const { error } = await supabase.from("profiles").update(values).eq("id", user.id);
     if (error) toast.error("Your preference could not be saved.");
@@ -511,9 +518,13 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     next,
     previous,
     setSpeed: (n) => {
-      setSpeedState(n);
-      void updatePreference({ playback_speed: n });
+      if (current?.publisher) { setPodcastSpeedState(n); void updatePreference({ podcast_playback_speed: n }); }
+      else { setSpeedState(n); void updatePreference({ playback_speed: n }); }
     },
+    podcastSpeed,
+    otherSpeed,
+    setPodcastSpeed: (n) => { setPodcastSpeedState(n); void updatePreference({ podcast_playback_speed: n }); },
+    setOtherSpeed: (n) => { setSpeedState(n); void updatePreference({ playback_speed: n }); },
     setVolume: setVolumeState,
     setQueue: (e) => {
       setQueueState(e);

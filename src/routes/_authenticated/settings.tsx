@@ -124,15 +124,32 @@ function Settings() {
           </div>
           <div className="setting-row">
             <div>
-              <strong>Playback speed</strong>
-              <p>Your preferred pace, across every station.</p>
+              <strong>Podcast speed</strong>
+              <p>Used for every podcast episode.</p>
             </div>
             <select
-              aria-label="Preferred playback speed"
-              value={r.speed}
-              onChange={(e) => r.setSpeed(Number(e.target.value))}
+              aria-label="Podcast speed"
+              value={r.podcastSpeed}
+              onChange={(e) => r.setPodcastSpeed(Number(e.target.value))}
             >
-              {[0.75, 1, 1.25, 1.5, 1.75, 2].map((n) => (
+              {[...new Set([0.5, 0.75, 1, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.7, 1.75, 1.8, 1.9, 2, r.podcastSpeed])].sort((a, b) => a - b).map((n) => (
+                <option value={n} key={n}>
+                  {n}×
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="setting-row">
+            <div>
+              <strong>Other content speed</strong>
+              <p>Used for briefings, lessons and everything else.</p>
+            </div>
+            <select
+              aria-label="Other content speed"
+              value={r.otherSpeed}
+              onChange={(e) => r.setOtherSpeed(Number(e.target.value))}
+            >
+              {[...new Set([0.5, 0.75, 1, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.7, 1.75, 1.8, 1.9, 2, r.otherSpeed])].sort((a, b) => a - b).map((n) => (
                 <option value={n} key={n}>
                   {n}×
                 </option>
