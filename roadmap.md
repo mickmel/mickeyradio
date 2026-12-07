@@ -1,6 +1,7 @@
 # MickeyRadio current work
 
 ## Private Android listener API
+- [x] Station catalogue in registry order, empty/unknown stations and separate Podcasts group; device-scoped Cloud totals, filtered paging and unknown-ID denial. Live HTTP tests and backwards-compatibility/owner-isolation tests passed; Android contract updated. Physical car browsing awaits publication and the Android client's adoption of these endpoints.
 - [x] Owner-only Chrome linking, separate hashed listener credentials, approved per-IP link limit and Settings unlink controls; browser fixtures and live Cloud revocation/code concurrency checks passed.
 - [x] Owner-scoped browsing/progress/home-worker enqueue and bounded idempotent car/phone capture; no changes to worker API/tokens. Rule checks passed.
 - [x] Durable MickeyNotes delivery and web statuses/retry; secure capture key saved and managed 15-minute schedule configured (production endpoint starts working after publication). Live Cloud delivery leases/backoff/24-hour checks passed.

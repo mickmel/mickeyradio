@@ -113,6 +113,13 @@
       "when": 1796608197728,
       "tag": "0015_listener_secret_column_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796610964114,
+      "tag": "0016_listener_station_counts",
+      "breakpoints": true
     }
   ]
 }

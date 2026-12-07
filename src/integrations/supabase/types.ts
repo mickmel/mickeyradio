@@ -830,6 +830,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      listener_station_counts: {
+        Args: { p_device: string }
+        Returns: {
+          episode_count: number
+          latest_episode_at: string
+          playable_count: number
+          podcast: boolean
+          station_id: string
+        }[]
+      }
       radio_google_identity_verified: {
         Args: Record<PropertyKey, never>
         Returns: boolean

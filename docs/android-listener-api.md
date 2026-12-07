@@ -29,9 +29,32 @@ Responses carry `Cache-Control: private, no-store`. Do not log authorization, pr
 
 200 `{ "ok": true, "device_id": "<UUID>", "device_name": "Mickey's phone" }`.
 
-### GET /episodes?limit=60
+### GET /stations
 
-Integer limit 1–100, default 60; invalid values answer 400. Same owner-private non-sample episode collection as Listen, newest `created_at` first, limited to the requested count. No script or storage path is returned.
+Uses the same `rml_` authentication and `Cache-Control: private, no-store` as `/episodes`.
+
+```json
+{ "ok": true, "stations": [{
+  "id": "morning", "name": "The Morning Brief",
+  "tag": "A clearer start to your day",
+  "description": "Your day, thoughtfully put together.",
+  "artwork_url": "https://...",
+  "episode_count": 2, "playable_count": 1,
+  "latest_episode_at": "2026-12-07T00:00:00Z"
+}] }
+```
+
+- Every shared `src/lib/radio.ts` registry station is returned in registry order, including empty stations (counts `0`, latest time `null`). Adding a registry station automatically exposes it here.
+- Unknown owner episode `station_id` values follow the registry, one per ID, with title-cased names (hyphens/underscores become spaces) and null tag, description and artwork. They never borrow The Morning Brief's metadata.
+- A final `podcasts` / `Podcasts` entry groups episodes with a non-null publisher, matching the separate podcast inbox; it remains visible when empty. Ordinary station totals and explicit station filters exclude these publisher episodes. Any original `station_id = podcasts` rows also belong to this group.
+- Totals cover the linked device owner's non-sample collection, not just the current `/episodes` page. `latest_episode_at` is the maximum `created_at` in the group, not a feed publication date. `playable_count` counts stored usable HTTPS audio URLs or nonempty private audio paths under this owner; pending script-only episodes don't count. This is audio availability metadata, not a live test that a publisher is reachable or a storage file exists.
+- All artwork is absolute HTTPS or null. No audio URLs, paths, scripts or other owners' station IDs are returned by this endpoint.
+
+### GET /episodes?limit=60&offset=0&station_id=morning
+
+Integer limit 1–100, default 60; optional integer offset 0–1000, default 0; invalid values answer 400. Optional `station_id` accepts any ID returned by `/stations`; unknown IDs return 400 `{ "ok": false, "error": "Unknown station_id." }`. URL-encode IDs. Filtering happens before offset/limit. Registry stations with zero episodes return an empty page. Use `station_id=podcasts` for publisher episodes (and original `podcasts` station rows).
+
+Omitting `station_id` preserves the existing combined owner-private non-sample collection, including podcasts with their original station IDs. Ordering is unchanged: newest `created_at` first. No response fields are removed or renamed, and no script or storage path is returned. Pagination is offset-based, so new arrivals can shift pages; refresh from offset 0 when needed.
 
 ```json
 {
@@ -50,7 +73,7 @@ Integer limit 1–100, default 60; invalid values answer 400. Same owner-private
 }
 ```
 
-Status is `ready`, `waiting`, `making`, `failed` or `none`; `none` means no playable audio and no pending/failed job. Audio URL is existing HTTPS publisher audio, otherwise a six-hour signed private `radio-audio` URL for the owner's audio path, otherwise null. Refresh before using an expired signed URL. Artwork uses the shared web station registry, only absolute HTTPS URLs (unusable episode artwork becomes null). Progress/completion/bookmarks are owner-scoped. Current/queue IDs are validated against owner non-sample episodes, so stale foreign references are never returned; IDs can refer to older episodes outside this newest page.
+Status is `ready`, `waiting`, `making`, `failed` or `none`; `none` means no playable audio and no pending/failed job. Audio URL is existing HTTPS publisher audio, otherwise a six-hour signed private `radio-audio` URL for the owner's audio path, otherwise null. Refresh before using an expired signed URL. Artwork uses the shared web station registry, only absolute HTTPS URLs (unusable episode artwork becomes null). Unregistered episode station IDs use the same title-cased name/null artwork rule as `/stations`, rather than The Morning Brief. Podcast episode DTOs retain their original `station_id` and matching station metadata for backwards compatibility; their browse group is `podcasts`. Progress/completion/bookmarks are owner-scoped. Current/queue IDs are validated against owner non-sample episodes, so stale foreign references are never returned; IDs can refer to older episodes or different stations outside this filtered page.
 
 ### POST /progress
 
@@ -101,5 +124,9 @@ Fixed create-only endpoint: `POST https://mickeynotes.com/api/public/radio-captu
 Secret: `MICKEYNOTES_CAPTURE_KEY`, added via the secure secret form, never chat/code. It is configured in this request. For later replacement, Project Settings → Secrets → `MICKEYNOTES_CAPTURE_KEY`; enter the separate Voice notes key from MickeyNotes → Assistant → Settings → MickeyRadio. The existing `MICKEYNOTES_VOICE_NOTE_KEY` remains a compatibility fallback when the new secret is absent, preserving the already connected web capture integration. If neither exists, retain pending notes and show **MickeyNotes key not set** in Settings. New secret values reach preview immediately and production on the next publish.
 
 ## Verification / remaining device check
+
+Station-browsing tests cover registry order, empty stations, title-cased unregistered IDs, separate publisher-podcast counts, HTTPS/null artwork, station filtering before offset/limit, unknown-ID 400 responses, sample exclusion, and owner isolation. Live temporary Cloud fixtures exercise the actual `/stations` and filtered `/episodes` HTTP routes, private-path/HTTPS availability counts, empty audio, newest ordering, offset paging, non-owner device refusal and revocation; fixtures are removed afterwards.
+
+Compatibility review: `/episodes` without filters retains its combined collection, default limit, ordering, fields, signed audio behavior and owner-validated current/queue IDs. Individual episode make-audio, progress, whoami, linking, capture and scheduled note delivery retain their existing handlers and atomic operations. Web station pages and the separate podcast inbox were read to confirm presentation; neither is changed. The home-worker routes, credentials, stored episodes, queues and delivery records are unchanged. Station totals are read-only in `listener_station_counts`, executable only by the server; existing owner permissions are unchanged.
 
 Tests exercise malformed/revoked/worker tokens, expired/reused/concurrent code exchanges, per-IP limit, owner isolation, capture/delivery leases, duplicate capture IDs without retranscription, immutable text, backoff/24-hour expiry, MickeyNotes 401/409/5xx and receipt handling. Real Cloud synthetic fixtures are removed after checks; no personal notes are created by tests. Browser fixtures cover Chrome linking controls, Settings dates/unlink, web delivery statuses/retry, mobile layout, and actual anonymous/non-Google server rejection. Android installation, Chrome scheme handoff, AAC capture, Android Auto playback and a real owner voice-note delivery still need the owner's physical device after publishing.

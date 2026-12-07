@@ -1,6 +1,6 @@
 import { randomBytes, createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
-import { stationFor } from "./radio";
+import { buildListenerStations, listenerStationCounts, listenerStationMetadata, listenerEpisodeQuery } from "./listener-stations";
 import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerTextInput, listenerLinkInput, listenerProgressInput, listenerTokenPattern, validateListenerMp4 } from "./listener";
 import { VOICE_NOTE_MAX_BYTES } from "./voice-notes";
 const headers = { "Cache-Control": "private, no-store" };
@@ -28,7 +28,7 @@ export async function authenticateListener(request: Request) {
   const device = z.object({ id: z.string().uuid(), user_id: z.string().uuid(), name: z.string() }).parse(result.data);
   return { db, device };
 }
-export type ListenerAction = "link" | "whoami" | "episodes" | "progress" | "make-audio" | "voice-notes";
+export type ListenerAction = "link" | "whoami" | "stations" | "episodes" | "progress" | "make-audio" | "voice-notes";
 export async function handleListener(request: Request, action: ListenerAction, episodeId?: string) {
   try {
     if (action === "link") {
@@ -46,9 +46,24 @@ export async function handleListener(request: Request, action: ListenerAction, e
     }
     const { db, device } = await authenticateListener(request); const u = device.user_id;
     if (action === "whoami") return Response.json({ ok: true, device_id: device.id, device_name: device.name }, { headers });
+    if (action === "stations") {
+      const result = await db.rpc("listener_station_counts", { p_device: device.id });
+      if (result.error) throw new ListenerError(503, "Stations unavailable.");
+      return Response.json({ ok: true, stations: buildListenerStations(listenerStationCounts.parse(result.data)) }, { headers });
+    }
     if (action === "episodes") {
-      const url = new URL(request.url); const limit = z.coerce.number().int().min(1).max(100).parse(url.searchParams.get("limit") ?? 60);
-      const rows = await db.from("episodes").select("id,title,description,station_id,publisher,artwork_url,duration_seconds,created_at,audio_status,audio_url,audio_path").eq("user_id", u).eq("is_sample", false).order("created_at", { ascending: false }).limit(limit);
+      const url = new URL(request.url);
+      const { limit, offset, station_id } = listenerEpisodeQuery.parse(Object.fromEntries(url.searchParams));
+      if (station_id !== undefined) {
+        const result = await db.rpc("listener_station_counts", { p_device: device.id });
+        if (result.error) throw new ListenerError(503, "Stations unavailable.");
+        if (!buildListenerStations(listenerStationCounts.parse(result.data)).some(s => s.id === station_id)) throw new ListenerError(400, "Unknown station_id.");
+      }
+      let query = db.from("episodes").select("id,title,description,station_id,publisher,artwork_url,duration_seconds,created_at,audio_status,audio_url,audio_path").eq("user_id", u).eq("is_sample", false);
+      if (station_id === "podcasts") query = query.or("publisher.not.is.null,station_id.eq.podcasts");
+      else if (station_id !== undefined) query = query.eq("station_id", station_id).is("publisher", null);
+      query = query.order("created_at", { ascending: false });
+      const rows = await (offset === 0 ? query.limit(limit) : query.range(offset, offset + limit - 1));
       const state = await db.from("listening_states").select("episode_id,queue_ids").eq("user_id", u).maybeSingle();
       if (rows.error || state.error) throw new ListenerError(503, "Episodes unavailable.");
       const ids = rows.data.map(e => e.id);
@@ -62,8 +77,8 @@ export async function handleListener(request: Request, action: ListenerAction, e
       for (const e of rows.data) {
         let audio = absoluteHttps(e.audio_url);
         if (!audio && e.audio_path) { if (!e.audio_path.startsWith(`${u}/`)) throw new ListenerError(503, "Audio unavailable."); const signed = await db.storage.from("radio-audio").createSignedUrl(e.audio_path, 21600); if (signed.error) throw new ListenerError(503, "Audio unavailable."); audio = absoluteHttps(signed.data.signedUrl); }
-        const p = progress.data.find(p => p.episode_id === e.id), station = stationFor(e.station_id);
-        episodes.push({ id: e.id, title: e.title, description: e.description, station_id: e.station_id, station_name: station.name, station_artwork_url: absoluteHttps(station.art), publisher: e.publisher, artwork_url: absoluteHttps(e.artwork_url), duration_seconds: e.duration_seconds, created_at: e.created_at, audio_status: listenerAudioStatus(e.audio_status, !!audio), audio_url: audio, position_seconds: Number(p?.position_seconds ?? 0), completed: p?.completed ?? false, saved: saved.data.some(s => s.episode_id === e.id) });
+        const p = progress.data.find(p => p.episode_id === e.id), station = listenerStationMetadata(e.station_id);
+        episodes.push({ id: e.id, title: e.title, description: e.description, station_id: e.station_id, station_name: station.name, station_artwork_url: station.artwork_url, publisher: e.publisher, artwork_url: absoluteHttps(e.artwork_url), duration_seconds: e.duration_seconds, created_at: e.created_at, audio_status: listenerAudioStatus(e.audio_status, !!audio), audio_url: audio, position_seconds: Number(p?.position_seconds ?? 0), completed: p?.completed ?? false, saved: saved.data.some(s => s.episode_id === e.id) });
       }
       return Response.json({ ok: true, current_episode_id: state.data?.episode_id && allowedIds.has(state.data.episode_id) ? state.data.episode_id : null, queue_ids: (state.data?.queue_ids ?? []).filter(id => allowedIds.has(id)), episodes }, { headers });
     }
