@@ -397,6 +397,7 @@ export type Database = {
       }
       listening_clips: {
         Row: {
+          archived_at: string | null
           created_at: string
           episode_id: string
           id: string
@@ -406,6 +407,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           episode_id: string
           id?: string
@@ -414,6 +416,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           episode_id?: string
           id?: string
