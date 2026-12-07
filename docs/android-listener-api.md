@@ -78,6 +78,14 @@ Omitting `station_id` preserves the existing combined owner-private non-sample c
 
 Status is `ready`, `waiting`, `making`, `failed` or `none`; `none` means no playable audio and no pending/failed job. Audio URL is existing HTTPS publisher audio, otherwise a six-hour signed private `radio-audio` URL for the owner's audio path, otherwise null. Refresh before using an expired signed URL. Artwork uses the shared web station registry, only absolute HTTPS URLs (unusable episode artwork becomes null). Unregistered episode station IDs use the same title-cased name/null artwork rule as `/stations`, rather than The Morning Brief. Podcast episode DTOs retain their original `station_id` and matching station metadata for backwards compatibility; their browse group is `podcasts`. Progress/completion/bookmarks are owner-scoped. Current/queue IDs are validated against owner non-sample episodes, so stale foreign references are never returned; IDs can refer to older episodes or different stations outside this filtered page.
 
+### GET /queue
+
+Same `rml_` bearer authentication, error format and `Cache-Control: private, no-store` header as `/episodes`. Returns the identical top-level shape (`ok`, `playback_speed`, `current_episode_id`, `queue_ids`, `episodes`) and exactly the same episode fields, progress, bookmarks and audio status.
+
+Only the device owner's `listening_states.queue_ids` episodes are fetched, in queue order, followed by the current episode if it is not already queued. There is no pagination or station filter. Missing/deleted, foreign-owned and sample episodes are omitted from both the episode list and returned state IDs; an unavailable current episode becomes null. Empty/missing listening state returns an empty queue and episodes. This is read-only and never changes the saved queue.
+
+Both `/queue` and `/episodes` sign required private storage audio links in one batched `createSignedUrls` call per request, with six-hour expiry. Only paths beginning with the authenticated user's `${user_id}/` prefix may be signed. Existing HTTPS publisher audio is returned unchanged; no signing call is made when none is needed. A failed/incomplete batch returns the same generic 503 audio error, never a partial success.
+
 ### POST /preferences
 
 Same `rml_` bearer authentication and private/no-store response headers as the other listener routes. Send `Content-Type: application/json`:
@@ -94,7 +102,7 @@ Only `profiles.playback_speed` for the authenticated device's user is updated; r
 { "ok": true, "playback_speed": 1.3 }
 ```
 
-Both GET `/whoami` and GET `/episodes` return this shared value at the top level. The Android client should apply it as the player's playback rate and submit speed changes here. Missing/unavailable profiles return a generic 503 rather than an invented speed or successful save. The web player reads the same saved preference on its next account refresh; this does not add live cross-device updates.
+GET `/whoami`, `/episodes` and `/queue` return this shared value at the top level. The Android client should apply it as the player's playback rate and submit speed changes here. Missing/unavailable profiles return a generic 503 rather than an invented speed or successful save. The web player reads the same saved preference on its next account refresh; this does not add live cross-device updates.
 
 ### POST /clips
 
@@ -165,6 +173,8 @@ Fixed create-only endpoint: `POST https://mickeynotes.com/api/public/radio-captu
 Secret: `MICKEYNOTES_CAPTURE_KEY`, added via the secure secret form, never chat/code. It is configured in this request. For later replacement, Project Settings → Secrets → `MICKEYNOTES_CAPTURE_KEY`; enter the separate Voice notes key from MickeyNotes → Assistant → Settings → MickeyRadio. The existing `MICKEYNOTES_VOICE_NOTE_KEY` remains a compatibility fallback when the new secret is absent, preserving the already connected web capture integration. If neither exists, retain pending notes and show **MickeyNotes key not set** in Settings. New secret values reach preview immediately and production on the next publish.
 
 ## Verification / remaining device check
+
+Queue/signing tests cover queue order, current-episode inclusion without duplication, identical episode DTOs, deleted/foreign/sample exclusion, missing state, missing-token 401, and nonpaged results. Both queue and episode paths are tested for one deduplicated six-hour signing batch, response-path matching, unchanged publisher links, foreign-path refusal and failed/incomplete-batch errors. Physical Android queue retrieval and playback remain unverified until publication and client adoption.
 
 Station-browsing tests cover registry order, empty stations, title-cased unregistered IDs, separate publisher-podcast counts, HTTPS/null artwork, station filtering before offset/limit, unknown-ID 400 responses, sample exclusion, and owner isolation. Live temporary Cloud fixtures exercise the actual `/stations` and filtered `/episodes` HTTP routes, private-path/HTTPS availability counts, empty audio, newest ordering, offset paging, non-owner device refusal and revocation; fixtures are removed afterwards.
 

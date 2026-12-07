@@ -1,5 +1,10 @@
 # MickeyRadio current work
 
+## Android queue and audio-link signing
+- [x] Owner-authenticated queue endpoint with queue ordering, unqueued current episode, stale/sample/foreign exclusion and the existing episode response format.
+- [x] Shared batched six-hour audio signing with owner path validation; queue/signing and listener regression tests passed.
+- [ ] Publish and check queue retrieval and playback on the physical Android client.
+
 ## Automatic web queue downloads
 - [x] Automatically download queued audio to this browser, use local playback, and show download availability; no offline app-shell cache or Android changes.
 - [x] Remove fully played downloads after seven days while protecting clipped episodes, selected audio and unplayed files; sign-out clears local downloads.
