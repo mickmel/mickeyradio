@@ -1,4 +1,5 @@
 # Native listener and capture rules
+- Web queue downloads cache only owner-scoped audio and hashed source versions; root playback selects blobs, completion starts retention, and complete clip protection gates cleanup. Why: local audio must survive signed-URL renewal without caching private pages or deleting clipped audio; Cloud remains authoritative for account state.
 - Android listener access uses independent hashed tokens and atomic one-use linking; trusted device resolution owns every data scope. Why: native clients must not reuse worker credentials or accept caller-selected owners.
 - Listener station metadata follows registry order, then owner-only unknown IDs and a separate publisher-podcast group; aggregate totals run in Cloud by verified device, and explicit station filters exclude publisher rows except the podcast group. Why: station browsing must stay complete and owner-private without changing unfiltered episode DTOs.
 - Voice delivery uses immutable capture IDs, Cloud leases and bounded managed retry callbacks; preserve original capture timestamps and status-only errors. Why: web/phone retries must not duplicate notes or retranscription.

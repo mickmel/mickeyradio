@@ -68,6 +68,7 @@ export type Episode = {
   description: string;
   duration: number;
   audio: string | null;
+  audioVersion?: string;
   transcript: string;
   sample: boolean;
   privacy: "general" | "personal" | "confidential";

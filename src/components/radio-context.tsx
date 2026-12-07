@@ -10,6 +10,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { enqueueWorkerEpisode } from "@/lib/worker.functions";
 import { saveListeningClip } from "@/lib/listening-clips.functions";
 import { curatePodcastEpisode } from "@/lib/podcast-player.functions";
+import { useAudioDownloads } from "./use-audio-downloads";
+import { localAudioUrl, type DownloadStatus } from "@/lib/audio-downloads";
 
 type Progress = Record<string, number>;
 type RadioState = {
@@ -20,6 +22,7 @@ type RadioState = {
   position: number;
   duration: number;
   queue: Episode[];
+  downloads: Record<string, DownloadStatus>;
   speed: number;
   volume: number;
   progress: Progress;
@@ -91,8 +94,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     onError: () => toast.error("This podcast could not be queued. Try again."),
   });
   const lastSaved = useRef(0);
-  const stateRef = useRef({ current, position, queue, user });
-  stateRef.current = { current, position, queue, user };
+  const stateRef = useRef({ current, position, queue, user, playing });
+  stateRef.current = { current, position, queue, user, playing };
   useEffect(() => {
     let active = true;
     resolveRadioOwner().then((owner) => {
@@ -164,6 +167,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
             description: e.description,
             duration: e.duration_seconds,
             audio: url,
+            audioVersion: e.audio_path ?? e.audio_url ?? "",
             transcript: e.transcript,
             sample: e.is_sample,
             inboxState: e.inbox_state,
@@ -198,6 +202,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     },
   });
   const episodes = data.data?.episodes ?? [];
+  const downloads = useAudioDownloads(user?.id, queue, episodes, current?.id ?? null);
   useEffect(() => {
     if (!data.data) return;
     const all = data.data.episodes;
@@ -271,10 +276,21 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     if (audio.current) audio.current.volume = volume;
   }, [volume]);
   useEffect(() => {
-    if (!audio.current || !current) return;
-    if (!current.audio) { audio.current.pause(); audio.current.removeAttribute("src"); return; }
-    audio.current.src = current.audio;
-    audio.current.load();
+    if (!audio.current) return;
+    if (!user || !current?.audio) { audio.current.pause(); audio.current.removeAttribute("src"); return; }
+    let cancelled = false; let objectUrl: string | null = null;
+    const owner = user.id, episode = current;
+    void (async () => {
+      const local = typeof caches !== "undefined" ? await localAudioUrl(owner, episode).catch(() => null) : null;
+      if (cancelled || stateRef.current.user?.id !== owner || stateRef.current.current?.id !== episode.id) { if (local) URL.revokeObjectURL(local); return; }
+      objectUrl = local;
+      if (!audio.current) return;
+      audio.current.src = local ?? episode.audio!;
+      audio.current.load();
+      if (stateRef.current.playing) audio.current.play().catch(() => {
+        if (!cancelled) { setPlaying(false); toast.error("Audio could not start. Try Play again."); }
+      });
+    })();
     if ("mediaSession" in navigator) {
       const station = stationFor(current.stationId);
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -305,12 +321,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         else seek(0);
       });
     }
-    if (playing)
-      audio.current.play().catch(() => {
-        setPlaying(false);
-        toast.error("Audio could not start. Try Play again.");
-      });
-  }, [current?.id, current?.audio]);
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [current?.id, current?.audioVersion ?? current?.audio, user?.id]);
   function play(e: Episode) {
     pendingSeek.current = null; previewEnd.current = null; previewMode.current = false;
     if (!e.audio) {
@@ -351,6 +363,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     }
     if (!current.audio) { play(current); return; }
     if (playing) {
+      setPlaying(false); stateRef.current.playing = false;
       audio.current?.pause();
       void persist();
     } else { if (previewEnd.current === null) previewMode.current = false; audio.current?.play().catch(() => toast.error("Audio could not start.")); }
@@ -374,6 +387,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   function clip() {
     if (!current?.audio || current.id !== loadedAudioId || !user || clipMutation.isPending) return;
     pendingClip.current ??= { id: crypto.randomUUID(), episodeId: current.id, position: Math.round((audio.current?.currentTime ?? position) * 1000) / 1000 };
+    downloads.pin(pendingClip.current.episodeId);
     clipMutation.mutate({ data: pendingClip.current });
   }
   function next() {
@@ -420,6 +434,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     position,
     duration,
     queue,
+    downloads: downloads.statuses,
     speed,
     volume,
     progress,
@@ -504,6 +519,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         onEnded={() => {
           void persist();
           if (previewMode.current) { previewEnd.current = null; setPlaying(false); return; }
+          if (current) downloads.played(current.id);
           next();
         }}
         onError={() => {

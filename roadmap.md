@@ -1,5 +1,11 @@
 # MickeyRadio current work
 
+## Automatic web queue downloads
+- [x] Automatically download queued audio to this browser, use local playback, and show download availability; no offline app-shell cache or Android changes.
+- [x] Remove fully played downloads after seven days while protecting clipped episodes, selected audio and unplayed files; sign-out clears local downloads.
+- [x] Unit tests and browser fixtures checked owner isolation, failed downloads, clip protection, seven-day cleanup, disconnected local playback, saved speed, navigation and sign-out clearing.
+- [ ] Publish and check real publisher download permissions and installed-browser storage behavior on the owner's device.
+
 ## Daily 6 a.m. podcast checks
 - [x] Secure DST-aware daily launch and per-subscription bounded dispatch, with duplicate prevention and existing curation preserved.
 - [x] Timing/DST and ingestion regression tests passed; live Cloud checks covered daily task deduplication, owner isolation, invalid/expired/consumed credentials and lease completion. Managed credentials, off-window skipping and unauthenticated/unknown-token denial checked through the local routes. Daily managed schedule is active.

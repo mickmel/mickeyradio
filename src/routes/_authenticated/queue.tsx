@@ -41,6 +41,7 @@ function Queue() {
             </button>
           </div>
           <p className="queue-drag-hint">Drag the grip to reorder, or use the up and down buttons. Your order is saved.</p>
+          <p className="queue-drag-hint">Queued audio downloads automatically while this app is open. Played downloads expire after 7 days; clipped episodes are kept. Downloads stay on this browser and are cleared when you sign out.</p>
           <p className="sr-only" role="status">{announcement}</p>
           <div className="queue-list">
             {r.queue.map((e, i) => (
@@ -60,6 +61,7 @@ function Queue() {
                   </span>
                   <h3>{e.title}</h3>
                   <EpisodeAudioStatus episode={e} />
+                  {e.audio && <p aria-live="polite">{r.downloads[e.id] === "saved" ? "Downloaded on this device" : r.downloads[e.id] === "downloading" ? "Downloading audio…" : r.downloads[e.id] === "streaming" ? "Streaming only · download unavailable or storage full" : r.downloads[e.id] === "expired" ? "Played download removed · streaming available" : "Waiting to download"}</p>}
                   <p>
                     {e.publisher ? "Publisher audio" : e.sample ? "Sample edition" : "Original audio"} · {e.duration ? timeLabel(e.duration) : "Duration on playback"}
                   </p>
