@@ -1,5 +1,8 @@
 # MickeyRadio current work
 
+## Clip follow-along and saved moment
+- [x] Approximate word highlighting tied to root playback and exact millisecond marker with jump control; eight tests and desktop/mobile browser fixtures passed. Real owner podcast alignment remains unverified; existing transcripts have no word timings.
+
 ## Whole-book Chapter Walk listening
 - [x] Book picker with Normal/Deep, remembered chapter restart and missing-recording warnings.
 - [x] Root-owned ordered book playback without adding/replacing manual queue entries, using podcast speed.

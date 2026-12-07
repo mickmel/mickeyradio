@@ -2788,3 +2788,14 @@ input:not([type="range"]):not([type="checkbox"]), textarea, select { font-size: 
   .clip-card-heading h2, .podcast-inbox-copy h2 { font-size: 1.125rem; }
 }
 .clip-context { margin: 0.75rem 0; padding: 0.75rem 1rem; border-left: 3px solid var(--color-primary, currentColor); font-style: italic; line-height: 1.6; opacity: 0.9; }
+.clip-follow-along { margin: 1rem 0; }
+.clip-reference { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; font-variant-numeric: tabular-nums; }
+.clip-reference strong { color: var(--primary); }
+.clip-timeline { position: relative; height: 8px; border-radius: 4px; background: var(--secondary); margin: 2.5rem 8px 0.5rem; }
+.clip-timeline-progress { position: absolute; height: 100%; background: var(--primary); border-radius: inherit; opacity: 0.5; }
+.clip-timeline-marker { position: absolute; top: -7px; height: 22px; width: 3px; background: var(--primary); transform: translateX(-50%); }
+.clip-timeline-marker span { position: absolute; bottom: 26px; transform: translateX(-50%); white-space: nowrap; color: var(--primary); font-size: 0.95rem; }
+.clip-timeline-playhead { position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--foreground); transform: translateX(-50%); }
+.clip-timeline-labels { display: flex; justify-content: space-between; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.clip-word-active { background: var(--primary); color: var(--primary-foreground); border-radius: 3px; box-decoration-break: clone; }
+.clip-alignment-note { color: var(--muted-foreground); }
