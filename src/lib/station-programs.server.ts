@@ -78,8 +78,15 @@ Under 1100 words. Use neutral Latin American Spanish.`,
   return body ? `Welcome to Spanish Radio. ¡Bienvenido!\n\n${body}\n\n${sofia?.reviews.length ? "Listening here doesn't count as a review in Hola, Sofia. " : ""}¡Hasta mañana! That's Spanish Radio for today.` : "";
 }
 
-const programNames = { brain: "Brain Gym", curiosity: "Curiosity Radio", spanish: "Spanish Radio" } as const;
-const programDescriptions = { brain: "Your due Ripple Recall prompts, then fresh challenges.", curiosity: "Your questions and interests, explained.", spanish: "Review, a story, shadowing and conversation at your level." } as const;
+// Today's meeting guests with confidently matched MickeyNotes context; never guesses identities.
+async function peopleScript() {
+  const { fetchSource } = await import("./content-sources.server");
+  const draft = await fetchSource("calendar", { meetingContext: true });
+  return draft.script ? `Welcome to People Brief.\n\n${draft.script}\n\nThat's your People Brief for today.` : "";
+}
+
+const programNames = { brain: "Brain Gym", curiosity: "Curiosity Radio", spanish: "Spanish Radio", people: "People Brief" } as const;
+const programDescriptions = { brain: "Your due Ripple Recall prompts, then fresh challenges.", curiosity: "Your questions and interests, explained.", spanish: "Review, a story, shadowing and conversation at your level.", people: "Who you're meeting today, from your calendar and notes." } as const;
 
 // One owner/day-stable edition per station; reuses an existing edition instead of regenerating.
 export async function prepareStationProgram(db: SupabaseClient<Database>, userId: string, station: ProgramStation, scheduled = false) {
@@ -88,7 +95,7 @@ export async function prepareStationProgram(db: SupabaseClient<Database>, userId
   const existing = await db.from("episodes").select("id,audio_status,audio_path").eq("id", id).eq("user_id", userId).maybeSingle();
   if (existing.error) throw new Error("Station edition could not be read.");
   if (!existing.data) {
-    const script = (station === "brain" ? await brainScript(db, userId) : station === "spanish" ? await spanishScript(db, userId) : await curiosityScript(db, userId)).slice(0, 12000);
+    const script = (station === "brain" ? await brainScript(db, userId) : station === "spanish" ? await spanishScript(db, userId) : station === "people" ? await peopleScript() : await curiosityScript(db, userId)).slice(0, 12000);
     if (script.length < 20) return { episodeId: null, reason: station === "curiosity" ? "Add interests in Settings or send a question ending with a question mark." : "Nothing could be prepared." };
     const saved = await db.from("episodes").upsert({
       id, user_id: userId, station_id: station,
@@ -106,4 +113,26 @@ export async function prepareStationProgram(db: SupabaseClient<Database>, userId
     if (queued.error) throw new Error("Narration could not be queued.");
   }
   return { episodeId: id, reason: null };
+}
+
+// Every station keeps at least one ready (or narrating) item so it can play immediately.
+export async function ensureStationsReady(db: SupabaseClient<Database>, userId: string) {
+  const rows = await db.from("episodes").select("station_id").eq("user_id", userId).eq("is_sample", false).neq("audio_status", "failed").is("podcast_feed_id", null);
+  if (rows.error) throw new Error("Stations could not be checked.");
+  const have = new Set((rows.data ?? []).map(r => r.station_id));
+  const filled: string[] = [];
+  for (const station of ["brain", "curiosity", "spanish", "people"] as const) {
+    if (have.has(station)) continue;
+    try { if ((await prepareStationProgram(db, userId, station, true)).episodeId) filled.push(station); }
+    catch { console.error("Station preload unavailable", { station }); }
+  }
+  if (!have.has("chapter")) {
+    const { prepareChapterWalkLineup } = await import("./chapter-walk.server");
+    if ((await prepareChapterWalkLineup(db, userId, 1).catch(() => [] as string[])).length) filled.push("chapter");
+  }
+  if (!have.has("morning")) {
+    const { prepareDailyMix } = await import("./daily-mix.server");
+    if ((await prepareDailyMix(db, userId, { day: dailyMixDay() }).catch(() => ({ episodeIds: [] }))).episodeIds.length) filled.push("morning");
+  }
+  return { filled };
 }

@@ -47,7 +47,7 @@ function StationPage() {
         </div>
       </div>
       {stationId === "chapter" && <ChapterWalkPanel />}
-      {(stationId === "brain" || stationId === "curiosity" || stationId === "spanish") && <StationProgramPanel station={stationId} />}
+      {(stationId === "brain" || stationId === "curiosity" || stationId === "spanish" || stationId === "people") && <StationProgramPanel station={stationId} />}
       <div className="section-heading">
         <h2>Episodes</h2>
         <span>{episodes.length} available</span>

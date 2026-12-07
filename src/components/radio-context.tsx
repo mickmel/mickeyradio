@@ -1,3 +1,4 @@
+import { preloadStations } from "@/lib/station-programs.functions";
 import { useRouter } from "@tanstack/react-router";
 import { resolveRadioOwner } from "@/lib/radio-access";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -94,6 +95,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const previewMode = useRef(false);
   const pendingClip = useRef<{ id: string; episodeId: string; position: number } | null>(null);
   const saveClip = useServerFn(saveListeningClip);
+  const preload = useServerFn(preloadStations);
+  const preloaded = useRef(false);
   const clipMutation = useMutation({ mutationFn: saveClip, retry: false,
     onSuccess: ({ position }) => { pendingClip.current = null; void queryClient.invalidateQueries({ queryKey: ["listening-clips"] }); toast.success(`Clipped at ${Math.floor(position / 60)}:${String(Math.floor(position % 60)).padStart(2, "0")}. Find it in Clips.`); },
     onError: () => toast.error("Clip could not be saved. Tap Clip again to retry this same moment."),
@@ -238,6 +241,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const d = data.data;
     if (!d) return;
+    if (!preloaded.current) { preloaded.current = true; void preload().then(r => { if (r.filled.length) void queryClient.invalidateQueries({ queryKey: ["radio-account"] }); }).catch(() => {}); }
     setProgress(
       Object.fromEntries(d.progress.map((p) => [p.episode_id, Number(p.position_seconds)])),
     );

@@ -4,7 +4,7 @@ import { requireRadioOwner } from "./radio-access-middleware";
 
 export const buildStationProgram = createServerFn({ method: "POST" })
   .middleware([requireRadioOwner])
-  .inputValidator(z.object({ station: z.enum(["brain", "curiosity", "spanish"]) }))
+  .inputValidator(z.object({ station: z.enum(["brain", "curiosity", "spanish", "people"]) }))
   .handler(async ({ data, context }) => {
     const { prepareStationProgram } = await import("./station-programs.server");
     try {
@@ -13,4 +13,12 @@ export const buildStationProgram = createServerFn({ method: "POST" })
       console.error("Station program failed", { station: data.station, code: error instanceof Error ? error.name : "unknown" });
       return { episodeId: null, reason: "Today's edition could not be prepared. Try again shortly." };
     }
+  });
+
+export const preloadStations = createServerFn({ method: "POST" })
+  .middleware([requireRadioOwner])
+  .handler(async ({ context }) => {
+    const { ensureStationsReady } = await import("./station-programs.server");
+    try { return await ensureStationsReady(context.supabase, context.userId); }
+    catch { console.error("Station preload failed"); return { filled: [] as string[] }; }
   });

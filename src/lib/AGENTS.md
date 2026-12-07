@@ -9,3 +9,4 @@
 - Morning programming uses managed cron authentication, Eastern-time gating and per-owner/day/source Cloud leases; source completion and audio changes refresh separate saved playlists using real durations and curated podcasts, never the active queue. Why: bounded retry-safe preparation must work without an app session or duplicate narration.
 - Daily podcast refresh uses a managed Eastern-time launcher and one-use hash-authenticated database-webhook tasks, one bounded feed per invocation; reuse existing ingestion and never mutate curation. Why: all subscriptions must refresh without one oversized background request or permanent polling.
 - Brain Gym/Curiosity editions: station-programs.server.ts, owner/station/day IDs, built in the morning job. Why: no duplicate AI runs.
+- Empty-station preload: ensureStationsReady in station-programs.server.ts, run by the morning job and once per web session. Why: every station stays playable.

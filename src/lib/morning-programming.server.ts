@@ -20,7 +20,7 @@ export async function prepareScheduledMorning(db: SupabaseClient<Database>, now 
   if (!claimed.length) return { ok: true, skipped: false };
   // Brain Gym and Curiosity Radio are best-effort, owner/day-stable editions.
   const { prepareStationProgram } = await import("./station-programs.server");
-  const editions = await Promise.all((["brain", "curiosity", "spanish"] as const).map(station => prepareStationProgram(db, userId, station, true).then(r => r.episodeId).catch(() => { console.error("Scheduled station unavailable", { station }); return null; })));
+  const editions = await Promise.all((["brain", "curiosity", "spanish", "people"] as const).map(station => prepareStationProgram(db, userId, station, true).then(r => r.episodeId).catch(() => { console.error("Scheduled station unavailable", { station }); return null; })));
   const { prepareChapterWalkLineup } = await import("./chapter-walk.server");
   const lineup = await prepareChapterWalkLineup(db, userId).catch(() => { console.error("Scheduled Chapter Walk lineup unavailable"); return [] as string[]; });
   let episode: string | null = null;
@@ -38,5 +38,6 @@ export async function prepareScheduledMorning(db: SupabaseClient<Database>, now 
   const stations = [...editions.filter((id): id is string => !!id), ...lineup];
   const set = await db.rpc("morning_set_stations", { p_owner: userId, p_day: window.day, p_ids: stations });
   if (set.error) console.error("Morning station lineup could not be saved");
+  await (await import("./station-programs.server")).ensureStationsReady(db, userId).catch(() => console.error("Station preload failed"));
   return { ok: !!episode, skipped: false };
 }
