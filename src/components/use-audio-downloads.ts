@@ -56,7 +56,12 @@ export function useAudioDownloads(owner: string | undefined, queue: Episode[], e
           if (existing?.version === version && !existing.expired) { setStatuses(s => ({ ...s, [episode.id]: "saved" })); continue; }
           setStatuses(s => ({ ...s, [episode.id]: "downloading" }));
           try {
-            await downloadAudio(owner, episode, controller.signal);
+            await downloadAudio(owner, episode, controller.signal, async (episodeId, signal) => {
+              const { data } = await supabase.auth.getSession();
+              signal.throwIfAborted();
+              if (!data.session) throw new Error("Sign-in required.");
+              return fetch(`/api/audio-download/${encodeURIComponent(episodeId)}`, { credentials: "omit", headers: { Authorization: `Bearer ${data.session.access_token}` }, signal });
+            });
             const playedAt = completed.current.get(episode.id); if (playedAt !== undefined) await markDownloadPlayed(owner, episode.id, playedAt);
             if (!controller.signal.aborted) setStatuses(s => ({ ...s, [episode.id]: "saved" }));
           } catch { if (!controller.signal.aborted) setStatuses(s => ({ ...s, [episode.id]: "streaming" })); }

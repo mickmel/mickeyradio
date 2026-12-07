@@ -1,4 +1,5 @@
 import type { Episode } from "./radio";
+import { isCaptivateEpisodeUrl } from "./captivate-download";
 
 export const DOWNLOAD_RETENTION_DAYS = 7;
 export const MAX_AUDIO_DOWNLOAD_BYTES = 256 * 1024 * 1024;
@@ -28,13 +29,21 @@ export async function listAudioDownloads(owner: string) {
 export async function purgeAudioDownloads(owner?: string) {
   for (const name of await caches.keys()) if (name.startsWith(prefix) && (!owner || name !== cacheName(owner))) await caches.delete(name);
 }
-export async function downloadAudio(owner: string, episode: Episode, signal: AbortSignal) {
+export async function downloadAudio(owner: string, episode: Episode, signal: AbortSignal, relay?: (episodeId: string, signal: AbortSignal) => Promise<Response>) {
   if (!episode.audio || episode.sample) throw new Error("Audio cannot be downloaded.");
   const cache = await caches.open(cacheName(owner));
   const version = await audioDownloadVersion(episode);
   const existing = await cache.match(key(episode.id));
   if (existing && metadata(episode.id, existing).version === version && !metadata(episode.id, existing).expired) return;
-  const response = await fetch(episode.audio, { credentials: "omit", mode: "cors", signal });
+  let response: Response;
+  try {
+    response = await fetch(episode.audio, { credentials: "omit", mode: "cors", signal });
+  } catch (error) {
+    signal.throwIfAborted();
+    if (!relay || !isCaptivateEpisodeUrl(episode.audio)) throw error;
+    response = await relay(episode.id, signal);
+    signal.throwIfAborted();
+  }
   const type = response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
   if (Number(response.headers.get("content-length")) > MAX_AUDIO_DOWNLOAD_BYTES) { await response.body?.cancel(); throw new Error("This audio file is too large to download."); }
   if (response.status !== 200 || !response.body || !(/^(audio\/|video\/mp4$|application\/octet-stream$|application\/ogg$)/.test(type))) {

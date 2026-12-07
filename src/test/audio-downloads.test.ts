@@ -44,6 +44,31 @@ describe("Private local audio downloads", () => {
     const controller = new AbortController(); controller.abort();
     await expect(downloadAudio("owner", episode, controller.signal)).rejects.toThrow(); expect(await listAudioDownloads("owner")).toEqual([]);
   });
+  it("downloads Captivate through the private relay after a blocked redirect, preserving the original version and clip retention", async () => {
+    const { audioVersion: _version, ...withoutVersion } = episode;
+    const podcast = { ...withoutVersion, audio: "https://episodes.captivate.fm/episode/eb4903e5-58bd-4d44-8d32-e5d96e76869b.mp3" };
+    const resolve = vi.fn().mockResolvedValue(new Response("general audio bytes", { headers: { "Content-Type": "audio/mpeg" } }));
+    fetchAudio.mockRejectedValueOnce(new TypeError("CORS redirect"));
+    await downloadAudio("owner", podcast, new AbortController().signal, resolve);
+    expect(resolve).toHaveBeenCalledWith(episode.id, expect.any(AbortSignal));
+    expect(fetchAudio).toHaveBeenCalledTimes(1);
+    expect((await listAudioDownloads("owner"))[0]?.version).toBe(await audioDownloadVersion(podcast));
+    await markDownloadPlayed("owner", episode.id, 1000);
+    await expireAudioDownloads("owner", new Set([episode.id]), null, true, 100 * DAY);
+    expect((await listAudioDownloads("owner"))[0]?.expired).toBe(false);
+  });
+  it("never relays other hosts, saves denied responses or downloads after abort", async () => {
+    const resolve = vi.fn().mockResolvedValue(new Response("Unauthorized", { status: 401 }));
+    fetchAudio.mockRejectedValue(new TypeError("CORS"));
+    await expect(downloadAudio("owner", episode, new AbortController().signal, resolve)).rejects.toThrow();
+    expect(resolve).not.toHaveBeenCalled();
+    const podcast = { ...episode, audio: "https://episodes.captivate.fm/episode/eb4903e5-58bd-4d44-8d32-e5d96e76869b.mp3" };
+    await expect(downloadAudio("owner", podcast, new AbortController().signal, resolve)).rejects.toThrow();
+    expect(fetchAudio).toHaveBeenCalledTimes(2);
+    const controller = new AbortController(); controller.abort(); resolve.mockClear();
+    await expect(downloadAudio("owner", podcast, controller.signal, resolve)).rejects.toThrow();
+    expect(resolve).not.toHaveBeenCalled(); expect(await listAudioDownloads("owner")).toEqual([]);
+  });
   it("refuses oversized files before buffering and leaves clipped files untouched when storage is full", async () => {
     fetchAudio.mockResolvedValueOnce(new Response("oversized", { headers: { "Content-Type": "audio/mpeg", "Content-Length": String(257 * 1024 * 1024) } }));
     await expect(downloadAudio("owner", episode, new AbortController().signal)).rejects.toThrow("too large");

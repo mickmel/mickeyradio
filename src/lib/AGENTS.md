@@ -10,3 +10,4 @@
 - Daily podcast refresh uses a managed Eastern-time launcher and one-use hash-authenticated database-webhook tasks, one bounded feed per invocation; reuse existing ingestion and never mutate curation. Why: all subscriptions must refresh without one oversized background request or permanent polling.
 - Brain Gym/Curiosity editions: station-programs.server.ts, owner/station/day IDs, built in the morning job. Why: no duplicate AI runs.
 - Empty-station preload: ensureStationsReady in station-programs.server.ts, run by the morning job and once per web session. Why: every station stays playable.
+- Captivate download relay verifies the bearer JWT and Google owner, re-reads an owner/non-sample episode ID, and streams only fixed validated Captivate hosts with manual redirects, byte/time bounds and no storage. Why: both redirect and media GET block CORS; arbitrary-host proxies remain forbidden.

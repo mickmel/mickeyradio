@@ -25,6 +25,7 @@ import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStationsRouteImport } from './routes/_authenticated/stations'
 import { Route as AuthenticatedStationsStationIdRouteImport } from './routes/_authenticated/stations.$stationId'
+import { Route as ApiAudioDownloadEpisodeIdRouteImport } from './routes/api/audio-download/$episodeId'
 import { Route as ApiPublicJobsMorningProgrammingRouteImport } from './routes/api/public/jobs/morning-programming'
 import { Route as ApiPublicJobsPodcastRefreshRouteImport } from './routes/api/public/jobs/podcast-refresh'
 import { Route as ApiPublicJobsPodcastRefreshFeedRouteImport } from './routes/api/public/jobs/podcast-refresh-feed'
@@ -129,6 +130,12 @@ const AuthenticatedStationsStationIdRoute =
     id: '/$stationId',
     path: '/$stationId',
     getParentRoute: () => AuthenticatedStationsRoute,
+  } as any)
+const ApiAudioDownloadEpisodeIdRoute =
+  ApiAudioDownloadEpisodeIdRouteImport.update({
+    id: '/api/audio-download/$episodeId',
+    path: '/api/audio-download/$episodeId',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicJobsMorningProgrammingRoute =
   ApiPublicJobsMorningProgrammingRouteImport.update({
@@ -283,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stations': typeof AuthenticatedStationsRouteWithChildren
   '/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
+  '/api/audio-download/$episodeId': typeof ApiAudioDownloadEpisodeIdRoute
   '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/podcast-refresh': typeof ApiPublicJobsPodcastRefreshRoute
   '/api/public/jobs/podcast-refresh-feed': typeof ApiPublicJobsPodcastRefreshFeedRoute
@@ -323,6 +331,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stations': typeof AuthenticatedStationsRouteWithChildren
   '/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
+  '/api/audio-download/$episodeId': typeof ApiAudioDownloadEpisodeIdRoute
   '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/podcast-refresh': typeof ApiPublicJobsPodcastRefreshRoute
   '/api/public/jobs/podcast-refresh-feed': typeof ApiPublicJobsPodcastRefreshFeedRoute
@@ -365,6 +374,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/stations': typeof AuthenticatedStationsRouteWithChildren
   '/_authenticated/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
+  '/api/audio-download/$episodeId': typeof ApiAudioDownloadEpisodeIdRoute
   '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/podcast-refresh': typeof ApiPublicJobsPodcastRefreshRoute
   '/api/public/jobs/podcast-refresh-feed': typeof ApiPublicJobsPodcastRefreshFeedRoute
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
+    | '/api/audio-download/$episodeId'
     | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/podcast-refresh'
     | '/api/public/jobs/podcast-refresh-feed'
@@ -447,6 +458,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
+    | '/api/audio-download/$episodeId'
     | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/podcast-refresh'
     | '/api/public/jobs/podcast-refresh-feed'
@@ -488,6 +500,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/stations'
     | '/_authenticated/stations/$stationId'
+    | '/api/audio-download/$episodeId'
     | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/podcast-refresh'
     | '/api/public/jobs/podcast-refresh-feed'
@@ -518,6 +531,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiAudioDownloadEpisodeIdRoute: typeof ApiAudioDownloadEpisodeIdRoute
   ApiPublicJobsMorningProgrammingRoute: typeof ApiPublicJobsMorningProgrammingRoute
   ApiPublicJobsPodcastRefreshRoute: typeof ApiPublicJobsPodcastRefreshRoute
   ApiPublicJobsPodcastRefreshFeedRoute: typeof ApiPublicJobsPodcastRefreshFeedRoute
@@ -655,6 +669,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/stations/$stationId'
       preLoaderRoute: typeof AuthenticatedStationsStationIdRouteImport
       parentRoute: typeof AuthenticatedStationsRoute
+    }
+    '/api/audio-download/$episodeId': {
+      id: '/api/audio-download/$episodeId'
+      path: '/api/audio-download/$episodeId'
+      fullPath: '/api/audio-download/$episodeId'
+      preLoaderRoute: typeof ApiAudioDownloadEpisodeIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/morning-programming': {
       id: '/api/public/jobs/morning-programming'
@@ -884,6 +905,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiAudioDownloadEpisodeIdRoute: ApiAudioDownloadEpisodeIdRoute,
   ApiPublicJobsMorningProgrammingRoute: ApiPublicJobsMorningProgrammingRoute,
   ApiPublicJobsPodcastRefreshRoute: ApiPublicJobsPodcastRefreshRoute,
   ApiPublicJobsPodcastRefreshFeedRoute: ApiPublicJobsPodcastRefreshFeedRoute,
