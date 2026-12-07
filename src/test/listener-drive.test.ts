@@ -25,7 +25,7 @@ const read = (table: string) => {
         let list = rows.filter(e => (!ids || ids.includes(e.id)) && filters.every(([key,value]) => e[key as keyof typeof e] === value));
         if (descending) list=list.sort((a,b) => b.created_at.localeCompare(a.created_at));
         if (cap !== null) list=list.slice(0,cap); data=list;
-      } else if (table === "profiles") data={ playback_speed: 1.3 };
+      } else if (table === "profiles") data={ playback_speed: 1.3, podcast_playback_speed: 1.5 };
       else if (table === "listening_states") data=state;
       else if (table === "morning_programs") data=program && filters.every(([key,value]) => program?.[key as keyof typeof program] === value) ? program : null;
       else if (table === "playback_progress") data=progress;

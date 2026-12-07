@@ -15,7 +15,7 @@ function from(table: string) {
     in: vi.fn((_key: string, ids: string[]) => { record.ids = ids; return q; }), order: vi.fn(() => q),
     limit: record.limit, range: record.range, maybeSingle: vi.fn(() => q),
     then: (resolve: (value: unknown) => unknown) => {
-      const data = table === "profiles" ? { playback_speed: 1.3 } : table === "listening_states" ? state : table === "episodes" ? rows.filter(e => (!record.ids || record.ids.includes(e.id)) && record.filters.every(([key, value]) => e[key as keyof typeof e] === value)) : table === "playback_progress" ? [{ episode_id: "b", position_seconds: 12.345, completed: true }] : [{ episode_id: "b" }];
+      const data = table === "profiles" ? { playback_speed: 1.3, podcast_playback_speed: 1.5 } : table === "listening_states" ? state : table === "episodes" ? rows.filter(e => (!record.ids || record.ids.includes(e.id)) && record.filters.every(([key, value]) => e[key as keyof typeof e] === value)) : table === "playback_progress" ? [{ episode_id: "b", position_seconds: 12.345, completed: true }] : [{ episode_id: "b" }];
       return Promise.resolve({ data, error: null }).then(resolve);
     },
   };
@@ -52,7 +52,7 @@ describe("Listener queue and batched audio signing", () => {
   });
   it("returns empty data for missing state", async () => {
     state = null; const body = await (await handleListener(request("queue"), "queue")).json();
-    expect(body).toEqual({ ok: true, playback_speed: 1.3, current_episode_id: null, queue_ids: [], current_queue_index: null, playback_updated_at: null, episodes: [] }); expect(mock.sign).not.toHaveBeenCalled();
+    expect(body).toEqual({ ok: true, playback_speed: 1.3, podcast_playback_speed: 1.5, current_episode_id: null, queue_ids: [], current_queue_index: null, playback_updated_at: null, episodes: [] }); expect(mock.sign).not.toHaveBeenCalled();
   });
   it("rejects a missing token before any private access", async () => {
     const r = await handleListener(request("queue", ""), "queue"); expect(r.status).toBe(401); expect(await r.json()).toEqual({ ok: false, error: "Unauthorized" });

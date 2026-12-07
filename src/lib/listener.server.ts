@@ -1,7 +1,7 @@
 import { randomBytes, createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { buildListenerStations, listenerStationCounts, listenerStationMetadata, listenerEpisodeQuery } from "./listener-stations";
-import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerTextInput, listenerLinkInput, listenerProgressInput, listenerPreferencesInput, listenerClipInput, listenerTokenPattern, validateListenerMp4 } from "./listener";
+import { absoluteHttps, listenerAudioStatus, listenerCaptureFields, listenerTextInput, listenerLinkInput, listenerProgressInput, listenerPreferencesInput, listenerSavedSpeeds, listenerClipInput, listenerTokenPattern, validateListenerMp4 } from "./listener";
 import { VOICE_NOTE_MAX_BYTES } from "./voice-notes";
 import { queueCursor } from "./playback-handoff";
 import { driveInput } from "./drive";
@@ -31,9 +31,18 @@ export async function authenticateListener(request: Request) {
   return { db, device };
 }
 function savedPlaybackSpeed(value: unknown) {
-  const result = listenerPreferencesInput.safeParse(value);
+  const result = listenerSavedSpeeds.safeParse(value);
   if (!result.success) throw new ListenerError(503, "Preferences unavailable.");
-  return result.data.playback_speed;
+  return result.data;
+}
+// Finished items leave the queue, matching the web player; they stay findable as completed progress.
+async function removeFinishedFromQueue(db: Awaited<ReturnType<typeof authenticateListener>>["db"], userId: string, episodeId: string) {
+  const state = await db.from("listening_states").select("queue_ids").eq("user_id", userId).maybeSingle();
+  if (state.error) throw new ListenerError(503, "Progress saved; queue not updated.");
+  const ids = state.data?.queue_ids ?? [];
+  if (!ids.includes(episodeId)) return;
+  const updated = await db.from("listening_states").update({ queue_ids: ids.filter(id => id !== episodeId) }).eq("user_id", userId);
+  if (updated.error) throw new ListenerError(503, "Progress saved; queue not updated.");
 }
 export type ListenerAction = "link" | "whoami" | "stations" | "episodes" | "queue" | "drive" | "progress" | "preferences" | "clips" | "make-audio" | "voice-notes";
 export async function handleListener(request: Request, action: ListenerAction, episodeId?: string) {
@@ -53,15 +62,15 @@ export async function handleListener(request: Request, action: ListenerAction, e
     }
     const { db, device } = await authenticateListener(request); const u = device.user_id;
     if (action === "whoami") {
-      const profile = await db.from("profiles").select("playback_speed").eq("id", u).maybeSingle();
+      const profile = await db.from("profiles").select("playback_speed,podcast_playback_speed").eq("id", u).maybeSingle();
       if (profile.error) throw new ListenerError(503, "Preferences unavailable.");
-      return Response.json({ ok: true, device_id: device.id, device_name: device.name, playback_speed: savedPlaybackSpeed(profile.data) }, { headers });
+      return Response.json({ ok: true, device_id: device.id, device_name: device.name, ...savedPlaybackSpeed(profile.data) }, { headers });
     }
     if (action === "preferences") {
       const data = listenerPreferencesInput.parse(await jsonBody(request));
-      const profile = await db.from("profiles").update({ playback_speed: data.playback_speed }).eq("id", u).select("playback_speed").maybeSingle();
+      const profile = await db.from("profiles").update(data).eq("id", u).select("playback_speed,podcast_playback_speed").maybeSingle();
       if (profile.error) throw new ListenerError(503, "Preferences not saved.");
-      return Response.json({ ok: true, playback_speed: savedPlaybackSpeed(profile.data) }, { headers });
+      return Response.json({ ok: true, ...savedPlaybackSpeed(profile.data) }, { headers });
     }
     if (action === "clips") {
       const data = listenerClipInput.parse(await jsonBody(request));
@@ -139,11 +148,11 @@ export async function handleListener(request: Request, action: ListenerAction, e
         const p = progress.data.find(p => p.episode_id === e.id), station = listenerStationMetadata(e.station_id);
         episodes.push({ id: e.id, title: e.title, description: e.description, station_id: e.station_id, station_name: station.name, station_artwork_url: station.artwork_url, publisher: e.publisher, artwork_url: absoluteHttps(e.artwork_url), duration_seconds: e.duration_seconds, created_at: e.created_at, audio_status: listenerAudioStatus(e.audio_status, !!audio), audio_url: audio, position_seconds: Number(p?.position_seconds ?? 0), completed: p?.completed ?? false, saved: saved.data.some(s => s.episode_id === e.id) });
       }
-      const profile = await db.from("profiles").select("playback_speed").eq("id", u).maybeSingle();
+      const profile = await db.from("profiles").select("playback_speed,podcast_playback_speed").eq("id", u).maybeSingle();
       if (profile.error) throw new ListenerError(503, "Preferences unavailable.");
       const currentId = state.data?.episode_id && allowedIds.has(state.data.episode_id) ? state.data.episode_id : null;
       const queueIds = (state.data?.queue_ids ?? []).filter(id => allowedIds.has(id));
-      return Response.json({ ok: true, playback_speed: savedPlaybackSpeed(profile.data), current_episode_id: currentId, queue_ids: queueIds, current_queue_index: queueCursor(queueIds, currentId), playback_updated_at: state.data?.updated_at ?? null, episodes, ...(drive ?? {}) }, { headers });
+      return Response.json({ ok: true, ...savedPlaybackSpeed(profile.data), current_episode_id: currentId, queue_ids: queueIds, current_queue_index: queueCursor(queueIds, currentId), playback_updated_at: state.data?.updated_at ?? null, episodes, ...(drive ?? {}) }, { headers });
     }
     if (action === "progress") {
       const data = listenerProgressInput.parse(await jsonBody(request));
@@ -152,10 +161,12 @@ export async function handleListener(request: Request, action: ListenerAction, e
         if (saved.error) throw new ListenerError(503, "Progress not saved.");
         if (saved.data === "conflict") throw new ListenerError(409, "Playback moved to another device. Refresh the queue before resuming.");
         if (saved.data !== "saved") throw new ListenerError(404, "Episode not available.");
+        if (data.completed) await removeFinishedFromQueue(db, u, data.episode_id);
         return Response.json({ ok: true }, { headers });
       }
       const saved = await db.rpc("listener_progress", { p_device: device.id, p_episode: data.episode_id, p_position: data.position_seconds, p_completed: data.completed });
       if (saved.error) throw new ListenerError(503, "Progress not saved."); if (!saved.data) throw new ListenerError(404, "Episode not available.");
+      if (data.completed) await removeFinishedFromQueue(db, u, data.episode_id);
       return Response.json({ ok: true }, { headers });
     }
     if (action === "make-audio") {

@@ -42,7 +42,7 @@ describe("Private Android listener", () => {
   it("scopes every episode and state query to the authenticated device owner", async () => {
     mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
     const queries: ReturnType<typeof chain>[] = [];
-    mock.from.mockImplementation(table => { const q = chain({ data: table === "profiles" ? { playback_speed: 1.3 } : table === "listening_states" ? { episode_id: other, queue_ids: [other] } : [], error: null }); queries.push(q); return q; });
+    mock.from.mockImplementation(table => { const q = chain({ data: table === "profiles" ? { playback_speed: 1.3, podcast_playback_speed: 1.5 } : table === "listening_states" ? { episode_id: other, queue_ids: [other] } : [], error: null }); queries.push(q); return q; });
     const r = await handleListener(req("episodes"), "episodes"); expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ episodes: [], queue_ids: [], current_episode_id: null, playback_speed: 1.3 });
     for (const q of queries.slice(0, -1)) expect(q.eq).toHaveBeenCalledWith("user_id", owner);
@@ -55,20 +55,20 @@ describe("Private Android listener", () => {
   });
   it("reads the device owner's shared playback speed in whoami", async () => {
     mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
-    const q = chain({ data: { playback_speed: 1.3 }, error: null }); mock.from.mockReturnValue(q);
+    const q = chain({ data: { playback_speed: 1.3, podcast_playback_speed: 1.5 }, error: null }); mock.from.mockReturnValue(q);
     const r = await handleListener(req("whoami"), "whoami");
-    expect(r.status).toBe(200); expect(await r.json()).toEqual({ ok: true, device_id: id, device_name: "Car", playback_speed: 1.3 });
-    expect(mock.from).toHaveBeenCalledWith("profiles"); expect(q.select).toHaveBeenCalledWith("playback_speed"); expect(q.eq).toHaveBeenCalledWith("id", owner);
+    expect(r.status).toBe(200); expect(await r.json()).toEqual({ ok: true, device_id: id, device_name: "Car", playback_speed: 1.3, podcast_playback_speed: 1.5 });
+    expect(mock.from).toHaveBeenCalledWith("profiles"); expect(q.select).toHaveBeenCalledWith("playback_speed,podcast_playback_speed"); expect(q.eq).toHaveBeenCalledWith("id", owner);
     expect(r.headers.get("Cache-Control")).toBe("private, no-store");
   });
   it.each([0.5, 1.3, 3])("saves speed %s only to the authenticated device owner's profile", async speed => {
     mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
-    const q = chain({ data: { playback_speed: speed }, error: null }); mock.from.mockReturnValue(q);
+    const q = chain({ data: { playback_speed: speed, podcast_playback_speed: 1 }, error: null }); mock.from.mockReturnValue(q);
     const request = new Request(`http://localhost:8080/api/public/listener/v1/preferences?user_id=${other}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ playback_speed: speed }) });
     const r = await handleListener(request, "preferences");
-    expect(r.status).toBe(200); expect(await r.json()).toEqual({ ok: true, playback_speed: speed });
+    expect(r.status).toBe(200); expect(await r.json()).toEqual({ ok: true, playback_speed: speed, podcast_playback_speed: 1 });
     expect(mock.from).toHaveBeenCalledExactlyOnceWith("profiles"); expect(q.update).toHaveBeenCalledExactlyOnceWith({ playback_speed: speed });
-    expect(q.eq).toHaveBeenCalledExactlyOnceWith("id", owner); expect(q.select).toHaveBeenCalledWith("playback_speed"); expect(q.maybeSingle).toHaveBeenCalled();
+    expect(q.eq).toHaveBeenCalledExactlyOnceWith("id", owner); expect(q.select).toHaveBeenCalledWith("playback_speed,podcast_playback_speed"); expect(q.maybeSingle).toHaveBeenCalled();
     expect(r.headers.get("Cache-Control")).toBe("private, no-store");
   });
   it.each([0.49, 3.01, -1, null, "1.3"])("rejects invalid playback speed %s without updating a profile", async speed => {
@@ -94,7 +94,7 @@ describe("Private Android listener", () => {
     mock.rpc.mockResolvedValue({ data: { id, user_id: owner, name: "Car" }, error: null });
     for (const result of [{ data: null, error: null }, { data: null, error: { message: "private detail" } }]) {
       mock.from.mockReturnValue(chain(result));
-      const r = await handleListener(req("preferences", { playback_speed: 1.3 }), "preferences");
+      const r = await handleListener(req("preferences", { playback_speed: 1.3, podcast_playback_speed: 1.5 }), "preferences");
       expect(r.status).toBe(503); expect(await r.text()).not.toContain("private detail");
     }
   });
