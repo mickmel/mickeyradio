@@ -1668,6 +1668,12 @@ input[type="range"] {
   min-height: 75vh;
   padding-top: 65px;
 }
+.mickeynotes-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 550px;
+  overflow-y: auto;
+}
 .auth-card {
   max-width: 450px;
   width: 100%;

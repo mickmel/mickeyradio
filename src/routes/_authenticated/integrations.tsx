@@ -13,7 +13,14 @@ import {
 import { pairTelegram, telegramInbox, sendRadioTelegram } from "@/lib/telegram.functions";
 import { sourceNames, type ContentSource } from "@/lib/content-sources";
 import type { Tables } from "@/integrations/supabase/types";
+import { MickeyNotesPanel } from "@/components/mickeynotes-panel";
 export const Route = createFileRoute("/_authenticated/integrations")({
+  validateSearch: (s): { mnKind?: string; mnQ?: string; mnId?: string; mnCursor?: string } => ({
+    ...(typeof s["mnKind"] === "string" ? { mnKind: s["mnKind"] } : {}),
+    ...(typeof s["mnQ"] === "string" ? { mnQ: s["mnQ"] } : {}),
+    ...(typeof s["mnId"] === "string" ? { mnId: s["mnId"] } : {}),
+    ...(typeof s["mnCursor"] === "string" ? { mnCursor: s["mnCursor"] } : {}),
+  }),
   head: () => radioHead("Integrations"),
   component: Integrations,
 });
@@ -110,11 +117,6 @@ function Integrations() {
         ))}
         {[
           {
-            name: "MickeyNotes",
-            text: "Its current sharing tools cover LinkedIn tracking, not note content. Add owner-only note search and people-context sharing in MickeyNotes first.",
-            station: "Curiosity Radio · People Brief",
-          },
-          {
             name: "Chapter Walk",
             text: "Add a read-only palace and chapter sharing feature in Chapter Walk, including existing audio. MickeyRadio will not trigger Chapter Walk generation or invent palaces.",
             station: "Chapter Walk Radio",
@@ -140,6 +142,7 @@ function Integrations() {
       </div>
       {mutation.data && <p role="status">{mutation.data.message}</p>}
       {mutation.error && <p role="alert">Content could not be pulled. Try again later.</p>}
+      <MickeyNotesPanel onDraft={setSelected} />
       <section className="source-draft-section">
         <h2>Your source drafts</h2>
         <p>
@@ -240,9 +243,9 @@ function TelegramPanel() {
       <div className="notice-panel">
         <Plug size={18} />
         <p>
-          Shared MickeyNotes bot linked. Its existing delivery is unchanged. Sending and receiving
-          in MickeyRadio require MickeyNotes to forward updates here; pairing cannot complete until
-          that change is live.
+          MickeyNotes keeps the shared bot’s webhook. Enable MickeyRadio in MickeyNotes → Assistant
+          → Settings → MickeyRadio, then prepare a pairing command below and send it to that bot
+          in your private chat. Only text messages are forwarded; voice messages and photos are not.
         </p>
       </div>
       {r.user && (
@@ -256,8 +259,9 @@ function TelegramPanel() {
           </button>
           {pairing.data && (
             <p role="status">
-              After forwarding is enabled, send <code>{pairing.data.command}</code> to your
-              MickeyNotes bot within 10 minutes.
+              Send <code>{pairing.data.command}</code> to your MickeyNotes bot within 10 minutes.
+              Then choose Refresh Telegram inbox. Once paired, send a normal text message to the bot
+              and refresh again to check delivery. Pairing commands are not handled by the MickeyNotes assistant.
             </p>
           )}
           {pairing.error && (

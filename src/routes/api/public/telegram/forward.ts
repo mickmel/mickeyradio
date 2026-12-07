@@ -11,17 +11,20 @@ export const Route = createFileRoute("/api/public/telegram/forward")({
         )
           return new Response("Unauthorized", { status: 401 });
         const { boundedText } = await import("@/lib/content-sources.server");
+        const { telegramUpdate } = await import("@/lib/telegram.server");
+        let update;
         try {
-          await receiveForwardedUpdate(
-            JSON.parse(await boundedText(new Response(request.body), 20000)),
-          );
-          return Response.json({ ok: true });
-        } catch (error) {
-          console.error(
-            "Telegram forwarding failed",
-            error instanceof Error ? error.message : "Invalid update",
-          );
+          update = telegramUpdate.parse(JSON.parse(await boundedText(new Response(request.body), 20000)));
+        } catch {
           return Response.json({ ok: false }, { status: 400 });
+        }
+        try {
+          await receiveForwardedUpdate(update);
+          return Response.json({ ok: true });
+        } catch {
+          // A failed storage operation is retryable; 400 would discard the sender's outbox item.
+          console.error("Telegram forwarding storage failed");
+          return Response.json({ ok: false }, { status: 500 });
         }
       },
     },

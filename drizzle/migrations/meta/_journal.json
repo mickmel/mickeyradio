@@ -71,6 +71,13 @@
       "when": 1796601689524,
       "tag": "0009_close_remaining_owner_action_paths",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796602128868,
+      "tag": "0010_mickeynotes_private_drafts",
+      "breakpoints": true
     }
   ]
 }

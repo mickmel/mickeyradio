@@ -3,7 +3,7 @@
 ## Private access
 - [x] Require Google sign-in and permanently restrict access to the verified owner account.
 - [x] Anonymous access blocked on all listening pages; worker endpoints still require their tokens; route and owner-verification tests pass.
-- [ ] Owner must complete first Google sign-in; the real Google round trip is not testable without that account.
+- [x] Owner's confirmed Google identity and pinned access verified after their first sign-in.
 
 
 ## Home PC audio worker
@@ -14,15 +14,17 @@
 - [ ] Publish this version and configure Relay Worker with the API URL and an owner-created token; actual home-PC Kokoro execution is not available in this sandbox.
 
 ## Personal content integrations
+- [x] MickeyNotes note/people search and detail controls, bounded pagination, private review-first drafts; real read-only calls and fixture browser flows checked.
+- [x] Telegram webhook remains on MickeyNotes; signed/unsigned forwarding checked, single-use pairing and duplicate delivery covered by tests.
+- [ ] Owner must try a real draft save in their Google session; sandbox sign-in is not a Google OAuth session and is correctly rejected. Real Telegram pairing/messages await owner sending `/radio` and a text message.
 - [x] Gmail and Calendar: linked, live retrieval checked without printing content; owner-only access and private reviewable scripts.
 - [x] Marietta, GA weather and Ars Technica headlines: live pulls and saved drafts checked in the app.
 - [x] Telegram: linked shared bot; secure forwarding receiver, owner pairing and outbound sending prepared; existing MickeyNotes webhook preserved.
 - [x] Privacy rules and integration screen: 26 tests pass; temporary listener denied personal content; unsigned forwarding denied; desktop/mobile checked.
 
 ## Waiting on owner or source projects
-- [ ] Owner must sign in with mickmel@gmail.com through Google to pin private access; no owner app account exists yet.
-- [ ] MickeyNotes must add read-only note/people sharing and durable Telegram forwarding; inspected source has only LinkedIn tracking tools.
-- [ ] Chapter Walk must add read-only palace/chapter and existing-audio sharing; no supported retrieval API found.
+- [x] MickeyNotes sharing is deployed and its key is verified through the existing private connection.
+- [ ] Chapter Walk sharing is prepared in its project; MickeyRadio retrieval and production testing still await connection work.
 - [ ] Ripple Recall must add read-only subscribed deck/due-review sharing; no supported retrieval API found.
 - [ ] Verify shared Telegram pairing/sending/receiving after MickeyNotes forwarding is deployed; not exercised end-to-end yet.
 - [ ] Verify source-draft narration in the owner's account after their Relay Worker connects; cloud narration is disabled.
