@@ -21,7 +21,7 @@ function StationPage() {
   const { stationId } = Route.useParams();
   const s = stationFor(stationId);
   const r = useRadio();
-  const episodes = r.episodes.filter((e) => e.stationId === stationId);
+  const episodes = r.episodes.filter((e) => e.stationId === stationId && !e.publisher);
   return (
     <main className="page-content">
       <div className="station-detail">

@@ -110,14 +110,14 @@ export function buildDrive(
     (e) => !e.sample && e.audio && e.duration > 0 && (!e.publisher || e.inboxState === "queued") && (!passengerSafe || e.privacy === "general"),
   );
   if (mode === "Learning Drive")
-    available = available.filter((e) => ["chapter", "brain", "curiosity"].includes(e.stationId));
+    available = available.filter((e) => !e.publisher && ["chapter", "brain", "curiosity"].includes(e.stationId));
   if (mode === "Morning Drive")
     available = [...available].sort(
       (a, b) => Number(b.stationId === "morning") - Number(a.stationId === "morning"),
     );
   if (mode === "Deep Dive")
     available = available
-      .filter((e) => e.stationId === "curiosity")
+      .filter((e) => !e.publisher && e.stationId === "curiosity")
       .sort((a, b) => b.duration - a.duration);
   const budget = Math.max(0, minutes * 60 * speed);
   let used = 0;
