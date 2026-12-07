@@ -159,7 +159,7 @@ function Index() {
             <h3>Your Daily Mix</h3>
             <span>MADE FOR YOU</span>
           </div>
-          <p>Fresh Calendar, Gmail, Marietta weather, and technology briefings. Audio made at home by Relay Worker. Passenger-safe skips personal sources.</p>
+          <p>Your calendar and meeting guests come first, followed by Marietta weather and one short news headline. Passenger-safe skips your personal agenda.</p>
           <p role="status">{mix.isPending ? "Retrieving real sources and sending scripts to Relay Worker…" : mixMessage}</p>
         </div>
         <button

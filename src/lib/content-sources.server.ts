@@ -92,7 +92,7 @@ export async function requireSourceOwner(db: SupabaseClient<Database>, userId: s
       throw new Error("Personal sources are already bound to a different account.");
   }
 }
-export async function fetchSource(source: ContentSource) {
+export async function fetchSource(source: ContentSource, options: { headlineLimit?: number } = {}) {
   if (source === "gmail") {
     const list = z
       .object({ messages: z.array(z.object({ id: z.string() })).optional() })
@@ -169,7 +169,7 @@ export async function fetchSource(source: ContentSource) {
       singleEvents: "true",
       orderBy: "startTime",
       maxResults: "12",
-      fields: "items(summary,start,end,htmlLink)",
+      fields: "items(summary,start,end,htmlLink,attendees(displayName,self,resource,responseStatus))",
     });
     const data = z
       .object({
@@ -182,6 +182,7 @@ export async function fetchSource(source: ContentSource) {
                 .optional(),
               end: z.object({ date: z.string().optional() }).optional(),
               htmlLink: z.string().optional(),
+              attendees: z.array(z.object({ displayName: z.string().optional(), self: z.boolean().optional(), resource: z.boolean().optional(), responseStatus: z.string().optional() })).max(200).optional(),
             }),
           )
           .optional(),
@@ -272,7 +273,7 @@ export async function fetchSource(source: ContentSource) {
   if (!items.length) throw new Error("No technology headlines returned.");
   return formatDraft(
     source,
-    technologyLines(items),
-    items.map((i) => i.url),
+    technologyLines(items.slice(0, Math.max(1, Math.min(5, options.headlineLimit ?? 5)))),
+    items.slice(0, Math.max(1, Math.min(5, options.headlineLimit ?? 5))).map((i) => i.url),
   );
 }

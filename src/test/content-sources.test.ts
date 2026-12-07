@@ -42,6 +42,11 @@ describe("Personal content rules", () => {
     expect(line).toContain("9:30 AM");
     expect(line).not.toContain("2026-12-07");
   });
+  it("includes named meeting guests but excludes the owner, rooms and declined guests", () => {
+    const line = calendarLine({ summary: "Planning", attendees: [{ displayName: "Mickey", self: true }, { displayName: "Ada Lovelace" }, { displayName: "Room 1", resource: true }, { displayName: "Grace Hopper", responseStatus: "declined" }, {}] });
+    expect(line).toContain("Invited: Ada Lovelace.");
+    expect(line).not.toMatch(/Mickey|Room 1|Grace Hopper|undefined/);
+  });
   it("rejects feeds with entity declarations", () =>
     expect(() => parseTechnology("<!DOCTYPE rss>")).toThrow());
   it("rejects nonpublisher news links", () =>

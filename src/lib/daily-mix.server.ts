@@ -16,7 +16,7 @@ export async function prepareDailyMix(db: SupabaseClient<Database>, userId: stri
       const existing = await db.from("episodes").select("id,audio_status,audio_path,audio_url").eq("id", id).eq("user_id", userId).maybeSingle();
       if (existing.error) throw existing.error;
       if (!existing.data) {
-        const draft = await fetchSource(source);
+        const draft = await fetchSource(source, { headlineLimit: 1 });
         const saved = await db.from("episodes").upsert({
           id, user_id: userId, title: `Daily Mix · ${day} · ${sourceNames[source]}`,
           station_id: draft.stationId, description: "A real source briefing, narrated by your home PC. Source facts only; no invented details.",

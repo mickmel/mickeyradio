@@ -53,3 +53,4 @@ use the editor.
 - Telegram forwarding returns 400 only for invalid input and 500 for storage failures so MickeyNotes can retry transient failures without dropping delivery.
 - Daily mixes use fixed connected sources, owner/day/source-stable episode IDs and worker_enqueue for retry-safe home narration; sample episodes never enter account playback or drive selection. Why: real programming replaces fixtures without duplicate audio jobs.
 - Content source scripts use spoken formatting: no retrieval/publication timestamps, decoded entities, natural appointment dates, and source links outside narration. Why: feed metadata is not listening content.
+- Daily mix source order is calendar, weather, then capped news; Calendar guest names exclude self, resources and declines, and never imply attendance. Why: personal agenda leads without inventing people context.

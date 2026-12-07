@@ -1,7 +1,7 @@
 import type { ContentSource } from "./content-sources";
 
 export function dailyMixSources(passengerSafe: boolean): ContentSource[] {
-  return passengerSafe ? ["weather", "technology"] : ["calendar", "weather", "gmail", "technology"];
+  return passengerSafe ? ["weather", "technology"] : ["calendar", "weather", "technology"];
 }
 
 export function dailyMixDay(now = new Date()) {
@@ -10,7 +10,7 @@ export function dailyMixDay(now = new Date()) {
 
 // Stable primary keys make simultaneous builds and retries converge on one edition.
 export async function dailyMixEpisodeId(userId: string, day: string, source: ContentSource) {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`daily-mix:v1:${userId}:${day}:${source}`));
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`daily-mix:day-first-v2:${userId}:${day}:${source}`));
   const hex = Array.from(new Uint8Array(hash)).map(n => n.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }

@@ -27,7 +27,7 @@ beforeEach(() => {
 describe("Real daily mix", () => {
   it("keeps passenger-safe builds off personal sources and review-first notes", () => {
     expect(dailyMixSources(true)).toEqual(["weather", "technology"]);
-    expect(dailyMixSources(false)).toEqual(["calendar", "weather", "gmail", "technology"]);
+    expect(dailyMixSources(false)).toEqual(["calendar", "weather", "technology"]);
   });
   it("uses the owner's Eastern calendar date", () => {
     expect(dailyMixDay(new Date("2026-12-07T00:14:00Z"))).toBe("2026-12-06");
@@ -45,6 +45,7 @@ describe("Real daily mix", () => {
     expect(second.episodeIds).toEqual(first.episodeIds);
     expect(rows.size).toBe(2);
     expect(sources.fetch).toHaveBeenCalledTimes(2);
+    expect(sources.fetch).toHaveBeenCalledWith("technology", { headlineLimit: 1 });
     expect(sources.owner).not.toHaveBeenCalled();
     expect([...rows.values()].every(row => row["is_sample"] === false && row["script_final"] === true && row["privacy"] === "general" && row["duration_seconds"] === 0)).toBe(true);
     expect(rpc).toHaveBeenCalledWith("worker_enqueue", expect.objectContaining({ p_priority: "now", p_remake: false }));

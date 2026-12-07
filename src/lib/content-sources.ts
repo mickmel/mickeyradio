@@ -42,16 +42,19 @@ export function calendarLine(event: {
   summary?: string | undefined;
   start?: { date?: string | undefined; dateTime?: string | undefined } | undefined;
   end?: { date?: string | undefined } | undefined;
+  attendees?: { displayName?: string | undefined; self?: boolean | undefined; resource?: boolean | undefined; responseStatus?: string | undefined }[] | undefined;
 }) {
+  const names = (event.attendees ?? []).filter(a => !a.self && !a.resource && a.responseStatus !== "declined" && a.displayName?.trim()).map(a => spokenText(a.displayName ?? ""));
+  const people = names.length ? ` Invited: ${[...new Set(names)].slice(0, 8).join(", ")}.` : "";
   if (event.start?.date) {
     const end = event.end?.date;
     const last = end
       ? new Date(Date.parse(`${end}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)
       : event.start.date;
-    return `${spokenText(event.summary ?? "Untitled event")}. All day, ${spokenDate(event.start.date)}${last !== event.start.date ? ` through ${spokenDate(last)}` : ""}.`;
+    return `${spokenText(event.summary ?? "Untitled event")}. All day, ${spokenDate(event.start.date)}${last !== event.start.date ? ` through ${spokenDate(last)}` : ""}.${people}`;
   }
   const time = event.start?.dateTime;
-  return `${spokenText(event.summary ?? "Untitled event")}. ${time ? new Date(time).toLocaleString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Time not provided"}.`;
+  return `${spokenText(event.summary ?? "Untitled event")}. ${time ? new Date(time).toLocaleString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Time not provided"}.${people}`;
 }
 export function parseTechnology(xml: string) {
   if (xml.length > 1000000 || /<!DOCTYPE|<!ENTITY/i.test(xml))
