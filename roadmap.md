@@ -2,7 +2,8 @@
 
 ## Real daily mix
 - [x] Fix the reproduced published-runtime rejection of redirect:error across Calendar, weather, news, MickeyNotes and podcasts; manual mode and explicit redirect rejection verified in workerd, real Calendar/weather/news reads passed.
-- [ ] Publish the request-mode fix after owner approval; full Google-owner daily mix and audio completion need a live retry.
+- [x] Owner approved publishing the verified request-mode fix; deployment requested.
+- [ ] After deployment, full Google-owner daily mix and audio completion need the owner's live retry; testing sessions do not pass the Google-only gate.
 - [x] Calendar and named meeting guests lead, weather follows, news capped to one headline; live Calendar and capped-news retrieval checked, 73 tests pass.
 - [x] Automatically prepare private MickeyNotes context for up to four exact, unambiguous named Calendar guests; matching, missing outcomes, guest filtering and passenger-safe exclusion tested; real read-only people preparation checked. The next full mix still needs the owner's listening check.
 - [x] Natural briefing formatting removes retrieval/publication timestamps and feed entities; useful appointment dates remain conversational. All 72 tests pass; corrected real headlines retrieved.
