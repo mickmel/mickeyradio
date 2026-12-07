@@ -38,6 +38,6 @@ export async function prepareScheduledMorning(db: SupabaseClient<Database>, now 
   const stations = [...editions.filter((id): id is string => !!id), ...lineup];
   const set = await db.rpc("morning_set_stations", { p_owner: userId, p_day: window.day, p_ids: stations });
   if (set.error) console.error("Morning station lineup could not be saved");
-  await (await import("./station-programs.server")).ensureStationsReady(db, userId).catch(() => console.error("Station preload failed"));
+  await (await import("./station-programs.server")).ensureStationsReady(db, userId, true).catch(() => console.error("Station preload failed"));
   return { ok: !!episode, skipped: false };
 }

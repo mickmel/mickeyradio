@@ -89,7 +89,7 @@ const programNames = { brain: "Brain Gym", curiosity: "Curiosity Radio", spanish
 const programDescriptions = { brain: "Your due Ripple Recall prompts, then fresh challenges.", curiosity: "Your questions and interests, explained.", spanish: "Review, a story, shadowing and conversation at your level.", people: "Who you're meeting today, from your calendar and notes." } as const;
 
 // One owner/day-stable edition per station; reuses an existing edition instead of regenerating.
-export async function prepareStationProgram(db: SupabaseClient<Database>, userId: string, station: ProgramStation, scheduled = false) {
+export async function prepareStationProgram(db: SupabaseClient<Database>, userId: string, station: ProgramStation, scheduled = false, priority: "now" | "preload" = "now") {
   const day = dailyMixDay();
   const id = await stationEpisodeId(userId, day, station);
   const existing = await db.from("episodes").select("id,audio_status,audio_path").eq("id", id).eq("user_id", userId).maybeSingle();
@@ -109,21 +109,24 @@ export async function prepareStationProgram(db: SupabaseClient<Database>, userId
     const remake = existing.data?.audio_status === "failed";
     const queued = scheduled
       ? await db.rpc("worker_enqueue_internal", { u: userId, eid: id, p_priority: "preload", p_remake: remake })
-      : await db.rpc("worker_enqueue", { p_episode: id, p_priority: "now", p_remake: remake });
+      : await db.rpc("worker_enqueue", { p_episode: id, p_priority: priority, p_remake: remake });
     if (queued.error) throw new Error("Narration could not be queued.");
   }
   return { episodeId: id, reason: null };
 }
 
 // Every station keeps at least one ready (or narrating) item so it can play immediately.
-export async function ensureStationsReady(db: SupabaseClient<Database>, userId: string) {
-  const rows = await db.from("episodes").select("station_id").eq("user_id", userId).eq("is_sample", false).neq("audio_status", "failed").is("podcast_feed_id", null);
+// internal=true only with the service client (morning job); web sessions use the owner-callable enqueue.
+export async function ensureStationsReady(db: SupabaseClient<Database>, userId: string, internal = false) {
+  const rows = await db.from("episodes").select("station_id,audio_status,created_at").eq("user_id", userId).eq("is_sample", false).neq("audio_status", "failed").is("podcast_feed_id", null);
   if (rows.error) throw new Error("Stations could not be checked.");
   const have = new Set((rows.data ?? []).map(r => r.station_id));
+  // Today's edition still waiting (e.g. its narration request never landed) is re-requested; enqueue is idempotent.
+  const stuck = new Set((rows.data ?? []).filter(r => r.audio_status === "waiting").map(r => r.station_id));
   const filled: string[] = [];
   for (const station of ["brain", "curiosity", "spanish", "people"] as const) {
-    if (have.has(station)) continue;
-    try { if ((await prepareStationProgram(db, userId, station, true)).episodeId) filled.push(station); }
+    if (have.has(station) && !stuck.has(station)) continue;
+    try { if ((await prepareStationProgram(db, userId, station, internal, "preload")).episodeId) filled.push(station); }
     catch { console.error("Station preload unavailable", { station }); }
   }
   if (!have.has("chapter")) {
