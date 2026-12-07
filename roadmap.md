@@ -1,5 +1,11 @@
 # MickeyRadio current work
 
+## Automatic 4 a.m. programming
+- [x] Durable owner-only daily preparation with per-source leases, bounded follow-up and DST-aware managed schedule (four daily callbacks; only Eastern 4/4:15 does work); service-scoped preload jobs reuse the home worker.
+- [x] Separate private saved daily mix and up-to-20-minute drive; real duration/speed budgets and event-driven audio readiness leave the active queue untouched.
+- [x] Timing/owner/duplicate rule tests, live Cloud claim/budget/audio-refresh fixtures, managed schedule inspection, browser pending/ready/play/queue/mobile controls and actual anonymous/non-Google denial passed. Published-runtime waitUntil smoke check passed.
+- [ ] Publish and observe the first real 4 a.m. run, home-worker completion and owner-session playback; schedule is active but its new callback needs publication.
+
 ## Chapter Walk retrieval
 - [x] Owner-only book/palace/chapter browsing and existing-recording import/play/queue, with safe missing-audio states; live 66-book library, Mark chapter and normal/deep audio reads passed.
 - [x] Replace outdated station and integration messages; privacy, deduplication, measured durations and passenger-safe exclusion tested. Browser fixtures exercised browsing, missing audio, import/play/queue, navigation retention and mobile layout; real anonymous/non-Google functions denied.

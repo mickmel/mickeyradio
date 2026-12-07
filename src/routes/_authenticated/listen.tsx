@@ -17,6 +17,7 @@ import {
 import drive from "@/assets/drive.asset.json";
 import { useRadio } from "@/components/radio-context";
 import { EpisodeCard } from "@/components/episode-card";
+import { MorningProgramsPanel } from "@/components/morning-programs-panel";
 import { stations, radioHead, buildDrive, timeLabel } from "@/lib/radio";
 import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/listen")({
@@ -171,6 +172,7 @@ function Index() {
           <ArrowRight size={15} />
         </button>
       </section>
+      <MorningProgramsPanel />
       <section className="home-section">
         <div className="section-heading">
           <div>

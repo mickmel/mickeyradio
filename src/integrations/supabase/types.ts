@@ -453,6 +453,82 @@ export type Database = {
         }
         Relationships: []
       }
+      morning_programs: {
+        Row: {
+          daily_ids: string[]
+          day: string
+          drive_ids: string[]
+          drive_seconds: number
+          playback_speed: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          daily_ids?: string[]
+          day: string
+          drive_ids?: string[]
+          drive_seconds?: number
+          playback_speed?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          daily_ids?: string[]
+          day?: string
+          drive_ids?: string[]
+          drive_seconds?: number
+          playback_speed?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      morning_source_jobs: {
+        Row: {
+          attempts: number
+          day: string
+          episode_id: string | null
+          lease: string | null
+          lease_until: string | null
+          source: string
+          state: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          day: string
+          episode_id?: string | null
+          lease?: string | null
+          lease_until?: string | null
+          source: string
+          state?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          day?: string
+          episode_id?: string | null
+          lease?: string | null
+          lease_until?: string | null
+          source?: string
+          state?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "morning_source_jobs_user_id_day_fkey"
+            columns: ["user_id", "day"]
+            isOneToOne: false
+            referencedRelation: "morning_programs"
+            referencedColumns: ["user_id", "day"]
+          },
+        ]
+      }
       playback_progress: {
         Row: {
           completed: boolean
@@ -839,6 +915,29 @@ export type Database = {
           podcast: boolean
           station_id: string
         }[]
+      }
+      morning_claim: {
+        Args: {
+          p_day: string
+          p_lease: string
+          p_owner: string
+          p_source: string
+        }
+        Returns: boolean
+      }
+      morning_finish: {
+        Args: {
+          p_day: string
+          p_episode?: string
+          p_lease: string
+          p_owner: string
+          p_source: string
+        }
+        Returns: boolean
+      }
+      morning_refresh: {
+        Args: { p_day: string; p_owner: string }
+        Returns: undefined
       }
       radio_google_identity_verified: {
         Args: Record<PropertyKey, never>

@@ -120,6 +120,20 @@
       "when": 1796610964114,
       "tag": "0016_listener_station_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796612331170,
+      "tag": "0017_automatic_morning_programming",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796612397734,
+      "tag": "0018_morning_optional_failed_episode",
+      "breakpoints": true
     }
   ]
 }

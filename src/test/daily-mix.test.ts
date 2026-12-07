@@ -9,7 +9,7 @@ import { prepareDailyMix } from "@/lib/daily-mix.server";
 
 function database() {
   const rows = new Map<string, Record<string, unknown>>();
-  const rpc = vi.fn(async () => ({ data: "job", error: null }));
+  const rpc = vi.fn(async (_name: string, _args: Record<string, unknown>) => ({ data: "job", error: null }));
   const db = {
     from: () => ({
       select: () => { let id = ""; const query = { eq: (column: string, value: string) => { if (column === "id") id = value; return query; }, maybeSingle: async () => ({ data: rows.get(id) ?? null, error: null }) }; return query; },
@@ -78,4 +78,12 @@ describe("Real daily mix", () => {
     await prepareDailyMix(database().db, "owner", true);
     expect(sources.fetch.mock.calls.every(([, options]) => !options.meetingContext)).toBe(true);
   });
+});
+it("scheduled source preparation reuses editions and uses only service-scoped preload enqueueing", async () => {
+  const { db, rpc, rows } = database();
+  await prepareDailyMix(db,"owner",false,{ source:"calendar",day:"2026-12-07" });
+  expect(rows.size).toBe(1);
+  expect(sources.owner).toHaveBeenCalledWith(db,"owner");
+  expect(rpc).toHaveBeenCalledWith("worker_enqueue_internal",expect.objectContaining({ u:"owner",p_priority:"preload",p_remake:false }));
+  expect(rpc.mock.calls.some(([name])=>name==="worker_enqueue")).toBe(false);
 });

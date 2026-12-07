@@ -25,6 +25,7 @@ import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStationsRouteImport } from './routes/_authenticated/stations'
 import { Route as AuthenticatedStationsStationIdRouteImport } from './routes/_authenticated/stations.$stationId'
+import { Route as ApiPublicJobsMorningProgrammingRouteImport } from './routes/api/public/jobs/morning-programming'
 import { Route as ApiPublicJobsVoiceNoteDeliveryRouteImport } from './routes/api/public/jobs/voice-note-delivery'
 import { Route as ApiPublicTelegramForwardRouteImport } from './routes/api/public/telegram/forward'
 import { Route as ApiPublicAiWorkerV1ClaimRouteImport } from './routes/api/public/ai-worker/v1/claim'
@@ -122,6 +123,12 @@ const AuthenticatedStationsStationIdRoute =
     id: '/$stationId',
     path: '/$stationId',
     getParentRoute: () => AuthenticatedStationsRoute,
+  } as any)
+const ApiPublicJobsMorningProgrammingRoute =
+  ApiPublicJobsMorningProgrammingRouteImport.update({
+    id: '/api/public/jobs/morning-programming',
+    path: '/api/public/jobs/morning-programming',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicJobsVoiceNoteDeliveryRoute =
   ApiPublicJobsVoiceNoteDeliveryRouteImport.update({
@@ -234,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stations': typeof AuthenticatedStationsRouteWithChildren
   '/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
+  '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/voice-note-delivery': typeof ApiPublicJobsVoiceNoteDeliveryRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
@@ -267,6 +275,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stations': typeof AuthenticatedStationsRouteWithChildren
   '/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
+  '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/voice-note-delivery': typeof ApiPublicJobsVoiceNoteDeliveryRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
@@ -302,6 +311,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/stations': typeof AuthenticatedStationsRouteWithChildren
   '/_authenticated/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
+  '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/voice-note-delivery': typeof ApiPublicJobsVoiceNoteDeliveryRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
@@ -337,6 +347,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
+    | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/voice-note-delivery'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stations'
     | '/stations/$stationId'
+    | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/voice-note-delivery'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
@@ -404,6 +416,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/stations'
     | '/_authenticated/stations/$stationId'
+    | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/voice-note-delivery'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
@@ -427,6 +440,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicJobsMorningProgrammingRoute: typeof ApiPublicJobsMorningProgrammingRoute
   ApiPublicJobsVoiceNoteDeliveryRoute: typeof ApiPublicJobsVoiceNoteDeliveryRoute
   ApiPublicTelegramForwardRoute: typeof ApiPublicTelegramForwardRoute
   ApiPublicAiWorkerV1ClaimRoute: typeof ApiPublicAiWorkerV1ClaimRoute
@@ -557,6 +571,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/stations/$stationId'
       preLoaderRoute: typeof AuthenticatedStationsStationIdRouteImport
       parentRoute: typeof AuthenticatedStationsRoute
+    }
+    '/api/public/jobs/morning-programming': {
+      id: '/api/public/jobs/morning-programming'
+      path: '/api/public/jobs/morning-programming'
+      fullPath: '/api/public/jobs/morning-programming'
+      preLoaderRoute: typeof ApiPublicJobsMorningProgrammingRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/voice-note-delivery': {
       id: '/api/public/jobs/voice-note-delivery'
@@ -737,6 +758,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicJobsMorningProgrammingRoute: ApiPublicJobsMorningProgrammingRoute,
   ApiPublicJobsVoiceNoteDeliveryRoute: ApiPublicJobsVoiceNoteDeliveryRoute,
   ApiPublicTelegramForwardRoute: ApiPublicTelegramForwardRoute,
   ApiPublicAiWorkerV1ClaimRoute: ApiPublicAiWorkerV1ClaimRoute,

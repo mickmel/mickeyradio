@@ -3,14 +3,15 @@ import type { Database } from "@/integrations/supabase/types";
 import { dailyMixDay, dailyMixEpisodeId, dailyMixSources } from "./daily-mix";
 import { fetchSource, requireSourceOwner } from "./content-sources.server";
 import { sourceNames } from "./content-sources";
+import type { ContentSource } from "./content-sources";
 
-export async function prepareDailyMix(db: SupabaseClient<Database>, userId: string, passengerSafe: boolean) {
-  const day = dailyMixDay();
+export async function prepareDailyMix(db: SupabaseClient<Database>, userId: string, passengerSafe: boolean, scheduled?: { source: ContentSource; day: string }) {
+  const day = scheduled?.day ?? dailyMixDay();
   const episodeIds: string[] = [];
   const warnings: string[] = [];
   if (!passengerSafe) await requireSourceOwner(db, userId);
   // Calendar-matched people are the owner's explicit auto-narration exception; unrelated notes remain review-first.
-  for (const source of dailyMixSources(passengerSafe)) {
+  for (const source of scheduled ? [scheduled.source] : dailyMixSources(passengerSafe)) {
     let stage = "edition-id";
     try {
       const id = await dailyMixEpisodeId(userId, day, source);
@@ -31,11 +32,13 @@ export async function prepareDailyMix(db: SupabaseClient<Database>, userId: stri
         if (saved.error) throw saved.error;
       }
       stage = "enqueue-audio";
-      const queued = await db.rpc("worker_enqueue", {
-        p_episode: id, p_priority: episodeIds.length === 0 ? "now" : "preload",
-        p_remake: existing.data?.audio_status === "failed" && !existing.data.audio_path && !existing.data.audio_url,
-      });
-      if (queued.error) throw queued.error;
+      if (!existing.data?.audio_path && !existing.data?.audio_url) {
+        const args = { p_episode: id, p_priority: scheduled ? "preload" : episodeIds.length === 0 ? "now" : "preload", p_remake: existing.data?.audio_status === "failed" };
+        const queued = scheduled
+          ? await db.rpc("worker_enqueue_internal", { u: userId, eid: id, p_priority: args.p_priority, p_remake: args.p_remake })
+          : await db.rpc("worker_enqueue", args);
+        if (queued.error) throw queued.error;
+      }
       episodeIds.push(id);
     } catch (error) {
       // Do not log or expose upstream private content. A retry recovers saved-but-unqueued scripts.
