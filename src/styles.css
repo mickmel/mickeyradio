@@ -1241,8 +1241,21 @@ input[type="range"] {
   gap: 15px;
   color: var(--muted-foreground);
 }
-.player-extras > button:first-child {
-  font-size: 10px;
+.playback-speed-select {
+  font-size: 12px;
+  color: var(--foreground);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.playback-speed-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 12px;
 }
 .player-extras > input {
   width: 69px;

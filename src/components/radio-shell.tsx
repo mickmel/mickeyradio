@@ -305,12 +305,7 @@ function Player() {
         </div>
       </div>
       <div className="player-extras">
-        <button
-          aria-label="Playback speed"
-          onClick={() => r.setSpeed(r.speed >= 2 ? 1 : r.speed + 0.25)}
-        >
-          {r.speed}×
-        </button>
+        <PlaybackSpeed />
         <Volume2 size={18} />
         <input
           aria-label="Volume"
@@ -335,6 +330,7 @@ function Player() {
       {expanded && (
         <div className="player-options">
           <h3>Now playing</h3>
+          <label className="playback-speed-label">Playback speed <PlaybackSpeed /></label>
           <p>{e?.description ?? "Select an episode to start listening."}</p>
           {e?.sourceUrl && (
             <a href={e.sourceUrl} target="_blank" rel="noreferrer">
@@ -371,4 +367,11 @@ function Player() {
       )}
     </div>
   );
+}
+function PlaybackSpeed() {
+  const r = useRadio();
+  const speeds = [...new Set([0.5, 0.75, 1, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.7, 1.75, 1.8, 1.9, 2, r.speed])].sort((a, b) => a - b);
+  return <select className="playback-speed-select" aria-label="Playback speed" value={r.speed} onChange={event => r.setSpeed(Number(event.target.value))}>
+    {speeds.map(speed => <option key={speed} value={speed}>{speed}×</option>)}
+  </select>;
 }
