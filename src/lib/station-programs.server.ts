@@ -68,11 +68,11 @@ async function spanishScript(db: SupabaseClient<Database>, userId: string) {
   const body = await generateText(
     `You host Spanish Radio, a friendly daily Spanish lesson for one English-speaking adult learner listening while driving. ${spokenRules} Level: ${spanishLevelGuide(level)} Write five segments, each introduced briefly in English:
 1. Review drill: six useful words or phrases for this level. For each: say the English, then "... Say it in Spanish. ..." then the Spanish twice.
-2. Short story: about 150 words of Spanish at this level, then a two-sentence English recap.
+2. Story, built in pieces: a simple story of about 150 Spanish words told in five or six short chunks of one or two sentences. After each chunk, give a brief English bridge that explains what just happened and points out one key word or phrase from that chunk (for example: "So Ana missed the bus. 'Perdió el autobús' means she missed the bus."), then move on. Keep the plot simple and connected so each chunk builds on the last. Finish by saying "Now the whole story, all in Spanish." and replay the complete story in Spanish, slightly slower, with no English.
 3. Shadowing: five short sentences from the story. Say each slowly, then "... Repite. ..." then at normal speed.
 4. Conversation warm-up: ask four simple questions in Spanish, each followed by "... ..." for the listener to answer aloud, then one sample answer.
 5. Spanish for today: three practical sentences about an ordinary morning (no invented personal events), each in Spanish then English.
-Under 1100 words. Use neutral Latin American Spanish.`,
+Under 1300 words. Use neutral Latin American Spanish.`,
     [`Story theme: ${topics.length ? topics[day % topics.length] : "everyday life"}. Vary vocabulary from previous days (day number ${day}).`, sofiaInput].filter(Boolean).join("\n"),
   );
   return body ? `Welcome to Spanish Radio. ¡Bienvenido!\n\n${body}\n\n${sofia?.reviews.length ? "Listening here doesn't count as a review in Hola, Sofia. " : ""}¡Hasta mañana! That's Spanish Radio for today.` : "";
