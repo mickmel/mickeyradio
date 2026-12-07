@@ -56,3 +56,4 @@ use the editor.
 - Daily mix source order is calendar, weather, then capped news; Calendar guest names exclude self, resources and declines, and never imply attendance. Why: personal agenda leads without inventing people context.
 - Automatic meeting context lives in meeting-context.server.ts: bounded exact full-name matches only, reject namesakes/incomplete search pages, and append existing context only to personal Calendar editions. Why: owner-approved meeting preparation must not guess identities or leak into passenger queues.
 - Daily-mix failure logs record the source, operation stage and error code, never provider bodies or database error details. Why: retries must be diagnosable without exposing private content.
+- Source HTTP reads use fetchSourceResponse with manual redirects and explicit 3xx rejection. Why: the deployed runtime rejects redirect:error without a compatibility flag, while following redirects could leak credentials or bypass host validation.

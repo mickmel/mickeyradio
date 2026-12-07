@@ -2,6 +2,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { boundedText } from "./content-sources.server";
 import { notesRequest, notesPage, peoplePage, noteDetail, personDetail } from "./mickeynotes";
 import type { z } from "zod";
+import { fetchSourceResponse } from "./source-fetch.server";
 
 export async function readMickeyNotes(input: z.infer<typeof notesRequest>) {
   const data = notesRequest.parse(input);
@@ -13,7 +14,7 @@ export async function readMickeyNotes(input: z.infer<typeof notesRequest>) {
   const url = new URL(`https://connector-gateway.lovable.dev/udc_mickeynotes/${path}`);
   if (!data.id) { url.searchParams.set("limit", "10"); if (data.q) url.searchParams.set("q", data.q); }
   if (data.cursor && !(data.id && data.kind === "people")) url.searchParams.set("cursor", data.cursor);
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${gatewayKey}`, "X-Connection-Api-Key": key }, redirect: "error", signal: AbortSignal.timeout(15000) });
+  const response = await fetchSourceResponse(url, { headers: { Authorization: `Bearer ${gatewayKey}`, "X-Connection-Api-Key": key }, signal: AbortSignal.timeout(15000) });
   if (!response.ok) {
     // The upstream body can contain personal information; never log it.
     throw new Error(`MickeyNotes could not complete this read (${response.status}).`);

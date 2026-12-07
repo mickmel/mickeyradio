@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
+import { fetchSourceResponse } from "./source-fetch.server";
 import {
   calendarLine,
   formatDraft,
@@ -37,9 +38,8 @@ export async function connectorJson(service: string, keyName: string, path: stri
   const apiKey = process.env["LOVABLE_API_KEY"];
   const connectionKey = process.env[keyName];
   if (!apiKey || !connectionKey) throw new Error(`${service} connection is not configured.`);
-  const response = await fetch(`https://connector-gateway.lovable.dev/${service}/${path}`, {
+  const response = await fetchSourceResponse(`https://connector-gateway.lovable.dev/${service}/${path}`, {
     method: body ? "POST" : "GET",
-    redirect: "error",
     signal: AbortSignal.timeout(15000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -113,11 +113,10 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
             `--${boundary}\r\nContent-Type: application/http\r\n\r\nGET /gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&fields=id,payload/headers HTTP/1.1\r\n\r\n`,
         )
         .join("") + `--${boundary}--\r\n`;
-    const response = await fetch(
+    const response = await fetchSourceResponse(
       "https://connector-gateway.lovable.dev/google_mail/batch/gmail/v1",
       {
         method: "POST",
-        redirect: "error",
         signal: AbortSignal.timeout(15000),
         headers: {
           Authorization: `Bearer ${process.env["LOVABLE_API_KEY"]}`,
@@ -219,9 +218,8 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
       .parse(
         JSON.parse(
           await boundedText(
-            await fetch("https://api.weather.gov/points/33.9526,-84.5499", {
+            await fetchSourceResponse("https://api.weather.gov/points/33.9526,-84.5499", {
               headers,
-              redirect: "error",
               signal: AbortSignal.timeout(15000),
             }),
           ),
@@ -251,9 +249,8 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
       .parse(
         JSON.parse(
           await boundedText(
-            await fetch(forecast, {
+            await fetchSourceResponse(forecast, {
               headers,
-              redirect: "error",
               signal: AbortSignal.timeout(15000),
             }),
           ),
@@ -271,8 +268,7 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
     );
   }
   const xml = await boundedText(
-    await fetch("https://feeds.arstechnica.com/arstechnica/index", {
-      redirect: "error",
+    await fetchSourceResponse("https://feeds.arstechnica.com/arstechnica/index", {
       signal: AbortSignal.timeout(15000),
     }),
   );

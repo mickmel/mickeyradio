@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { parsePlanetMoney } from "./podcasts";
+import { fetchSourceResponse } from "./source-fetch.server";
 export async function importPodcast(db: SupabaseClient<Database>, userId: string) {
-  const response = await fetch("https://feeds.npr.org/510289/podcast.xml", {
-    redirect: "error",
+  const response = await fetchSourceResponse("https://feeds.npr.org/510289/podcast.xml", {
     headers: { Accept: "application/rss+xml, application/xml" },
   });
   if (!response.ok || !response.body) throw new Error("The publisher feed is unavailable.");
