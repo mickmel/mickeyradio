@@ -1,4 +1,5 @@
 // Client-safe helpers for the daily Brain Gym and Curiosity Radio editions.
+import { recallAudioEligible } from "./ripple-recall";
 export type ProgramStation = "brain" | "curiosity" | "spanish";
 
 export const spanishLevels = [
@@ -12,7 +13,8 @@ export type SpanishLevel = (typeof spanishLevels)[number]["id"];
 export const spanishLevelGuide = (level: string) => (spanishLevels.find(l => l.id === level) ?? spanishLevels[0]).guide;
 
 export async function stationEpisodeId(userId: string, day: string, station: ProgramStation) {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`station-program:v1:${station}:${userId}:${day}`));
+  const version = station === "brain" ? "v2" : "v1";
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`station-program:${version}:${station}:${userId}:${day}`));
   const hex = Array.from(new Uint8Array(hash)).map(n => n.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
@@ -21,7 +23,7 @@ const clean = (v: string, max: number) => v.replace(/<[^>]*>/g, " ").replace(/ht
 
 // Due prompts are read aloud with a pause before the answer; listening never grades them.
 export function recallSegment(items: { prompt: string | null; answer: string | null; deck_name: string }[]) {
-  const usable = items.map(i => ({ prompt: clean(i.prompt ?? "", 400), answer: clean(i.answer ?? "", 400), deck: clean(i.deck_name, 80) })).filter(i => i.prompt && i.answer).slice(0, 8);
+  const usable = items.filter(recallAudioEligible).map(i => ({ prompt: clean(i.prompt ?? "", 400), answer: clean(i.answer ?? "", 400), deck: clean(i.deck_name, 80) })).filter(i => i.prompt && i.answer).slice(0, 8);
   if (!usable.length) return "";
   return [
     `First, ${usable.length === 1 ? "one prompt" : `${usable.length} prompts`} due in Ripple Recall. Try to answer each before I do.`,

@@ -35,6 +35,23 @@ describe("Ripple Recall read-only retrieval", () => {
     expect(recallText('<b>Existing</b> &amp; answer<img src="https://example.com/private.jpg">')).toBe("Existing & answer");
     expect(recallText(null)).toBe("");
   });
+  it("excludes whole image cards on either side while preserving text cards and pagination", async () => {
+    vi.stubEnv("LOVABLE_API_KEY", "test"); vi.stubEnv("UDC_RIPPLE_RECALL_API_KEY", "test");
+    const item = { kind: "card", id, cloze_ord: 0, item_type: "basic", deck_id: id, deck_name: "Fixture", due: "2026-12-07", title: null, context: null, position: null, prompt: "Text question", answer: "Text answer" };
+    mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ as_of: "2026-12-07", items: [
+      item,
+      { ...item, prompt: 'Identify this <IMG src="https://example.com/photo.jpg">' },
+      { ...item, answer: 'Text answer <img src="/photo.jpg">' },
+      { ...item, prompt: "![photo](https://example.com/photo.jpg)" },
+      { ...item, prompt: "![photo][reference]" },
+      { ...item, answer: "x".repeat(4000) },
+    ], next_cursor: "next-page" })));
+    const result = await readRippleRecall({ kind: "due" });
+    expect(result.kind).toBe("due");
+    if (result.kind !== "due") throw new Error("Expected due page");
+    expect(result.page.items).toEqual([item]);
+    expect(result.page.next_cursor).toBe("next-page");
+  });
   it("does not expose provider error bodies", async () => {
     vi.stubEnv("LOVABLE_API_KEY", "test"); vi.stubEnv("UDC_RIPPLE_RECALL_API_KEY", "test");
     mocks.fetch.mockResolvedValue(new Response("Private provider content", { status: 401 }));
