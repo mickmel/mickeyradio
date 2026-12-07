@@ -43,6 +43,7 @@ type RadioState = {
   previous: () => void;
   setSpeed: (n: number) => void;
   podcastSpeed: number;
+  recent: Episode[];
   otherSpeed: number;
   setPodcastSpeed: (n: number) => void;
   setOtherSpeed: (n: number) => void;
@@ -522,6 +523,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       else { setSpeedState(n); void updatePreference({ playback_speed: n }); }
     },
     podcastSpeed,
+    recent: (data.data?.progress ?? []).filter(p => p.completed).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map(p => episodes.find(e => e.id === p.episode_id)).filter((e): e is Episode => !!e && !queue.some(q => q.id === e.id)).slice(0, 20),
     otherSpeed,
     setPodcastSpeed: (n) => { setPodcastSpeedState(n); void updatePreference({ podcast_playback_speed: n }); },
     setOtherSpeed: (n) => { setSpeedState(n); void updatePreference({ playback_speed: n }); },
@@ -605,8 +607,16 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         onEnded={() => {
           void persist();
           if (previewMode.current) { previewEnd.current = null; setPlaying(false); return; }
-          if (current) downloads.played(current.id);
-          next();
+          if (!current) return;
+          downloads.played(current.id);
+          const ended = current;
+          const idx = queue.findIndex((e) => e.id === ended.id);
+          const target = idx >= 0 ? queue[idx + 1] : undefined;
+          const remaining = queue.filter((e) => e.id !== ended.id);
+          setQueueState(remaining); stateRef.current.queue = remaining;
+          void persist(false, true);
+          void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
+          if (target) play(target); else { audio.current?.pause(); setPlaying(false); }
         }}
         onError={() => {
           if (current?.audio) {

@@ -118,6 +118,29 @@ function Queue() {
           </Link>
         </div>
       )}
+      {r.recent.length > 0 && (
+        <section className="settings-panel" aria-labelledby="recent-heading">
+          <h2 id="recent-heading">Recently listened</h2>
+          <div className="queue-list">
+            {r.recent.map((e) => (
+              <article className="queue-row" key={e.id}>
+                <span />
+                <span />
+                <img src={e.artwork ?? stationFor(e.stationId).art} width={64} height={64} alt="" loading="lazy" />
+                <div>
+                  <span className={`eyebrow tone-${stationFor(e.stationId).accent}`}>{e.publisher ?? stationFor(e.stationId).name}</span>
+                  <h3>{e.title}</h3>
+                  <p>{e.duration ? timeLabel(e.duration) : "Duration on playback"}</p>
+                </div>
+                <div className="queue-row-actions">
+                  <button aria-label={`Play ${e.title} again`} onClick={() => r.play(e)}><Play size={18} /></button>
+                  <button aria-label={`Add ${e.title} back to queue`} onClick={() => r.addToQueue(e)}><ListMusic size={17} /></button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
