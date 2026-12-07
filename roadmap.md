@@ -2,7 +2,7 @@
 
 ## Real daily mix
 - [x] Calendar and named meeting guests lead, weather follows, news capped to one headline; live Calendar and capped-news retrieval checked, 73 tests pass.
-- [ ] MickeyNotes meeting-person context awaits the owner's choice of automatic preparation versus review-first; current mix includes only guest names actually supplied by Calendar.
+- [x] Automatically prepare private MickeyNotes context for up to four exact, unambiguous named Calendar guests; matching, missing outcomes, guest filtering and passenger-safe exclusion tested; real read-only people preparation checked. The next full mix still needs the owner's listening check.
 - [x] Natural briefing formatting removes retrieval/publication timestamps and feed entities; useful appointment dates remain conversational. All 72 tests pass; corrected real headlines retrieved.
 - [ ] Relay Worker has claimed the corrected technology remake; replacement completion and the owner's listening check remain pending.
 - [x] Replace sample playback with fresh connected-source briefings, reuse each day's edition, and send audio jobs to Relay Worker; 69 tests pass and fixture controls checked.

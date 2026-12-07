@@ -92,7 +92,7 @@ export async function requireSourceOwner(db: SupabaseClient<Database>, userId: s
       throw new Error("Personal sources are already bound to a different account.");
   }
 }
-export async function fetchSource(source: ContentSource, options: { headlineLimit?: number } = {}) {
+export async function fetchSource(source: ContentSource, options: { headlineLimit?: number; meetingContext?: boolean } = {}) {
   if (source === "gmail") {
     const list = z
       .object({ messages: z.array(z.object({ id: z.string() })).optional() })
@@ -194,13 +194,20 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
           `calendar/v3/calendars/primary/events?${params}`,
         ),
       );
-    return formatDraft(
+    const draft = formatDraft(
       source,
       data.items?.length
         ? data.items.map(calendarLine)
         : ["No events returned for the next 24 hours."],
       (data.items ?? []).flatMap((e) => (e.htmlLink?.startsWith("https://") ? [e.htmlLink] : [])),
     );
+    if (options.meetingContext) {
+      const names = (data.items ?? []).flatMap(e => (e.attendees ?? []).filter(a => !a.self && !a.resource && a.responseStatus !== "declined").flatMap(a => a.displayName ? [a.displayName] : []));
+      const { prepareMeetingContext } = await import("./meeting-context.server");
+      const context = await prepareMeetingContext(names);
+      if (context) draft.script = `${draft.script}\n\n${context}`.slice(0, 8000);
+    }
+    return draft;
   }
   if (source === "weather") {
     const headers = {

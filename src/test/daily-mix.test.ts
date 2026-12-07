@@ -64,4 +64,13 @@ describe("Real daily mix", () => {
     await expect(prepareDailyMix(db, "other", false)).rejects.toThrow("owner denied");
     expect(sources.fetch).not.toHaveBeenCalled();
   });
+  it("auto-prepares meeting context only in the private calendar briefing", async () => {
+    const privateDb = database();
+    await prepareDailyMix(privateDb.db, "owner", false);
+    expect(sources.fetch).toHaveBeenCalledWith("calendar", { headlineLimit: 1, meetingContext: true });
+    expect([...privateDb.rows.values()].filter(r => r["privacy"] === "personal")).toHaveLength(1);
+    sources.fetch.mockClear();
+    await prepareDailyMix(database().db, "owner", true);
+    expect(sources.fetch.mock.calls.every(([, options]) => !options.meetingContext)).toBe(true);
+  });
 });

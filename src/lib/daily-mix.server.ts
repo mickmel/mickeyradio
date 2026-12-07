@@ -9,14 +9,14 @@ export async function prepareDailyMix(db: SupabaseClient<Database>, userId: stri
   const episodeIds: string[] = [];
   const warnings: string[] = [];
   if (!passengerSafe) await requireSourceOwner(db, userId);
-  // Fixed connected sources only. MickeyNotes stays review-first and is never auto-narrated.
+  // Calendar-matched people are the owner's explicit auto-narration exception; unrelated notes remain review-first.
   for (const source of dailyMixSources(passengerSafe)) {
     try {
       const id = await dailyMixEpisodeId(userId, day, source);
       const existing = await db.from("episodes").select("id,audio_status,audio_path,audio_url").eq("id", id).eq("user_id", userId).maybeSingle();
       if (existing.error) throw existing.error;
       if (!existing.data) {
-        const draft = await fetchSource(source, { headlineLimit: 1 });
+        const draft = await fetchSource(source, { headlineLimit: 1, ...(source === "calendar" ? { meetingContext: true } : {}) });
         const saved = await db.from("episodes").upsert({
           id, user_id: userId, title: `Daily Mix · ${day} · ${sourceNames[source]}`,
           station_id: draft.stationId, description: "A real source briefing, narrated by your home PC. Source facts only; no invented details.",
