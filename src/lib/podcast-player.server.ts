@@ -2,15 +2,37 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { boundedText } from "./content-sources.server";
 import { fetchSourceResponse } from "./source-fetch.server";
-import { parsePodcastResponse, publicPodcastUrl, podcastSourceGuid } from "./podcast-player";
+import { parsePodcastResponse, parsePodcastReaderSnapshot, publicPodcastUrl, podcastSourceGuid } from "./podcast-player";
+
+export class PodcastReaderUnavailable extends Error {}
+
+export async function readPodcastForImport(url: string, snapshot?: string) {
+  // Browser snapshots are untrusted public metadata: revalidate size, identity,
+  // enclosures and content before any owner-scoped write. Never fetch their URLs.
+  if (snapshot !== undefined) return parsePodcastReaderSnapshot(url, snapshot);
+  try { return await readPublicPodcast(url); }
+  catch (error) {
+    if (!(error instanceof PodcastReaderUnavailable)) throw error;
+    return null;
+  }
+}
 
 export async function readPublicPodcast(url: string) {
   // Only contact this fixed public reader. Never server-fetch user-supplied hosts,
   // so DNS rebinding and redirects cannot reach MickeyRadio's private network.
   const endpoint = new URL("https://api.rss2json.com/v1/api.json");
   endpoint.searchParams.set("rss_url", publicPodcastUrl(url));
-  const response = await fetchSourceResponse(endpoint, { signal: AbortSignal.timeout(20000) });
-  if (!response.ok) { await response.body?.cancel(); throw new Error("The public feed reader could not retrieve this podcast. Try again later."); }
+  let response: Response;
+  try { response = await fetchSourceResponse(endpoint, { signal: AbortSignal.timeout(20000) }); }
+  catch {
+    console.warn("Podcast reader unavailable", { stage: "request" });
+    throw new PodcastReaderUnavailable("The public feed reader could not retrieve this podcast. Try again later.");
+  }
+  if (!response.ok) {
+    console.warn("Podcast reader unavailable", { stage: "response", status: response.status });
+    await response.body?.cancel();
+    throw new PodcastReaderUnavailable("The public feed reader could not retrieve this podcast. Try again later.");
+  }
   try { return parsePodcastResponse(JSON.parse(await boundedText(response, 3000000))); }
   catch { throw new Error("No supported public podcast feed was returned. Check the RSS address and try again."); }
 }

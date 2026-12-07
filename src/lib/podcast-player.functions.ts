@@ -1,16 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireRadioOwner } from "./radio-access-middleware";
-import { addFeedInput, feedIdInput, inboxInput, podcastActionInput } from "./podcast-player";
+import { addFeedWithReaderInput, refreshFeedInput, feedIdInput, inboxInput, podcastActionInput } from "./podcast-player";
 
 export const listPodcastFeeds = createServerFn({ method: "GET" }).middleware([requireRadioOwner]).handler(async ({ context }) => {
   setResponseHeader("Cache-Control", "private, no-store");
   const result = await context.supabase.from("podcast_feeds").select("id,url,title,last_refreshed_at").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(200);
   if (result.error) throw new Error("Your subscribed feeds could not be loaded."); return result.data;
 });
-export const addPodcastFeed = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(addFeedInput).handler(async ({ data, context }) => {
-  const { readPublicPodcast, syncPodcastFeed } = await import("./podcast-player.server");
-  const content = await readPublicPodcast(data.url);
+export const addPodcastFeed = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(addFeedWithReaderInput).handler(async ({ data, context }) => {
+  const { readPodcastForImport, syncPodcastFeed } = await import("./podcast-player.server");
+  const content = await readPodcastForImport(data.url, data.readerResponse);
+  if (!content) return { requiresBrowserRead: true as const, url: data.url };
   if (!content.episodes.length) throw new Error("No playable episodes were found in this feed.");
   const existing = await context.supabase.from("podcast_feeds").select("id,url").eq("user_id", context.userId).eq("url", data.url).maybeSingle();
   if (existing.error) throw new Error("Your subscriptions could not be checked.");
@@ -21,10 +22,13 @@ export const addPodcastFeed = createServerFn({ method: "POST" }).middleware([req
   }
   return syncPodcastFeed(context.supabase, context.userId, feed, content);
 });
-export const refreshPodcastFeed = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(feedIdInput).handler(async ({ data, context }) => {
+export const refreshPodcastFeed = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(refreshFeedInput).handler(async ({ data, context }) => {
   const feed = await context.supabase.from("podcast_feeds").select("id,url").eq("id", data.id).eq("user_id", context.userId).single();
   if (feed.error) throw new Error("This subscription could not be found.");
-  const { syncPodcastFeed } = await import("./podcast-player.server"); return syncPodcastFeed(context.supabase, context.userId, feed.data);
+  const { readPodcastForImport, syncPodcastFeed } = await import("./podcast-player.server");
+  const content = await readPodcastForImport(feed.data.url, data.readerResponse);
+  if (!content) return { requiresBrowserRead: true as const, url: feed.data.url };
+  return syncPodcastFeed(context.supabase, context.userId, feed.data, content);
 });
 export const removePodcastFeed = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(feedIdInput).handler(async ({ data, context }) => {
   const result = await context.supabase.from("podcast_feeds").delete().eq("id", data.id).eq("user_id", context.userId);

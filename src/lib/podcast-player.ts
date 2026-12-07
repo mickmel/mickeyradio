@@ -12,7 +12,10 @@ export function publicPodcastUrl(value: string) {
   return url.toString();
 }
 export const addFeedInput = z.object({ url: z.string().min(1).max(2000).transform(publicPodcastUrl) });
+const readerSnapshot = z.string().min(1).max(3000000).optional();
+export const addFeedWithReaderInput = addFeedInput.extend({ readerResponse: readerSnapshot });
 export const feedIdInput = z.object({ id: z.string().uuid() });
+export const refreshFeedInput = feedIdInput.extend({ readerResponse: readerSnapshot });
 export const podcastActionInput = z.object({ id: z.string().uuid(), action: z.enum(["new", "queued", "archived"]) });
 export const inboxInput = z.object({ state: z.enum(["new", "queued", "archived"]), page: z.number().int().min(0).max(10000).default(0) });
 export function podcastSourceGuid(url: string, guid: string) { return `podcast:${JSON.stringify([publicPodcastUrl(url), guid])}`; }
@@ -32,6 +35,13 @@ export function parsePodcastResponse(value: unknown) {
       artwork: safeUrl(e.thumbnail) ?? safeUrl(parsed.feed.image), sourceUrl: safeUrl(e.link), publishedAt: Number.isFinite(date) ? new Date(date).toISOString() : null }];
   }).sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")).slice(0, 10);
   return { title: spokenText(parsed.feed.title), episodes };
+}
+export function parsePodcastReaderSnapshot(url: string, text: string) {
+  if (new TextEncoder().encode(text).byteLength > 3000000) throw new Error("Podcast response exceeded the safe limit.");
+  const value: unknown = JSON.parse(text);
+  const identity = z.object({ feed: z.object({ url: z.string().max(2000).transform(publicPodcastUrl) }) }).parse(value);
+  if (identity.feed.url !== publicPodcastUrl(url)) throw new Error("The reader returned a different podcast feed. Try again.");
+  return parsePodcastResponse(value);
 }
 export function reorderQueue<T extends { id: string }>(queue: T[], source: string, target: string) {
   const from = queue.findIndex(e => e.id === source), to = queue.findIndex(e => e.id === target);

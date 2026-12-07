@@ -8,6 +8,7 @@
 - [ ] Publish and test Chrome app handoff, real AAC car capture, Android Auto browsing/playback/progress and real note delivery on the owner’s physical Android device.
 
 ## Podcast player and listening clips
+- [x] Browser-reader fallback for subscribe, refresh and refresh-all checked with the real Tech Talk Y'all feed and simulated private saves; snapshot identity/size/URL validation and actual unauthorized denial passed. Real owner save still requires publication and the owner's Google session.
 - [x] Manual public RSS subscriptions; latest 10 episodes per new feed and bounded refresh, with a unified new/queued/archived inbox.
 - [x] Private atomic archive-or-queue curation; drag reorder with native touch and keyboard alternatives checked in the browser.
 - [x] One-tap source-time clips for all playable audio, private thoughts, exact replay and 15-second-before/30-second-after contextual replay; browser fixture confirmed 123.456-second marker and playback stopping.

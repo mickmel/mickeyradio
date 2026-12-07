@@ -7,6 +7,7 @@ import { addPodcastFeed, listPodcastFeeds, listPodcastInbox, refreshPodcastFeed,
 import { radioHead, timeLabel, stationFor } from "@/lib/radio";
 import { useRadio } from "@/components/radio-context";
 import { curatedQueue } from "@/lib/podcast-player";
+import { importWithBrowserFallback } from "@/lib/podcast-reader";
 const feedOptions = () => queryOptions({ queryKey: ["podcast-feeds"], queryFn: () => listPodcastFeeds() });
 const inboxOptions = (state: "new" | "queued" | "archived", page: number) => queryOptions({ queryKey: ["podcast-inbox", state, page], queryFn: () => listPodcastInbox({ data: { state, page } }) });
 export const Route = createFileRoute("/_authenticated/podcasts")({
@@ -24,12 +25,13 @@ function Podcasts() {
   const [url, setUrl] = useState(""); const [status, setStatus] = useState("");
   const add = useServerFn(addPodcastFeed), refresh = useServerFn(refreshPodcastFeed), remove = useServerFn(removePodcastFeed), curate = useServerFn(curatePodcastEpisode);
   function invalidate() { void qc.invalidateQueries({ queryKey: ["podcast-feeds"] }); void qc.invalidateQueries({ queryKey: ["podcast-inbox"] }); r.refresh(); }
-  const addMutation = useMutation({ mutationFn: add, retry: false, onSuccess: result => { setUrl(""); setStatus(result.message); invalidate(); } });
-  const refreshMutation = useMutation({ mutationFn: refresh, retry: false, onSuccess: result => { setStatus(result.message); invalidate(); } });
+  const addMutation = useMutation({ mutationFn: (input: { data: { url: string; readerResponse?: string } }) => importWithBrowserFallback(input.data, data => add({ data })), retry: false, onSuccess: result => { setUrl(""); setStatus(result.message); invalidate(); } });
+  const refreshWithFallback = (data: { id: string; readerResponse?: string }) => importWithBrowserFallback(data, input => refresh({ data: input }));
+  const refreshMutation = useMutation({ mutationFn: (input: { data: { id: string } }) => refreshWithFallback(input.data), retry: false, onSuccess: result => { setStatus(result.message); invalidate(); } });
   const removeMutation = useMutation({ mutationFn: remove, retry: false, onSuccess: result => { setStatus(result.message); invalidate(); } });
   const allMutation = useMutation({ mutationFn: async () => {
     let added = 0, failed = 0;
-    for (const feed of feeds) { try { added += (await refresh({ data: { id: feed.id } })).added; } catch { failed++; } }
+    for (const feed of feeds) { try { added += (await refreshWithFallback({ id: feed.id })).added; } catch { failed++; } }
     return `${added} new episodes added.${failed ? ` ${failed} feed${failed === 1 ? "" : "s"} could not refresh; retry individually below.` : " All feeds checked."}`;
   }, retry: false, onSuccess: result => { setStatus(result); invalidate(); } });
   const curateMutation = useMutation({ mutationFn: curate, retry: false, onSuccess: result => {
