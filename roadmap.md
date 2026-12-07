@@ -1,5 +1,11 @@
 # MickeyRadio current work
 
+## Global voice notes
+- [x] Root microphone shortcut, bounded in-app recording, owner-only transcription and durable private kept notes.
+- [x] Native browser recorder and fixture capture flow checked on desktop/mobile; microphone-denied fallback and navigation retention passed. Real non-personal speech transcription passed. Cloud fixture persistence and same-ID retry verified; fixture removed. Anonymous/non-Google private calls denied.
+- [ ] MickeyNotes create-only capture endpoint and a separate authorized connection are required before notes can be delivered there; existing sharing connection remains read-only.
+- [ ] Native Android Auto capture remains future work, not delivered by the web microphone.
+
 ## Ripple Recall controls
 - [x] Add owner-only subscribed-deck and due-content browsing with bounded pagination and text-only answers.
 - [x] Real decks and due reads passed; read-only rules and anonymous/non-Google denial checked. Browser fixtures verified selection, answer disclosure, pagination, refresh and mobile layout.

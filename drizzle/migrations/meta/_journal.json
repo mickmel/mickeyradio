@@ -78,6 +78,13 @@
       "when": 1796602128868,
       "tag": "0010_mickeynotes_private_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796604706464,
+      "tag": "0011_private_voice_note_drafts",
+      "breakpoints": true
     }
   ]
 }

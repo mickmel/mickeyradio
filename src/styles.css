@@ -2604,3 +2604,21 @@ input[type="range"] {
 .worker-waiting-player { position: absolute; bottom: 100%; left: 0; right: 0; background: var(--sidebar); border-top: 1px solid var(--border); padding: 10px 24px; display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 12px; color: var(--primary); }
 .worker-waiting-player button { font-size: 11px; text-decoration: underline; }
 @media(max-width:760px) { .home-worker-panel .setting-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; } }
+.voice-note-shortcut {
+  position: fixed; right: 24px; bottom: 126px; z-index: 60;
+  width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primary); color: var(--primary-foreground); border: 1px solid var(--border);
+  box-shadow: 0 6px 24px var(--background); cursor: pointer;
+}
+.voice-note-shortcut:focus-visible { outline: 3px solid var(--foreground); outline-offset: 4px; }
+.voice-note-dialog { z-index: 90; width: calc(100% - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; border-color: var(--border); border-radius: 14px; }
+.voice-note-dialog .notice-panel { padding: 14px; font-size: 12px; margin: 0; }
+.voice-note-dialog [role="status"] { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted-foreground); }
+.voice-note-dialog [role="alert"] { color: var(--destructive); font-size: 13px; }
+.voice-note-text { display: grid; gap: 8px; font-size: 12px; }
+.voice-note-text textarea { width: 100%; min-height: 110px; border: 1px solid var(--border); border-radius: 8px; background: var(--secondary); color: var(--foreground); padding: 12px; resize: vertical; }
+.voice-note-recording { display: grid; justify-items: center; gap: 14px; padding: 14px; color: var(--primary); }
+.voice-note-dialog details { font-size: 12px; }
+.voice-note-dialog summary { cursor: pointer; padding: 10px 0; }
+.voice-note-dialog details article { border-top: 1px solid var(--border); padding: 14px 0; overflow-wrap: anywhere; }
+@media (max-width:760px) { .voice-note-shortcut { right: 18px; bottom: 160px; } }

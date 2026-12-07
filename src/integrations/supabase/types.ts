@@ -521,6 +521,28 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_note_drafts: {
+        Row: {
+          created_at: string
+          id: string
+          transcript: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          transcript: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          transcript?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       worker_tokens: {
         Row: {
           app_version: string | null
