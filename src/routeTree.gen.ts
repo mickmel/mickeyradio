@@ -29,6 +29,7 @@ import { Route as ApiAudioDownloadEpisodeIdRouteImport } from './routes/api/audi
 import { Route as ApiPublicJobsMorningProgrammingRouteImport } from './routes/api/public/jobs/morning-programming'
 import { Route as ApiPublicJobsPodcastRefreshRouteImport } from './routes/api/public/jobs/podcast-refresh'
 import { Route as ApiPublicJobsPodcastRefreshFeedRouteImport } from './routes/api/public/jobs/podcast-refresh-feed'
+import { Route as ApiPublicJobsStationReadinessRouteImport } from './routes/api/public/jobs/station-readiness'
 import { Route as ApiPublicJobsVoiceNoteDeliveryRouteImport } from './routes/api/public/jobs/voice-note-delivery'
 import { Route as ApiPublicTelegramForwardRouteImport } from './routes/api/public/telegram/forward'
 import { Route as ApiPublicAiWorkerV1ClaimRouteImport } from './routes/api/public/ai-worker/v1/claim'
@@ -153,6 +154,12 @@ const ApiPublicJobsPodcastRefreshFeedRoute =
   ApiPublicJobsPodcastRefreshFeedRouteImport.update({
     id: '/api/public/jobs/podcast-refresh-feed',
     path: '/api/public/jobs/podcast-refresh-feed',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicJobsStationReadinessRoute =
+  ApiPublicJobsStationReadinessRouteImport.update({
+    id: '/api/public/jobs/station-readiness',
+    path: '/api/public/jobs/station-readiness',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicJobsVoiceNoteDeliveryRoute =
@@ -294,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/podcast-refresh': typeof ApiPublicJobsPodcastRefreshRoute
   '/api/public/jobs/podcast-refresh-feed': typeof ApiPublicJobsPodcastRefreshFeedRoute
+  '/api/public/jobs/station-readiness': typeof ApiPublicJobsStationReadinessRoute
   '/api/public/jobs/voice-note-delivery': typeof ApiPublicJobsVoiceNoteDeliveryRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
@@ -335,6 +343,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/podcast-refresh': typeof ApiPublicJobsPodcastRefreshRoute
   '/api/public/jobs/podcast-refresh-feed': typeof ApiPublicJobsPodcastRefreshFeedRoute
+  '/api/public/jobs/station-readiness': typeof ApiPublicJobsStationReadinessRoute
   '/api/public/jobs/voice-note-delivery': typeof ApiPublicJobsVoiceNoteDeliveryRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
@@ -378,6 +387,7 @@ export interface FileRoutesById {
   '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/podcast-refresh': typeof ApiPublicJobsPodcastRefreshRoute
   '/api/public/jobs/podcast-refresh-feed': typeof ApiPublicJobsPodcastRefreshFeedRoute
+  '/api/public/jobs/station-readiness': typeof ApiPublicJobsStationReadinessRoute
   '/api/public/jobs/voice-note-delivery': typeof ApiPublicJobsVoiceNoteDeliveryRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
@@ -421,6 +431,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/podcast-refresh'
     | '/api/public/jobs/podcast-refresh-feed'
+    | '/api/public/jobs/station-readiness'
     | '/api/public/jobs/voice-note-delivery'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
@@ -462,6 +473,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/podcast-refresh'
     | '/api/public/jobs/podcast-refresh-feed'
+    | '/api/public/jobs/station-readiness'
     | '/api/public/jobs/voice-note-delivery'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
@@ -504,6 +516,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/podcast-refresh'
     | '/api/public/jobs/podcast-refresh-feed'
+    | '/api/public/jobs/station-readiness'
     | '/api/public/jobs/voice-note-delivery'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
@@ -535,6 +548,7 @@ export interface RootRouteChildren {
   ApiPublicJobsMorningProgrammingRoute: typeof ApiPublicJobsMorningProgrammingRoute
   ApiPublicJobsPodcastRefreshRoute: typeof ApiPublicJobsPodcastRefreshRoute
   ApiPublicJobsPodcastRefreshFeedRoute: typeof ApiPublicJobsPodcastRefreshFeedRoute
+  ApiPublicJobsStationReadinessRoute: typeof ApiPublicJobsStationReadinessRoute
   ApiPublicJobsVoiceNoteDeliveryRoute: typeof ApiPublicJobsVoiceNoteDeliveryRoute
   ApiPublicTelegramForwardRoute: typeof ApiPublicTelegramForwardRoute
   ApiPublicAiWorkerV1ClaimRoute: typeof ApiPublicAiWorkerV1ClaimRoute
@@ -696,6 +710,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/jobs/podcast-refresh-feed'
       fullPath: '/api/public/jobs/podcast-refresh-feed'
       preLoaderRoute: typeof ApiPublicJobsPodcastRefreshFeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/station-readiness': {
+      id: '/api/public/jobs/station-readiness'
+      path: '/api/public/jobs/station-readiness'
+      fullPath: '/api/public/jobs/station-readiness'
+      preLoaderRoute: typeof ApiPublicJobsStationReadinessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/voice-note-delivery': {
@@ -909,6 +930,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsMorningProgrammingRoute: ApiPublicJobsMorningProgrammingRoute,
   ApiPublicJobsPodcastRefreshRoute: ApiPublicJobsPodcastRefreshRoute,
   ApiPublicJobsPodcastRefreshFeedRoute: ApiPublicJobsPodcastRefreshFeedRoute,
+  ApiPublicJobsStationReadinessRoute: ApiPublicJobsStationReadinessRoute,
   ApiPublicJobsVoiceNoteDeliveryRoute: ApiPublicJobsVoiceNoteDeliveryRoute,
   ApiPublicTelegramForwardRoute: ApiPublicTelegramForwardRoute,
   ApiPublicAiWorkerV1ClaimRoute: ApiPublicAiWorkerV1ClaimRoute,
