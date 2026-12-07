@@ -11,12 +11,16 @@ export async function prepareDailyMix(db: SupabaseClient<Database>, userId: stri
   if (!passengerSafe) await requireSourceOwner(db, userId);
   // Calendar-matched people are the owner's explicit auto-narration exception; unrelated notes remain review-first.
   for (const source of dailyMixSources(passengerSafe)) {
+    let stage = "edition-id";
     try {
       const id = await dailyMixEpisodeId(userId, day, source);
+      stage = "existing-edition";
       const existing = await db.from("episodes").select("id,audio_status,audio_path,audio_url").eq("id", id).eq("user_id", userId).maybeSingle();
       if (existing.error) throw existing.error;
       if (!existing.data) {
+        stage = "source-read";
         const draft = await fetchSource(source, { headlineLimit: 1, ...(source === "calendar" ? { meetingContext: true } : {}) });
+        stage = "save-script";
         const saved = await db.from("episodes").upsert({
           id, user_id: userId, title: `Daily Mix · ${day} · ${sourceNames[source]}`,
           station_id: draft.stationId, description: "A real source briefing, narrated by your home PC. Source facts only; no invented details.",
@@ -26,14 +30,17 @@ export async function prepareDailyMix(db: SupabaseClient<Database>, userId: stri
         }, { onConflict: "id", ignoreDuplicates: true });
         if (saved.error) throw saved.error;
       }
+      stage = "enqueue-audio";
       const queued = await db.rpc("worker_enqueue", {
         p_episode: id, p_priority: episodeIds.length === 0 ? "now" : "preload",
         p_remake: existing.data?.audio_status === "failed" && !existing.data.audio_path && !existing.data.audio_url,
       });
       if (queued.error) throw queued.error;
       episodeIds.push(id);
-    } catch {
+    } catch (error) {
       // Do not log or expose upstream private content. A retry recovers saved-but-unqueued scripts.
+      const code = typeof error === "object" && error && "code" in error && typeof error.code === "string" && /^[A-Z0-9]{5}$/.test(error.code) ? error.code : error instanceof Error ? error.name : "unknown";
+      console.error("Daily mix preparation failed", { source, stage, code, ...(stage === "edition-id" && error instanceof Error ? { reason: error.message.slice(0, 200) } : {}) });
       warnings.push(`${sourceNames[source]} could not be prepared. Try building the mix again.`);
     }
   }

@@ -1,6 +1,7 @@
 # MickeyRadio current work
 
 ## Real daily mix
+- [ ] Diagnose the owner's failed daily mix on the published site: safe stage diagnostics added; waiting for publishing approval, then a Google-authenticated retry. The restored testing session cannot pass Google-only access.
 - [x] Calendar and named meeting guests lead, weather follows, news capped to one headline; live Calendar and capped-news retrieval checked, 73 tests pass.
 - [x] Automatically prepare private MickeyNotes context for up to four exact, unambiguous named Calendar guests; matching, missing outcomes, guest filtering and passenger-safe exclusion tested; real read-only people preparation checked. The next full mix still needs the owner's listening check.
 - [x] Natural briefing formatting removes retrieval/publication timestamps and feed entities; useful appointment dates remain conversational. All 72 tests pass; corrected real headlines retrieved.

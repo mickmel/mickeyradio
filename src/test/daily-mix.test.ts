@@ -52,11 +52,16 @@ describe("Real daily mix", () => {
   });
   it("reports missing sources without inventing substitutes", async () => {
     const { db, rows } = database();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     sources.fetch.mockRejectedValue(new Error("unavailable"));
-    const result = await prepareDailyMix(db, "owner", true);
-    expect(result.episodeIds).toEqual([]);
-    expect(result.warnings).toHaveLength(2);
-    expect(rows.size).toBe(0);
+    try {
+      const result = await prepareDailyMix(db, "owner", true);
+      expect(result.episodeIds).toEqual([]);
+      expect(result.warnings).toHaveLength(2);
+      expect(rows.size).toBe(0);
+      expect(log).toHaveBeenCalledWith("Daily mix preparation failed", { source: "weather", stage: "source-read", code: "Error" });
+      expect(JSON.stringify(log.mock.calls)).not.toContain("unavailable");
+    } finally { log.mockRestore(); }
   });
   it("verifies personal-source ownership before retrieving personal facts", async () => {
     const { db } = database();
