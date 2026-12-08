@@ -9,6 +9,10 @@ export type BrowserSpotifyPlayer = {
 type Device = { id: string | null; is_restricted: boolean };
 
 /** SDK readiness and Connect registration are different; both must precede playback. */
+export type BrowserTrackState = {
+  paused: boolean; position: number; duration: number;
+  track_window?: { current_track?: { id: string | null; uri: string; name: string; duration_ms: number; artists: { name: string; uri: string }[]; album: { name: string; uri: string; images: { url: string }[] } } };
+};
 export class MusicBrowserPlayer {
   private player: BrowserSpotifyPlayer | null = null;
   private device = "";
@@ -20,6 +24,9 @@ export class MusicBrowserPlayer {
   lastDevice = "";
   /** Called when Spotify re-registers the browser after a temporary drop, e.g. returning to the tab. */
   onRecovered: ((id: string) => void) | null = null;
+  /** Called the instant the browser SDK reports a new song or play/pause, before any server poll. */
+  onTrack: ((state: BrowserTrackState) => void) | null = null;
+  private lastTrackKey = "";
   constructor(private create: () => Promise<BrowserSpotifyPlayer>, private devices: () => Promise<Device[]>, private status: (message: string, id: string) => void, private wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))) {}
 
   disconnect() {
@@ -93,6 +100,13 @@ export class MusicBrowserPlayer {
           this.lost = true;
           this.status("Reconnecting browser player…", "");
           reject(new Error("Spotify browser player disconnected. Press Play to reconnect."));
+        });
+        player.addListener("player_state_changed", (raw) => {
+          if (this.player !== player || !raw) return;
+          const st = raw as unknown as BrowserTrackState;
+          const key = `${st.track_window?.current_track?.id ?? ""}:${st.paused}`;
+          if (key === this.lastTrackKey) return;
+          this.lastTrackKey = key; this.onTrack?.(st);
         });
         for (const name of ["initialization_error", "authentication_error", "account_error", "playback_error"]) {
           player.addListener(name, ({ message }) => {

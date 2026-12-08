@@ -284,6 +284,18 @@ function useMusicController() {
           .catch(() => setSdkStatus("Browser player reconnected; press Play to resume."))
           .finally(() => void qc.invalidateQueries({ queryKey: ["music-playback"] }));
       };
+      sdk.current.onTrack = (st) => {
+        // Show the new song from the browser player instantly; the server read then confirms it and the feedback state.
+        const t = st.track_window?.current_track;
+        const key = ["music-playback", r.user?.id];
+        type Data = typeof playback.data;
+        qc.setQueryData<Data>(key, (prev) => {
+          if (!prev?.state || !t) return prev;
+          const item = { ...(prev.state.item ?? {}), id: t.id ?? prev.state.item?.id, uri: t.uri, name: t.name, duration_ms: t.duration_ms || st.duration, artists: t.artists, album: { ...(prev.state.item?.album ?? {}), name: t.album.name, images: t.album.images } };
+          return { ...prev, state: { ...prev.state, is_playing: !st.paused, progress_ms: st.position, item } } as Data;
+        });
+        void qc.invalidateQueries({ queryKey: key });
+      };
     }
     return sdk.current.start();
   }
