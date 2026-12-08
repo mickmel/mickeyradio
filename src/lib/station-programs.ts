@@ -1,6 +1,6 @@
 // Client-safe helpers for the daily Brain Gym and Curiosity Radio editions.
 import { recallAudioEligible } from "./ripple-recall";
-export type ProgramStation = "brain" | "curiosity" | "spanish" | "people";
+export type ProgramStation = "brain" | "curiosity" | "spanish" | "people" | "technology";
 
 export const spanishLevels = [
   { id: "beginner", label: "Beginner (A1)", guide: "A1: very short present-tense sentences, the 500 most common words, speak slowly, translate everything into English." },

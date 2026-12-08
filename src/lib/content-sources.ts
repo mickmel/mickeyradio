@@ -23,13 +23,13 @@ export function spokenText(value: string) {
   }).replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
 }
 // Summaries come only from the feed's own description, trimmed at a sentence boundary.
-export function newsSummary(description: string | undefined) {
+export function newsSummary(description: string | undefined, maxLength = 240) {
   const text = spokenText(description ?? "").replace(/\s*Read full article.*$/i, "").trim();
   if (!text) return "";
   const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [text];
   let out = "";
   for (const sentence of sentences) {
-    if ((out + sentence).length > 240) break;
+    if ((out + sentence).length > maxLength) break;
     out += sentence;
   }
   return out.trim();

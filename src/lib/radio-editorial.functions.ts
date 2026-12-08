@@ -65,7 +65,8 @@ export const remakeStationEdition = createServerFn({ method: "POST" })
       (station !== "brain" &&
         station !== "spanish" &&
         station !== "curiosity" &&
-        station !== "people")
+        station !== "people" &&
+        station !== "technology")
     )
       throw new Error(
         "Only generated station editions can be rewritten. Chapter Walk keeps its original recordings.",

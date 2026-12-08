@@ -54,6 +54,7 @@ export function screenScript(script: string, station: string, previous: string[]
     )
   )
     issues.push("assistant_chatter");
+  if (station === "technology" && script.trim().split(/\s+/).length < 450) issues.push("technology_show_too_short");
   if (station === "brain" && !/take a moment/i.test(script)) issues.push("missing_thinking_pause");
   const normalized = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
   if (previous.some((p) => normalized(p) === normalized(script))) issues.push("repeated_edition");

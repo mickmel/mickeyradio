@@ -31,7 +31,7 @@ export async function prepareScheduledMorning(db: SupabaseClient<Database>, now 
   const { prepareStationProgram } = await import("./station-programs.server");
   const editions: (string | null)[] = [];
   // Sequential bounded editions: every next provider call observes any persisted pause.
-  for (const station of ["brain", "curiosity", "spanish", "people"] as const) {
+  for (const station of ["brain", "curiosity", "spanish", "people", "technology"] as const) {
     editions.push(
       await prepareStationProgram(db, userId, station, true)
         .then((r) => r.episodeId)

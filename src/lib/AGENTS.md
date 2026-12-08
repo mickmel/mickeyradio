@@ -22,3 +22,5 @@
 - MusicProvider lives inside root RadioProvider; confirmed music pause gates spoken starts and music play cancels spoken auto-play intent. Why: navigation must preserve both modes without overlapping audio or changing the manual queue.
 - Music playlist synchronization uses mapped private playlists and preserves uncertain outcomes; native music routes reuse listener authentication and shared services. Why: no unrelated playlist overwrites, silent retry duplicates, or caller-selected owners.
 - Music refresh claims one opt-in mapped station per existing hourly callback and stops on failure; Spotify metadata is excluded from independent exports and cleared on disconnect. Why: bounded provider usage and privacy retention are explicit.
+
+- Technology Watch uses the shared claimed station-edition pipeline with bounded fixed-feed descriptions and a substantive script-length check; Daily Mix keeps its separate short news formatter. Why: daily/hourly/manual preparation must produce a full show without enlarging the morning briefing or modifying the queue.

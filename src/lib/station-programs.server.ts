@@ -151,17 +151,31 @@ async function peopleScript() {
     : "";
 }
 
+async function technologyScript() {
+  const { fetchTechnologyStories } = await import("./content-sources.server");
+  const { technologyProgramInput, technologyProgramInstructions } = await import("./technology-program");
+  const items = await fetchTechnologyStories();
+  const input = technologyProgramInput(items);
+  if (!input) {
+    const { EditorialError } = await import("./radio-editorial.server");
+    throw new EditorialError("insufficient_technology_sources");
+  }
+  return generateText(`${spokenRules} ${technologyProgramInstructions}`, input);
+}
+
 const programNames = {
   brain: "Brain Gym",
   curiosity: "Curiosity Radio",
   spanish: "Spanish Radio",
   people: "People Brief",
+  technology: "Technology Watch",
 } as const;
 const programDescriptions = {
   brain: "Your due Ripple Recall prompts, then fresh challenges.",
   curiosity: "Your questions and interests, explained.",
   spanish: "Review, a story, shadowing and conversation at your level.",
   people: "Who you're meeting today, from your calendar and notes.",
+  technology: "Several technology stories explained, with source facts and practical context.",
 } as const;
 
 // One owner/day-stable edition per station; reuses an existing edition instead of regenerating.
@@ -203,7 +217,9 @@ export async function prepareStationProgram(
             ? await spanishScript(db, userId)
             : station === "people"
               ? await peopleScript()
-              : await curiosityScript(db, userId);
+              : station === "technology"
+                ? await technologyScript()
+                : await curiosityScript(db, userId);
       if (script.length < 20) {
         await finishGeneration(db, userId, id, claim, "failed", "no_source_content");
         return {
@@ -291,7 +307,7 @@ export async function ensureStationsReady(
   const have = new Set((rows.data ?? []).map((r) => r.station_id));
   const filled: string[] = [];
   // Always reconcile today's stable editions; old ready audio must not suppress today's lesson.
-  for (const station of ["brain", "curiosity", "spanish", "people"] as const) {
+  for (const station of ["brain", "curiosity", "spanish", "people", "technology"] as const) {
     try {
       if ((await prepareStationProgram(db, userId, station, internal, "preload")).episodeId)
         filled.push(station);

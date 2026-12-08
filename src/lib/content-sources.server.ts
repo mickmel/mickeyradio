@@ -274,6 +274,12 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
       ["https://www.weather.gov/ffc/"],
     );
   }
+  const items = await fetchTechnologyStories(Math.max(1, Math.min(6, options.headlineLimit ?? 5)));
+  return formatDraft(source, technologyLines(items), items.map((i) => i.url));
+}
+
+// Read only the fixed publisher feeds, never article URLs supplied by a caller.
+export async function fetchTechnologyStories(limit = 8) {
   // Fixed feed hosts only; one failing feed never blocks the others.
   const feeds = await Promise.all(newsFeeds.map(async (feed) => {
     try {
@@ -284,11 +290,18 @@ export async function fetchSource(source: ContentSource, options: { headlineLimi
       return [];
     }
   }));
-  const limit = Math.max(1, Math.min(6, options.headlineLimit ?? 5));
+  const boundedLimit = Math.max(1, Math.min(12, limit));
   const items: ReturnType<typeof parseTechnology> = [];
-  // Round-robin so the mix spans outlets instead of one site's top stories.
-  for (let i = 0; items.length < limit && feeds.some((f) => f[i]); i++)
-    for (const feed of feeds) { const item = feed[i]; if (item && items.length < limit) items.push(item); }
+  const seen = new Set<string>();
+  // Round-robin so the show spans outlets instead of one site's top stories.
+  for (let i = 0; items.length < boundedLimit && feeds.some((f) => f[i]); i++)
+    for (const feed of feeds) {
+      const item = feed[i];
+      if (item && !seen.has(item.url) && items.length < boundedLimit) {
+        seen.add(item.url);
+        items.push(item);
+      }
+    }
   if (!items.length) throw new Error("No technology headlines returned.");
-  return formatDraft(source, technologyLines(items), items.map((i) => i.url));
+  return items;
 }

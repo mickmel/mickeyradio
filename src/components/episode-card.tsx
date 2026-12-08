@@ -36,7 +36,7 @@ export function EpisodeCard({ episode, compact = false }: { episode: Episode; co
           {!episode.audio && <button className="button-primary" onClick={() => r.play(episode)} disabled={r.waitingForAudio === episode.id}>Play now</button>}
           <button className="button-secondary" aria-label={`Remake audio for ${episode.title}`} onClick={() => r.remakeAudio(episode)}>Remake audio</button>
         </div>}
-        {!episode.sample && !episode.publisher && ["brain", "spanish", "curiosity", "people"].includes(episode.stationId) && <ContentFeedback episode={episode} />}
+        {!episode.sample && !episode.publisher && ["brain", "spanish", "curiosity", "people", "technology"].includes(episode.stationId) && <ContentFeedback episode={episode} />}
         <div className="episode-footer">
           <span>
             {episode.sample

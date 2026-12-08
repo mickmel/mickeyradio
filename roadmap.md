@@ -41,3 +41,8 @@
 - [x] Likes, dislikes and preference changes reshape upcoming songs without restarting the current one; dislikes skip immediately (owner confirmed).
 - [x] 389 tests passed, 18 optional skipped; fixture desktop/mobile Play and feedback checks passed.
 - [ ] Real Spotify playback awaits owner reconnect and listening on a device.
+
+## Technology Watch length
+- [x] Add a substantive, source-grounded daily show to automatic and manual preparation, separate from Daily Mix headlines.
+- [x] Test length safeguards (399 passed, 18 optional skipped) and request today’s edition for home-PC narration; 715-word script saved and worker recording.
+- [ ] Finished audio audition waits on home-PC completion and owner listening; sandbox session cannot pass the existing Google owner gate.

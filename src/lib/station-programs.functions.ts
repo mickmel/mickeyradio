@@ -4,7 +4,7 @@ import { requireRadioOwner } from "./radio-access-middleware";
 
 export const buildStationProgram = createServerFn({ method: "POST" })
   .middleware([requireRadioOwner])
-  .inputValidator(z.object({ station: z.enum(["brain", "curiosity", "spanish", "people"]) }))
+  .inputValidator(z.object({ station: z.enum(["brain", "curiosity", "spanish", "people", "technology"]) }))
   .handler(async ({ data, context }) => {
     const { prepareStationProgram } = await import("./station-programs.server");
     try {
