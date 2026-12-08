@@ -75,18 +75,14 @@ export function MusicScreen({
         <div className="music-connect-strip">
           <ShieldCheck size={22} />
           <div>
-            <strong>Your music, delivered by Spotify.</strong>
-            <p>
-              Connect your Premium account for catalog matches, private playlists and playback. Your
-              independent collection works without it.
-            </p>
+            <strong>Connect Spotify to play your music.</strong>
           </div>
           <button className="primary-button" onClick={() => void music.connect()}>
             Connect Spotify <ArrowUpRight size={17} />
           </button>
         </div>
       )}
-      {["home", "supermix", "favorites", "preferences", "settings"].includes(section) && (
+      {section === "settings" && (
         <SpotifyFavorites connection={data.connection} />
       )}
       {section === "home" || section === "supermix" ? (
@@ -206,139 +202,27 @@ function Supermix({ data }: { data: MusicData }) {
         </div>
         <div className="supermix-copy">
           <span className="eyebrow">MY SUPERMIX</span>
-          <h2>
-            Your favorites.
-            <br />A few forgotten gems.
-            <br />
-            <em>Something unexpected.</em>
-          </h2>
-          <p>
-            A cross-genre mix built from music you choose—not a profile of your Spotify listening.
-          </p>
+          <h2>Your favorites, plus <em>something unexpected.</em></h2>
           <div className="music-actions">
             <button className="primary-button" disabled={music.pending || !data.connection.connected || data.total === 0} onClick={() => void music.command({ command: "radio" }).then(() => navigate({ to: "/music/$section", params: { section: "now-playing" } })).catch(() => {})}>
-              <Play size={19} />{music.pending ? "Starting your music…" : "Play my Supermix"}
+              <Play size={19} />{music.pending ? "Starting…" : "Play my Supermix"}
             </button>
-            <button
-              className="secondary-button"
-              disabled={generate.isPending || data.total === 0}
-              onClick={() => void create().catch(() => {})}
-            >
-              <Shuffle size={19} />
-              {generate.isPending ? "Choosing your music…" : "Generate my Supermix"}
-            </button>
-            <Link
-              className="secondary-button"
-              to="/music/$section"
-              params={{ section: "preferences" }}
-            >
+            <Link className="secondary-button" to="/music/$section" params={{ section: "preferences" }}>
               Shape my music
             </Link>
-          </div>
-          <p className="music-note">Just press Play. Spotify delivery is automatic, and likes/dislikes reshape your upcoming selection without restarting a song. Newly added independent songs still need a recording match.</p>
-          <div className="music-composition">
-            {categories.map((c) => (
-              <span key={c}>
-                <strong>{data.preferences.distribution[c]}%</strong>
-                {categoryNames[c]}
-              </span>
-            ))}
           </div>
         </div>
       </section>
       {data.total === 0 && (
         <section className="music-panel music-empty">
           <Music2 size={32} />
-          <h2>Start with music you already love.</h2>
-          <p>
-            Add a few songs and artists, or import an independent artist/title list. No pretend
-            favorites, no automatic Spotify profiling.
-          </p>
+          <h2>Add a few songs to get started.</h2>
           <Link className="primary-button" to="/music/$section" params={{ section: "preferences" }}>
             Build my collection <Plus size={18} />
           </Link>
         </section>
       )}
-      <div className="music-two-column">
-        <section className="music-panel">
-          <h2>Make it fit your drive</h2>
-          <p>Whole songs only. Music stays separate from your narrated drives.</p>
-          <label className="music-check">
-            <input
-              type="checkbox"
-              checked={duration}
-              onChange={(e) => setDuration(e.target.checked)}
-            />
-            Use a duration instead of a track count
-          </label>
-          <div className="music-form-row">
-            <label>
-              Minutes
-              <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-                {[10, 15, 20, 30, 45, 60, 90].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Station
-              <select value={station} onChange={(e) => setStation(e.target.value)}>
-                <option value="">My default Supermix</option>
-                {data.stations.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <label>
-            Custom duration
-            <input
-              type="number"
-              min={1}
-              max={600}
-              value={minutes}
-              onChange={(e) => setMinutes(Number(e.target.value))}
-            />
-          </label>
-          <button
-            className="secondary-button"
-            disabled={generate.isPending || data.total === 0}
-            onClick={() => void create().catch(() => {})}
-          >
-            Generate a preview
-          </button>
-        </section>
-        <section className="music-panel">
-          <h2>Your music at a glance</h2>
-          <div className="music-stats">
-            <div>
-              <strong>{data.total}</strong>
-              <span>independent songs</span>
-            </div>
-            <div>
-              <strong>{data.stations.length}</strong>
-              <span>your stations</span>
-            </div>
-          </div>
-          <p>Repeated songs and artists are held back. Your exclusions always win.</p>
-          <Link to="/music/$section" params={{ section: "stations" }}>
-            Explore your stations →
-          </Link>
-        </section>
-      </div>
       {data.mix && <MixPreview data={data} />}
-      <section className="music-panel">
-        <h2>Keep discovering</h2>
-        <p>
-          Find real recordings through MusicBrainz, review them, then resolve the ones you want on
-          Spotify.
-        </p>
-        <Link to="/music/$section" params={{ section: "discovery" }} className="secondary-button">
-          Open Music Discovery <ArrowUpRight size={17} />
-        </Link>
-      </section>
     </>
   );
 }
