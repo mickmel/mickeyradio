@@ -30,6 +30,7 @@ export const Route = createFileRoute("/api/public/jobs/station-readiness")({
             console.error("Background drive preparation unavailable"),
           );
           await (await import("@/lib/music.server")).refreshScheduledMusic(supabaseAdmin,userId).catch(() => console.error("Background music refresh unavailable"));
+          await (await import("@/lib/music-discovery.server")).discoverNewMusic(supabaseAdmin, userId).catch((e) => console.error("Background music discovery unavailable", { code: e instanceof Error ? e.message.slice(0, 40) : "unknown" }));
           return result;
         })();
         let keepAlive: ((p: Promise<unknown>) => void) | undefined;
