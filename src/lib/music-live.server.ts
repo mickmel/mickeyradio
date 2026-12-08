@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MusicError, spotifyCall, type MusicDB } from "./music-spotify.server";
+import { MusicError, spotifyCall, musicArtwork, type MusicDB } from "./music-spotify.server";
 import { candidateKey } from "./music";
 import { generateMusic, syncMusic, controlMusic, readMusicPreferences, selectedMusicSchema } from "./music.server";
 
@@ -37,6 +37,29 @@ export async function startLiveMusic(db: MusicDB, owner: string, input: { statio
 
 // Spotify often plays a relinked or remastered copy, so match the stored song by base title and artist when the ID differs.
 const baseTitle = (t: string) => t.toLowerCase().replace(/\s+-\s+.*$/, "").replace(/\s*[([].*?[)\]]/g, "").trim();
+// Album art per Spotify track ID; best-effort per worker instance so repeated playback reads skip Spotify.
+const artworkCache = new Map<string, string | null>();
+const artworkTrackSchema = z.object({ tracks: z.array(z.object({ id: z.string(), album: z.object({ images: z.array(z.object({ url: z.string() })) }) }).nullable()) });
+export async function withArtwork(db: MusicDB, owner: string, tracks: z.infer<typeof selectedMusicSchema>[]) {
+  const ids = new Map<string, string>();
+  try {
+    if (tracks.length) {
+      const rows = await db.from("music_candidates").select("id,spotify_id").eq("user_id", owner).in("id", tracks.map((t) => t.id).slice(0, 200));
+      for (const r of rows.data ?? []) if (r.spotify_id) ids.set(r.id, r.spotify_id);
+      const missing = [...new Set(ids.values())].filter((id) => !artworkCache.has(id));
+      for (let i = 0; i < missing.length; i += 50) {
+        const batch = missing.slice(i, i + 50);
+        const parsed = artworkTrackSchema.safeParse(await spotifyCall(owner, `/tracks?ids=${batch.join(",")}`));
+        if (!parsed.success) break;
+        for (const id of batch) artworkCache.set(id, null);
+        for (const t of parsed.data.tracks) if (t) artworkCache.set(t.id, musicArtwork(t.album.images[0]?.url));
+      }
+      if (artworkCache.size > 5000) artworkCache.clear();
+    }
+  } catch { /* artwork is optional; never fail a playback read */ }
+  return tracks.map((t) => { const sid = ids.get(t.id); return { ...t, artwork_url: sid ? artworkCache.get(sid) ?? null : null }; });
+}
+
 export async function readLiveMusic(owner: string, spotifyId: string | null, context: string | null, playing: boolean, track?: { name: string; artist: string; album?: string } | null) {
   const db = await privileged();
   const r = await db.from("music_playlist_mappings").select("*").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
@@ -62,10 +85,10 @@ export async function readLiveMusic(owner: string, spotifyId: string | null, con
     }
     if (!candidate.error) { candidate.data = row; candidate_id = candidate.data?.id ?? null; liked = !!candidate.data && (candidate.data.category === "favorite" || candidate.data.loved); }
   }
-  if (!r.data) return { enabled: false, mix_id: null, candidate_id, liked, playlist_url: null as string | null, should_refresh: false, status: "idle", tracks: [] as z.infer<typeof selectedMusicSchema>[], error: null };
+  if (!r.data) return { enabled: false, mix_id: null, candidate_id, liked, playlist_url: null as string | null, should_refresh: false, status: "idle", tracks: [] as (z.infer<typeof selectedMusicSchema> & { artwork_url: string | null })[], error: null };
   const mapping = r.data;
   const mix = mapping.mix_id ? await db.from("music_mixes").select("tracks,name").eq("user_id", owner).eq("id", mapping.mix_id).maybeSingle() : null;
-  const tracks = z.array(selectedMusicSchema).parse(mix?.data?.tracks ?? []);
+  const tracks = await withArtwork(db, owner, z.array(selectedMusicSchema).parse(mix?.data?.tracks ?? []));
   const index = tracks.findIndex((t) => t.id === candidate_id);
   const sameContext = context === `spotify:playlist:${mapping.spotify_playlist_id}`;
   const nearEnd = playing && sameContext && index >= 0 && tracks.length - index <= 3 && spotifyId !== mapping.radio_tail_track;
