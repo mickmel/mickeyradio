@@ -41,7 +41,7 @@ export class MusicBrowserPlayer {
   /** True only when this tab's SDK is actually producing audio. */
   async alive() {
     if (!this.player || !this.device || !this.player.getCurrentState) return false;
-    try { const s = await this.player.getCurrentState(); return !!s && !s.paused; } catch { return false; }
+    try { const s = await this.player.getCurrentState(); const ok = !!s && !s.paused; if (ok) this.stale = false; return ok; } catch { return false; }
   }
   /** Replace a dead player with a fresh one (new device ID). */
   restart() { if (this.player) this.disconnect(); return this.start(); }

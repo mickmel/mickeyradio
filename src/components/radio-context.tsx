@@ -174,6 +174,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) {
+        // Supabase re-announces SIGNED_IN whenever the tab regains focus; the same account must not reset playback.
+        if (event !== "SIGNED_OUT" && session?.user?.id && session.user.id === stateRef.current.user?.id) return;
         setUser(null);
         if (event !== "SIGNED_OUT") void resolveRadioOwner().then(owner => { setUser(owner); void router.invalidate(); });
         else void router.invalidate();

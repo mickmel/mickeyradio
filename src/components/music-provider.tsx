@@ -188,6 +188,7 @@ function useMusicController() {
       busy = true;
       void (async () => {
         try {
+          if (await p.alive()) return; // still playing; rebuilding would interrupt it
           setSdkStatus("Reconnecting browser player…");
           const id = await p.restart();
           await control({ data: { command: "transfer", device_id: id, play: true } });
