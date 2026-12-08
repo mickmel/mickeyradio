@@ -43,9 +43,11 @@ function useMusicWrite<T extends (...args: any[]) => Promise<any>>(serverFn: T) 
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: any) => call(...([{ data }] as Parameters<T>)) as ReturnType<T>,
-    onSuccess: () => {
+    onSuccess: (result) => {
       void qc.invalidateQueries({ queryKey: ["music"] });
       void qc.invalidateQueries({ queryKey: ["music-connection"] });
+      void qc.invalidateQueries({ queryKey: ["music-playback"] });
+      if (["needs_attention", "skip_unconfirmed"].includes(result?.radio_status)) toast.info("Preference saved; the live lineup needs attention.");
     },
     onError: (e) =>
       toast.error(e instanceof Error ? e.message : "This music action could not be saved."),
@@ -178,6 +180,7 @@ function SpotifyFavorites({ connection }: { connection: MusicData["connection"] 
 }
 function Supermix({ data }: { data: MusicData }) {
   const generate = useMusicWrite(f.generateMusicMix);
+  const music = useMusic();
   const navigate = useNavigate();
   const [minutes, setMinutes] = useState(20);
   const [duration, setDuration] = useState(false);
@@ -212,8 +215,11 @@ function Supermix({ data }: { data: MusicData }) {
             A cross-genre mix built from music you choose—not a profile of your Spotify listening.
           </p>
           <div className="music-actions">
+            <button className="primary-button" disabled={music.pending || !data.connection.connected || data.total === 0} onClick={() => void music.command({ command: "radio" }).then(() => navigate({ to: "/music/$section", params: { section: "now-playing" } })).catch(() => {})}>
+              <Play size={19} />{music.pending ? "Starting your music…" : "Play my Supermix"}
+            </button>
             <button
-              className="primary-button"
+              className="secondary-button"
               disabled={generate.isPending || data.total === 0}
               onClick={() => void create().catch(() => {})}
             >
@@ -228,6 +234,7 @@ function Supermix({ data }: { data: MusicData }) {
               Shape my music
             </Link>
           </div>
+          <p className="music-note">Just press Play. Spotify delivery is automatic, and likes/dislikes reshape your upcoming selection without restarting a song. Newly added independent songs still need a recording match.</p>
           <div className="music-composition">
             {categories.map((c) => (
               <span key={c}>
@@ -365,6 +372,8 @@ function MixPreview({ data }: { data: MusicData }) {
             <Play size={17} />
             Play through Spotify
           </button>
+          <details>
+            <summary>Optional Spotify playlist tools</summary>
           <button
             className="secondary-button"
             disabled={!data.connection.connected || sync.isPending}
@@ -379,6 +388,7 @@ function MixPreview({ data }: { data: MusicData }) {
           >
             Save separate playlist
           </button>
+          </details>
         </div>
       </div>
       {published && (
@@ -387,8 +397,8 @@ function MixPreview({ data }: { data: MusicData }) {
         </a>
       )}
       <p className="music-note">
-        Match songs to Spotify in My Music Preferences before playback or publishing. Publishing
-        never overwrites an unrelated playlist.
+        Play handles Spotify delivery automatically. Imported favorites already have exact recordings;
+        new independent songs need a match. Optional playlist tools never overwrite unrelated playlists.
       </p>
       <ol className="music-track-list">
         {mix.tracks.map((t, i) => (
@@ -818,6 +828,7 @@ function ConfigEditor({
         />
         Allow explicit songs
       </label>
+      <label className="music-check"><input type="checkbox" checked={config.skip_disliked} onChange={(e) => onChange({ ...config, skip_disliked: e.target.checked })} />Skip a disliked song immediately</label>
       <p className="music-note">
         With explicit songs off, songs with unknown explicit status are also excluded until
         confirmed.
@@ -1331,8 +1342,10 @@ function NowPlaying({ data }: { data: MusicData }) {
   const state = m.playback?.state;
   const item = state?.item;
   const match = item ? data.candidates.find((c) => c.spotify_id === item.id) : null;
+  const feedbackId = m.playback?.radio?.candidate_id ?? match?.id;
+  const lineup = m.playback?.radio;
   return (
-    <section className="music-panel now-playing">
+    <section className="music-panel now-playing" aria-label="Music now playing">
       <div className="now-playing-cover">
         {item?.artwork ? (
           <a href={`https://open.spotify.com/track/${item.id}`} target="_blank" rel="noreferrer">
@@ -1408,8 +1421,15 @@ function NowPlaying({ data }: { data: MusicData }) {
           >
             <SkipForward />
           </button>
-          {match && <Feedback id={match.id} />}
+          {feedbackId && <div role="group" aria-label="Current song feedback"><Feedback id={feedbackId} /></div>}
         </div>
+        {lineup?.enabled && <div>
+          <p role="status">{lineup.status === "ready" ? "Live lineup · adapts to your feedback" : lineup.status === "syncing" ? "Updating your upcoming selection…" : "Live lineup needs attention; your feedback is saved."}</p>
+          {lineup.status !== "ready" && lineup.status !== "syncing" && <p>Check Spotify before starting again if an update was unconfirmed.</p>}
+          <h3>Upcoming selection</h3>
+          <ol className="music-track-list">{lineup.tracks.slice(Math.max(0, lineup.tracks.findIndex((t) => t.id === feedbackId) + 1), Math.max(0, lineup.tracks.findIndex((t) => t.id === feedbackId) + 1) + 6).map((t) => <li key={t.id}><div className="min-w-0 grow"><strong>{t.title}</strong><span>{t.artist}</span></div><Feedback id={t.id} /></li>)}</ol>
+          <p className="music-note">This is your newly prepared selection; Spotify may retain some songs already loaded in its playback queue.</p>
+        </div>}
         {item && (
           <a
             href={`https://open.spotify.com/track/${item.id}`}
@@ -1454,7 +1474,7 @@ function NowPlaying({ data }: { data: MusicData }) {
           <button
             className="secondary-button"
             disabled={!data.connection.connected}
-            onClick={() => void m.startBrowser()}
+            onClick={() => void m.startBrowser().catch(() => {})}
           >
             Start browser player
           </button>

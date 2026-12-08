@@ -9,13 +9,15 @@ import {
   getMusicSDKToken,
   startMusicConnect,
   finishMusicConnect,
+  refreshMusicRadio,
+  submitMusicFeedback,
 } from "@/lib/music.functions";
 import { registerMusicStop } from "@/lib/music-playback-coordination";
 import { z } from "zod";
 import { commandInput, MUSIC_CALLBACK } from "@/lib/music";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
-import { Music2, Pause, Play, SkipForward, X } from "lucide-react";
+import { Music2, Pause, Play, SkipForward, X, ThumbsUp, ThumbsDown } from "lucide-react";
 type Command = z.infer<typeof commandInput>;
 type SDKPlayer = {
   connect: () => Promise<boolean>;
@@ -51,6 +53,8 @@ function useMusicController() {
   const token = useServerFn(getMusicSDKToken);
   const start = useServerFn(startMusicConnect);
   const finish = useServerFn(finishMusicConnect);
+  const rebuild = useServerFn(refreshMusicRadio);
+  const feedbackCall = useServerFn(submitMusicFeedback);
   const connection = useQuery({
     queryKey: ["music-connection", r.user?.id],
     queryFn: () => connectionRead(),
@@ -79,32 +83,59 @@ function useMusicController() {
   spokenRef.current = r;
   const mutation = useMutation({
     mutationFn: async (data: Command) => {
-      if (data.command === "play") {
+      const startsPlayback = data.command === "play" || data.command === "radio";
+      if (startsPlayback) {
         spokenRef.current.pause();
         latest.current.active = true;
         setActive(true);
       }
       const request = (async () => {
-        if (data.command === "play") await sdk.current?.activateElement();
+        if (startsPlayback) await sdk.current?.activateElement();
+        let destination: string | undefined = data.device_id || device || undefined;
+        if (data.command === "radio" && !destination) {
+          const available = await read();
+          destination = (available.devices.find((d) => d.is_active && !d.is_restricted) ?? available.devices.find((d) => !d.is_restricted))?.id ?? undefined;
+          if (!destination) destination = await startBrowser();
+        }
         return control({
-          data: { ...data, ...(!data.device_id && device ? { device_id: device } : {}) },
+          data: { ...data, ...(destination ? { device_id: destination } : {}) },
         });
       })();
-      if (data.command === "play") playPending.current = request;
+      if (startsPlayback) playPending.current = request;
       let result;
       try { result = await request; }
       finally { if (playPending.current === request) playPending.current = null; }
-      if (data.command === "play") {
+      if (startsPlayback) {
         setActive(true);
         if (data.mix_id) setMixId(data.mix_id);
+        if ("mix_id" in result) setMixId(result.mix_id);
       }
       return result;
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["music-playback"] });
+      void qc.invalidateQueries({ queryKey: ["music"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Spotify action failed."),
     retry: false,
+  });
+  const liveRefresh = useMutation({
+    mutationFn: () => rebuild(),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["music-playback"] }); void qc.invalidateQueries({ queryKey: ["music"] }); },
+    onError: () => toast.error("The live lineup needs attention; your current song has not been restarted."),
+    retry: false,
+  });
+  useEffect(() => {
+    if (active && playback.data?.radio?.should_refresh && !liveRefresh.isPending) liveRefresh.mutate();
+  }, [active, playback.data?.radio?.mix_id, playback.data?.radio?.should_refresh]);
+  const feedback = useMutation({
+    mutationFn: (data: { id: string; action: "up" | "down" }) => feedbackCall({ data }),
+    onSuccess: (result) => {
+      void qc.invalidateQueries({ queryKey: ["music"] });
+      void qc.invalidateQueries({ queryKey: ["music-playback"] });
+      if (["needs_attention", "skip_unconfirmed"].includes(result.radio_status)) toast.info("Preference saved; Spotify delivery needs attention.");
+    },
+    onError: (error) => toast.error(error.message), retry: false,
   });
   async function stop() {
     // A delayed play response must finish before pause confirmation, not after spoken audio resumes.
@@ -180,9 +211,10 @@ function useMusicController() {
   async function startBrowser() {
     if (sdk.current) {
       await sdk.current.activateElement();
-      return;
+      return device || undefined;
     }
     setSdkStatus("Starting browser player…");
+    let readyTimer: ReturnType<typeof setTimeout> | undefined;
     try {
       if (!window.Spotify) {
         await new Promise<void>((resolve, reject) => {
@@ -207,6 +239,11 @@ function useMusicController() {
         },
         volume: 0.8,
       });
+      const ready = new Promise<string>((resolve, reject) => {
+        readyTimer = setTimeout(() => reject(new Error("Spotify browser player did not become ready. Open Spotify on a device and try Play again.")), 15000);
+        player.addListener("ready", ({ device_id }: { device_id: string }) => resolve(device_id));
+      });
+      void ready.catch(() => {});
       player.addListener("ready", ({ device_id }: { device_id: string }) => {
         setDevice(device_id);
         setSdkStatus("Browser player ready");
@@ -229,10 +266,13 @@ function useMusicController() {
       await player.activateElement();
       if (!(await player.connect()))
         throw new Error("Spotify could not start browser playback. Use Spotify Connect.");
+      try { return await ready; } finally { if (readyTimer) clearTimeout(readyTimer); }
     } catch (e) {
+      if (readyTimer) clearTimeout(readyTimer);
       setSdkStatus(e instanceof Error ? e.message : "Browser playback unavailable.");
       sdk.current?.disconnect();
       sdk.current = null;
+      throw e;
     }
   }
   return {
@@ -250,6 +290,8 @@ function useMusicController() {
     stop,
     command: (data: Command) => mutation.mutateAsync(data),
     pending: mutation.isPending,
+    feedbackPending: feedback.isPending,
+    feedback: (id: string, action: "up" | "down") => feedback.mutateAsync({ id, action }),
     refresh: () => {
       setActive(true);
       void qc.invalidateQueries({ queryKey: ["music-playback"] });
@@ -272,7 +314,7 @@ export function MusicMiniPlayer() {
   if (!m.active) return null;
   const item = m.playback?.state?.item;
   return (
-    <div className="player music-mini" aria-label="Music mini player">
+    <div className="persistent-player music-mini" role="region" aria-label="Music mini player">
       <Music2 size={24} />
       <div className="min-w-0 grow">
         <Link to="/music/$section" params={{ section: "now-playing" }}>
@@ -283,6 +325,12 @@ export function MusicMiniPlayer() {
           </span>
         </Link>
       </div>
+      {m.playback?.radio?.candidate_id && (
+        <>
+          <button aria-label="Like current music song" disabled={m.feedbackPending} onClick={() => void m.feedback(m.playback!.radio.candidate_id!, "up").catch(() => {})}><ThumbsUp size={18} /></button>
+          <button aria-label="Dislike current music song" disabled={m.feedbackPending} onClick={() => void m.feedback(m.playback!.radio.candidate_id!, "down").catch(() => {})}><ThumbsDown size={18} /></button>
+        </>
+      )}
       <button
         aria-label={m.playback?.state?.is_playing ? "Pause Spotify" : "Resume Spotify"}
         disabled={m.pending}

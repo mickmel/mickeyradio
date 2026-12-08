@@ -75,15 +75,7 @@ export async function handleMusicListener(request: Request, action: string) {
             ? { ...z.record(z.string(), z.unknown()).parse(input), action: "snooze" }
             : input,
         );
-        const r = await db.rpc("music_apply_feedback", {
-          p_user: owner,
-          p_candidate: d.id,
-          p_action: d.action,
-          p_days: d.days,
-        });
-        if (r.error)
-          throw new MusicError(503, "feedback_failed", "Music preference could not be saved.");
-        result = { saved: true };
+        result = await (await import("./music-live.server")).applyLiveFeedback(db, owner, d);
       } else if (action === "preferences") {
         const config = musicConfigSchema.parse(input);
         const r = await db

@@ -55,7 +55,10 @@ export const saveMusicPreferences = createServerFn({ method: "POST" })
       .from("music_preferences")
       .upsert({ user_id: context.userId, config: data, updated_at: new Date().toISOString() });
     if (result.error) throw new Error("Music preferences could not be saved.");
-    return { saved: true };
+    const dirty = await context.supabase.rpc("music_radio_dirty", { p_user: context.userId });
+    if (dirty.error) return { saved: true, radio_status: "needs_attention" };
+    const refreshed = await (await import("./music-live.server")).refreshLiveMusic(context.supabase, context.userId);
+    return { saved: true, radio_status: refreshed.status };
   });
 export const addMusicCandidate = createServerFn({ method: "POST" })
   .middleware([requireRadioOwner])
@@ -132,16 +135,15 @@ export const generateMusicMix = createServerFn({ method: "POST" })
 export const submitMusicFeedback = createServerFn({ method: "POST" })
   .middleware([requireRadioOwner])
   .inputValidator((d) => feedbackInput.parse(d))
-  .handler(async ({ context, data }) => {
-    const r = await context.supabase.rpc("music_apply_feedback", {
-      p_user: context.userId,
-      p_candidate: data.id,
-      p_action: data.action,
-      p_days: data.days,
-    });
-    if (r.error) throw new Error("Music preference could not be saved.");
-    return { saved: true };
-  });
+  .handler(async ({ context, data }) =>
+    (await import("./music-live.server")).applyLiveFeedback(context.supabase, context.userId, data),
+  );
+
+export const refreshMusicRadio = createServerFn({ method: "POST" })
+  .middleware([requireRadioOwner])
+  .handler(async ({ context }) =>
+    (await import("./music-live.server")).refreshLiveMusic(context.supabase, context.userId),
+  );
 export const saveMusicStation = createServerFn({ method: "POST" })
   .middleware([requireRadioOwner])
   .inputValidator((d) => stationInput.parse(d))
@@ -368,5 +370,9 @@ export const editMusicArtistPreference = createServerFn({ method: "POST" })
       .from("music_preferences")
       .upsert({ user_id: context.userId, config });
     if (result.error) throw new Error("Artist preference could not be saved.");
-    return { saved: true };
+    const live = await import("./music-live.server");
+    const dirty = await context.supabase.rpc("music_radio_dirty", { p_user: context.userId });
+    if (dirty.error) return { saved: true, radio_status: "needs_attention" };
+    const updated = await live.refreshLiveMusic(context.supabase, context.userId);
+    return { saved: true, radio_status: updated.status };
   });

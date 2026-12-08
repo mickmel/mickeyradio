@@ -150,7 +150,7 @@ export async function addMusic(db: MusicDB, owner: string, input: z.infer<typeof
 export async function generateMusic(
   db: MusicDB,
   owner: string,
-  input: { station_id?: string | undefined; minutes?: number | undefined },
+  input: { station_id?: string | undefined; minutes?: number | undefined; ready_only?: boolean; current_spotify_id?: string },
 ) {
   const preferences = await readMusicPreferences(db, owner);
   let config = preferences;
@@ -176,7 +176,7 @@ export async function generateMusic(
     .limit(1000);
   if (pool.error)
     throw new MusicError(503, "storage_failed", "Music candidates could not be loaded.");
-  const candidates = (pool.data ?? []).map((c) => ({
+  const candidates = (pool.data ?? []).filter((c) => !input.ready_only || (c.spotify_id && c.resolution_status === "matched" && c.resolved_at && Date.now() - Date.parse(c.resolved_at) < 7 * 86400000)).map((c) => ({
     ...c,
     duration_ms: c.duration_ms ?? c.spotify_duration_ms,
     duration_source: c.duration_ms ? "independent" : c.spotify_duration_ms ? "spotify" : "unknown",
@@ -187,6 +187,13 @@ export async function generateMusic(
     random: Math.random,
     ...(input.minutes ? { minutes: input.minutes } : {}),
   });
+  const current = input.current_spotify_id ? candidates.find((c) => c.spotify_id === input.current_spotify_id && !excludedReason(c, config, Date.now())) : null;
+  if (current) {
+    selected.tracks = [{ id: current.id, title: current.title, artist: current.artist, category: current.category, reason: "Currently playing · future songs adapt to your feedback", relaxed: [], duration_ms: current.duration_ms, duration_source: current.duration_source ?? "unknown" }, ...selected.tracks.filter((t) => t.id !== current.id)].slice(0, 300);
+    selected.duration_ms = selected.tracks.reduce((sum, t) => sum + (t.duration_ms ?? 0), 0);
+    selected.diagnostics.actual = { favorite: 0, familiar: 0, forgotten: 0, discovery: 0, wildcard: 0 };
+    for (const track of selected.tracks) selected.diagnostics.actual[track.category]++;
+  }
   if (!selected.tracks.length)
     throw new MusicError(
       409,
@@ -280,12 +287,18 @@ async function currentMixTracks(db: MusicDB, owner: string, mixId: string) {
 export async function syncMusic(
   db: MusicDB,
   owner: string,
-  input: { mix_id: string; separate: boolean },
+  input: { mix_id: string; separate: boolean; auto_delivery?: boolean; claimed?: { id: string; claim_id: string } },
 ) {
   const { mix, uris } = await currentMixTracks(db, owner, input.mix_id);
   const admin = (await import("@/integrations/supabase/client.server")).supabaseAdmin;
   let mapping = null;
-  if (!input.separate && mix.station_id) {
+  if (input.claimed) {
+    const r = await admin.from("music_playlist_mappings").select("*").eq("user_id", owner).eq("id", input.claimed.id).eq("radio_claim_id", input.claimed.claim_id).eq("sync_status", "syncing").maybeSingle();
+    if (r.error || !r.data || r.data.station_id !== mix.station_id) throw new MusicError(409, "sync_busy", "This live update no longer owns its claim.");
+    mapping = r.data;
+    const updated = await admin.from("music_playlist_mappings").update({ mix_id: mix.id }).eq("user_id", owner).eq("id", mapping.id).eq("radio_claim_id", input.claimed.claim_id);
+    if (updated.error) throw new MusicError(503, "storage_failed", "Live lineup could not be saved.");
+  } else if (!input.separate && mix.station_id) {
     const r = await admin
       .from("music_playlist_mappings")
       .select("*")
@@ -293,6 +306,10 @@ export async function syncMusic(
       .eq("station_id", mix.station_id)
       .maybeSingle();
     if (r.error) throw new MusicError(503, "storage_failed", "Playlist mapping is unavailable.");
+    mapping = r.data;
+  } else if (!input.separate && input.auto_delivery) {
+    const r = await admin.from("music_playlist_mappings").select("*").eq("user_id", owner).eq("mix_id", mix.id).eq("auto_delivery", true).maybeSingle();
+    if (r.error) throw new MusicError(503, "storage_failed", "Automatic delivery status is unavailable.");
     mapping = r.data;
   }
   if (!mapping) {
@@ -303,13 +320,14 @@ export async function syncMusic(
         station_id: input.separate ? null : mix.station_id,
         mix_id: mix.id,
         sync_status: "syncing",
+        auto_delivery: input.auto_delivery ?? false,
       })
       .select("*")
       .single();
     if (r.error)
       throw new MusicError(409, "sync_busy", "This station is already being synchronized.");
     mapping = r.data;
-  } else {
+  } else if (!input.claimed) {
     const lock = await admin
       .from("music_playlist_mappings")
       .update({ sync_status: "syncing", mix_id: mix.id })
@@ -383,7 +401,7 @@ export async function syncMusic(
       });
     const stored = await admin
       .from("music_playlist_mappings")
-      .update({ sync_status: "ready", synced_at: new Date().toISOString() })
+      .update({ sync_status: "ready", synced_at: new Date().toISOString(), radio_claim_id: null, radio_claim_revision: null, radio_applied_revision: mapping.radio_claim_revision ?? mapping.radio_revision, radio_error: null })
       .eq("id", mapping.id)
       .eq("user_id", owner);
     if (stored.error)
@@ -401,6 +419,7 @@ export async function syncMusic(
           error instanceof MusicError && error.status < 500 && error.code !== "provider_uncertain"
             ? "failed"
             : "uncertain",
+        radio_error: "delivery_needs_attention",
       })
       .eq("id", mapping.id)
       .eq("user_id", owner);
@@ -422,13 +441,16 @@ export async function musicPlayback(owner: string) {
     .object({
       is_playing: z.boolean(),
       progress_ms: z.number().nullable(),
+      context: z.object({ uri: z.string() }).nullable().optional(),
       device: deviceSchema.optional(),
       item: spotifyTrackSchema.nullable().optional(),
     })
     .nullable()
     .parse(state);
   const deviceList = z.object({ devices: z.array(deviceSchema) }).parse(devices);
+  const radio = await (await import("./music-live.server")).readLiveMusic(owner, parsed?.item?.id ?? null, parsed?.context?.uri ?? null, parsed?.is_playing ?? false);
   return {
+    radio,
     state: parsed
       ? {
           ...parsed,
@@ -448,10 +470,13 @@ export async function controlMusic(
     mix_id?: string | undefined;
     device_id?: string | undefined;
     position_ms?: number | undefined;
+    station_id?: string | undefined;
   },
 ) {
   const qs = input.device_id ? `?${new URLSearchParams({ device_id: input.device_id })}` : "";
-  if (input.command === "transfer") {
+  if (input.command === "radio") {
+    return (await import("./music-live.server")).startLiveMusic(db, owner, input);
+  } else if (input.command === "transfer") {
     if (!input.device_id) throw new MusicError(400, "device_required", "Choose a Spotify device.");
     await spotifyCall(owner, "/me/player", {
       method: "PUT",
@@ -474,11 +499,7 @@ export async function controlMusic(
       if (mapped.data?.spotify_playlist_id)
         body = { context_uri: `spotify:playlist:${mapped.data.spotify_playlist_id}` };
       else if (uris.length > 100)
-        throw new MusicError(
-          409,
-          "publish_first",
-          "Publish this mix as a private playlist first so every song can play.",
-        );
+        body = { context_uri: `spotify:playlist:${(await (await import("./music-live.server")).deliverAutomaticMix(db, owner, input.mix_id)).playlist_id}` };
       else body = { uris };
     }
     await spotifyCall(owner, `/me/player/play${qs}`, { method: "PUT", body: JSON.stringify(body) });

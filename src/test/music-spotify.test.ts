@@ -3,6 +3,8 @@ import {sealMusic,openMusic,allowedMusicOrigin,musicArtwork,MusicError} from '@/
 import {feedbackInput,musicConfigSchema} from '@/lib/music';
 import {controlMusic,combinedMusicConfig} from '@/lib/music.server';
 import {spotifyCall} from '@/lib/music-spotify.server';
+import {deliverAutomaticMix} from '@/lib/music-live.server';
+vi.mock('@/lib/music-live.server',()=>({deliverAutomaticMix:vi.fn()}));
 vi.mock('@/lib/music-spotify.server',async(importOriginal)=>{const actual=await importOriginal<typeof import('@/lib/music-spotify.server')>();return {...actual,spotifyCall:vi.fn()};});
 const OWNER='00000000-0000-4000-8000-000000000001';
 beforeEach(()=>{vi.stubEnv('MUSIC_TOKEN_ENCRYPTION_KEY','unit-test-only-key-not-a-production-secret-64-characters-long-value');vi.clearAllMocks();});
@@ -14,6 +16,6 @@ describe('Spotify music security and playback',()=>{
  it('rejects unregistered callback opener origins',()=>{expect(allowedMusicOrigin('https://mickeyradio.com')).toBe(true);expect(allowedMusicOrigin('https://mickeyradio.com.evil.test')).toBe(false);expect(allowedMusicOrigin('https://unrelated.lovable.app')).toBe(false);});
  it('accepts only Spotify CDN artwork URLs',()=>{expect(musicArtwork('https://i.scdn.co/image/test')).toBe('https://i.scdn.co/image/test');expect(musicArtwork('https://evil.test/image')).toBeNull();});
  it('uses 30 days as the default explicit snooze, without interpreting skip as dislike',()=>{expect(feedbackInput.parse({id:OWNER,action:'snooze'}).days).toBe(30);expect(feedbackInput.parse({id:OWNER,action:'skip'}).action).toBe('skip');});
- it('never silently truncates a 150-song mix for direct playback',async()=>{const {db}=dbFixture(false);await expect(controlMusic(db as never,OWNER,{command:'play',mix_id:'00000000-0000-4000-8000-000000000002'})).rejects.toMatchObject({code:'publish_first'});expect(spotifyCall).not.toHaveBeenCalled();});
+ it('automatically delivers all 150 songs instead of truncating or requiring manual publication',async()=>{const {db}=dbFixture(false);vi.mocked(deliverAutomaticMix).mockResolvedValue({playlist_id:'automatic-fixture-playlist',url:'https://open.spotify.com/playlist/automatic-fixture-playlist',tracks:150});await controlMusic(db as never,OWNER,{command:'play',mix_id:'00000000-0000-4000-8000-000000000002'});expect(deliverAutomaticMix).toHaveBeenCalledWith(db,OWNER,'00000000-0000-4000-8000-000000000002');expect(spotifyCall).toHaveBeenCalledWith(OWNER,'/me/player/play',{method:'PUT',body:JSON.stringify({context_uri:'spotify:playlist:automatic-fixture-playlist'})});});
  it('plays a published 150-song mix as its whole playlist context',async()=>{const {db,eq}=dbFixture(true);await controlMusic(db as never,OWNER,{command:'play',mix_id:'00000000-0000-4000-8000-000000000002'});expect(spotifyCall).toHaveBeenCalledWith(OWNER,'/me/player/play',{method:'PUT',body:JSON.stringify({context_uri:'spotify:playlist:private-fixture-playlist'})});expect(eq).toHaveBeenCalledWith('user_id',OWNER);});
 });

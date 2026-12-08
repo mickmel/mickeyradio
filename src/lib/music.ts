@@ -40,6 +40,7 @@ export const musicConfigSchema = z.object({
   artist_gap: z.number().int().min(0).max(30).default(8),
   variety: z.enum(["similar", "balanced", "maximum"]).default("balanced"),
   allow_explicit: z.boolean().default(false),
+  skip_disliked: z.boolean().default(true),
   favorite_artists: names,
   blocked_artists: names,
   genres: names,
@@ -101,8 +102,9 @@ export const generateInput = z.object({
   minutes: z.number().int().min(1).max(600).optional(),
 });
 export const commandInput = z.object({
-  command: z.enum(["play", "pause", "next", "previous", "seek", "transfer"]),
+  command: z.enum(["radio", "play", "pause", "next", "previous", "seek", "transfer"]),
   device_id: z.string().min(1).max(200).optional(),
+  station_id: z.string().uuid().optional(),
   mix_id: z.string().uuid().optional(),
   position_ms: z.number().int().min(0).max(7200000).optional(),
 });

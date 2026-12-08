@@ -829,8 +829,16 @@ export type Database = {
       }
       music_playlist_mappings: {
         Row: {
+          auto_delivery: boolean
           id: string
           mix_id: string | null
+          radio_applied_revision: number
+          radio_claim_id: string | null
+          radio_claim_revision: number | null
+          radio_enabled: boolean
+          radio_error: string | null
+          radio_revision: number
+          radio_tail_track: string | null
           spotify_playlist_id: string | null
           station_id: string | null
           sync_status: string
@@ -839,8 +847,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          auto_delivery?: boolean
           id?: string
           mix_id?: string | null
+          radio_applied_revision?: number
+          radio_claim_id?: string | null
+          radio_claim_revision?: number | null
+          radio_enabled?: boolean
+          radio_error?: string | null
+          radio_revision?: number
+          radio_tail_track?: string | null
           spotify_playlist_id?: string | null
           station_id?: string | null
           sync_status?: string
@@ -848,8 +864,16 @@ export type Database = {
           user_id: string
         }
         Update: {
+          auto_delivery?: boolean
           id?: string
           mix_id?: string | null
+          radio_applied_revision?: number
+          radio_claim_id?: string | null
+          radio_claim_revision?: number | null
+          radio_enabled?: boolean
+          radio_error?: string | null
+          radio_revision?: number
+          radio_tail_track?: string | null
           spotify_playlist_id?: string | null
           station_id?: string | null
           sync_status?: string
@@ -1565,6 +1589,12 @@ export type Database = {
       }
       music_claim_refresh: { Args: { p_user: string }; Returns: string }
       music_disconnect: { Args: { p_user: string }; Returns: undefined }
+      music_radio_activate: {
+        Args: { p_mix: string; p_user: string }
+        Returns: undefined
+      }
+      music_radio_claim: { Args: { p_user: string }; Returns: Json }
+      music_radio_dirty: { Args: { p_user: string }; Returns: undefined }
       music_save_mix: {
         Args: {
           p_diagnostics: Json

@@ -1,0 +1,91 @@
+import { z } from "zod";
+import { MusicError, spotifyCall, type MusicDB } from "./music-spotify.server";
+import { generateMusic, syncMusic, controlMusic, readMusicPreferences, selectedMusicSchema } from "./music.server";
+
+async function privileged() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
+
+export async function deliverAutomaticMix(db: MusicDB, owner: string, mixId: string) {
+  return syncMusic(db, owner, { mix_id: mixId, separate: false, auto_delivery: true });
+}
+
+export async function startLiveMusic(db: MusicDB, owner: string, input: { station_id?: string | undefined; device_id?: string | undefined }) {
+  let station = input.station_id;
+  if (!station) {
+    const preferences = await readMusicPreferences(db, owner);
+    const r = await db.from("music_stations").upsert({ user_id: owner, preset: "supermix", name: "My Supermix", description: "An evolving mix shaped by your explicit favorites and feedback", config: preferences }, { onConflict: "user_id,preset" }).select("id").single();
+    if (r.error) throw new MusicError(503, "storage_failed", "Your Supermix could not be prepared.");
+    station = r.data.id;
+  }
+  const mix = await generateMusic(db, owner, { station_id: station, ready_only: true });
+  await syncMusic(db, owner, { mix_id: mix.id, separate: false });
+  await controlMusic(db, owner, { command: "play", mix_id: mix.id, ...(input.device_id ? { device_id: input.device_id } : {}) });
+  const active = await db.rpc("music_radio_activate", { p_user: owner, p_mix: mix.id });
+  if (active.error) throw new MusicError(503, "live_status_unconfirmed", "Spotify started, but the live lineup status could not be confirmed. Check playback before trying again.");
+  return { ok: true, mix_id: mix.id };
+}
+
+export async function readLiveMusic(owner: string, spotifyId: string | null, context: string | null, playing: boolean) {
+  const db = await privileged();
+  const r = await db.from("music_playlist_mappings").select("*").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
+  if (r.error) throw new MusicError(503, "storage_failed", "Live lineup status is unavailable.");
+  let candidate_id: string | null = null;
+  if (spotifyId) {
+    const candidate = await db.from("music_candidates").select("id").eq("user_id", owner).eq("spotify_id", spotifyId).limit(1).maybeSingle();
+    if (!candidate.error) candidate_id = candidate.data?.id ?? null;
+  }
+  if (!r.data) return { enabled: false, mix_id: null, candidate_id, should_refresh: false, status: "idle", tracks: [] as z.infer<typeof selectedMusicSchema>[], error: null };
+  const mapping = r.data;
+  const mix = mapping.mix_id ? await db.from("music_mixes").select("tracks,name").eq("user_id", owner).eq("id", mapping.mix_id).maybeSingle() : null;
+  const tracks = z.array(selectedMusicSchema).parse(mix?.data?.tracks ?? []);
+  const index = tracks.findIndex((t) => t.id === candidate_id);
+  const sameContext = context === `spotify:playlist:${mapping.spotify_playlist_id}`;
+  const nearEnd = playing && sameContext && index >= 0 && tracks.length - index <= 3 && spotifyId !== mapping.radio_tail_track;
+  return { enabled: true, mix_id: mapping.mix_id, candidate_id, status: mapping.sync_status, error: mapping.radio_error, tracks,
+    should_refresh: mapping.sync_status === "ready" && (mapping.radio_revision > mapping.radio_applied_revision || nearEnd) };
+}
+
+export async function refreshLiveMusic(db: MusicDB, owner: string) {
+  const claimed = await db.rpc("music_radio_claim", { p_user: owner });
+  if (claimed.error) throw new MusicError(503, "live_claim_failed", "The live lineup update could not be claimed.");
+  if (!claimed.data) return { status: "inactive_or_busy" };
+  const mapping = z.object({ id: z.string().uuid(), station_id: z.string().uuid(), radio_claim_id: z.string().uuid(), spotify_playlist_id: z.string(), mix_id: z.string().uuid().nullable() }).parse(claimed.data);
+  const admin = await privileged();
+  try {
+    const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), item: z.object({ id: z.string() }).nullable().optional(), is_playing: z.boolean() }).nullable().parse(await spotifyCall(owner, "/me/player"));
+    const current = state?.context?.uri === `spotify:playlist:${mapping.spotify_playlist_id}` ? state.item?.id : undefined;
+    const mix = await generateMusic(db, owner, { station_id: mapping.station_id, ready_only: true, ...(current ? { current_spotify_id: current } : {}) });
+    // Playlist contents only: never send Play/Resume/Seek for a feedback-driven rebuild.
+    await syncMusic(db, owner, { mix_id: mix.id, separate: false, claimed: { id: mapping.id, claim_id: mapping.radio_claim_id } });
+    await admin.from("music_playlist_mappings").update({ radio_tail_track: current ?? null }).eq("user_id", owner).eq("id", mapping.id).eq("mix_id", mix.id);
+    return { status: "updated", mix_id: mix.id };
+  } catch (error) {
+    // A prior delivery helper may already have marked the outcome uncertain; never reopen it.
+    await admin.from("music_playlist_mappings").update({ sync_status: "failed", radio_error: error instanceof MusicError ? error.code : "live_update_failed" }).eq("user_id", owner).eq("id", mapping.id).eq("sync_status", "syncing");
+    return { status: "needs_attention" };
+  }
+}
+
+export async function applyLiveFeedback(db: MusicDB, owner: string, input: { id: string; action: string; days: number }) {
+  const saved = await db.rpc("music_apply_feedback", { p_user: owner, p_candidate: input.id, p_action: input.action, p_days: input.days });
+  if (saved.error) throw new MusicError(503, "feedback_failed", "Music preference could not be saved.");
+  if (input.action === "skip") return { saved: true, radio_status: "unchanged" };
+  try {
+  const dirty = await db.rpc("music_radio_dirty", { p_user: owner });
+  if (dirty.error) return { saved: true, radio_status: "needs_attention" };
+  let shouldSkip = false;
+  let device: string | undefined;
+  if (["down", "exclude", "snooze"].includes(input.action) && (await readMusicPreferences(db, owner)).skip_disliked) {
+    const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), item: z.object({ id: z.string() }).nullable().optional(), is_playing: z.boolean(), device: z.object({ id: z.string().nullable() }).optional() }).nullable().parse(await spotifyCall(owner, "/me/player"));
+    const radio = await readLiveMusic(owner, state?.item?.id ?? null, state?.context?.uri ?? null, false);
+    const active = await db.from("music_playlist_mappings").select("spotify_playlist_id").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
+    shouldSkip = !!state?.is_playing && radio.candidate_id === input.id && state.context?.uri === `spotify:playlist:${active.data?.spotify_playlist_id}`;
+    device = state?.device?.id ?? undefined;
+  }
+  const refreshed = await refreshLiveMusic(db, owner);
+  if (shouldSkip && refreshed.status === "updated") {
+    try { await controlMusic(db, owner, { command: "next", ...(device ? { device_id: device } : {}) }); }
+    catch { return { saved: true, radio_status: "skip_unconfirmed" }; }
+  }
+  return { saved: true, radio_status: refreshed.status };
+  } catch { return { saved: true, radio_status: "needs_attention" }; }
+}
