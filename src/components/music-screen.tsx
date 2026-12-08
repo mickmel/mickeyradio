@@ -1376,13 +1376,6 @@ function NowPlaying({ data }: { data: MusicData }) {
             <RefreshCw size={16} />
             Refresh playback & devices
           </button>
-          <button
-            className="secondary-button"
-            disabled={!data.connection.connected}
-            onClick={() => void m.startBrowser().catch(() => {})}
-          >
-            Start browser player
-          </button>
         </div>
         <p className="music-note">
           {m.sdkStatus}. Browser playback depends on Premium, supported protected media and autoplay
