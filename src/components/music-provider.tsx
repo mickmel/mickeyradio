@@ -79,11 +79,13 @@ function useMusicController() {
     active,
     connected: connection.data?.connected,
     playing: playback.data?.state?.is_playing,
+    deviceId: playback.data?.state?.device?.id ?? undefined,
   });
   latest.current = {
     active,
     connected: connection.data?.connected,
     playing: playback.data?.state?.is_playing,
+    deviceId: playback.data?.state?.device?.id ?? undefined,
   };
   const spokenRef = useRef(r);
   spokenRef.current = r;
@@ -173,6 +175,35 @@ function useMusicController() {
     }
   }, [r.user?.id]);
   useEffect(() => () => sdk.current?.disconnect(), []);
+  // Coming back to the tab: if the music was on this browser but its player went silent, rebuild it and resume.
+  useEffect(() => {
+    let busy = false;
+    const onVisible = () => {
+      const p = sdk.current;
+      if (!p?.started) return;
+      if (document.hidden) { p.markHidden(); return; }
+      if (busy || !latest.current.active || selectedDevice.current) return;
+      const onDevice = latest.current.deviceId;
+      if (onDevice && onDevice !== p.lastDevice) return; // playing elsewhere on purpose
+      busy = true;
+      void (async () => {
+        try {
+          if (await p.alive()) return;
+          setSdkStatus("Reconnecting browser player…");
+          const id = await p.restart();
+          await control({ data: { command: "transfer", device_id: id, play: true } });
+        } catch {
+          setSdkStatus("Browser player reconnected; press Play to resume.");
+        } finally {
+          busy = false;
+          void qc.invalidateQueries({ queryKey: ["music-playback"] });
+        }
+      })();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    return () => { document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("pageshow", onVisible); };
+  }, [control, qc]);
   async function connect() {
     const popup = window.open("", "mickeyradio-spotify", "width=600,height=760");
     if (!popup) {

@@ -20,6 +20,26 @@ function fixture() {
   return { controller: new MusicBrowserPlayer(create, devices, status, wait), create, devices, players, status, wait };
 }
 describe("browser Spotify destination readiness", () => {
+  it("rebuilds a silent player on Play after the tab was hidden", async () => {
+    const f = fixture(); await f.controller.start();
+    f.players[0]!.getCurrentState = async () => null;
+    f.controller.markHidden();
+    f.devices.mockResolvedValue([{ id: "browser-1", is_restricted: false }, { id: "browser-2", is_restricted: false }]);
+    expect(await f.controller.start()).toBe("browser-2");
+    expect(f.players[0]!.disconnect).toHaveBeenCalledOnce();
+  });
+  it("keeps a player that is still playing after the tab was hidden", async () => {
+    const f = fixture(); await f.controller.start();
+    f.players[0]!.getCurrentState = async () => ({ paused: false });
+    f.controller.markHidden();
+    expect(await f.controller.alive()).toBe(true);
+    expect(await f.controller.start()).toBe("browser-1"); expect(f.create).toHaveBeenCalledOnce();
+  });
+  it("restart replaces the player with a fresh device", async () => {
+    const f = fixture(); await f.controller.start();
+    f.devices.mockResolvedValue([{ id: "browser-2", is_restricted: false }]);
+    expect(await f.controller.restart()).toBe("browser-2"); expect(f.controller.lastDevice).toBe("browser-2");
+  });
   it("waits until Spotify lists the browser before returning a destination", async () => {
     const f = fixture(); f.devices.mockResolvedValueOnce([]);
     expect(await f.controller.start()).toBe("browser-1");

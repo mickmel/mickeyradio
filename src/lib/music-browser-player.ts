@@ -3,6 +3,7 @@ export type BrowserSpotifyPlayer = {
   disconnect: () => void;
   pause: () => Promise<void>;
   activateElement: () => Promise<void>;
+  getCurrentState?: () => Promise<{ paused: boolean } | null>;
   addListener: (name: string, fn: (data: { device_id?: string; message?: string }) => void) => void;
 };
 type Device = { id: string | null; is_restricted: boolean };
@@ -14,6 +15,9 @@ export class MusicBrowserPlayer {
   private pending: Promise<string> | null = null;
   private epoch = 0;
   private lost = false;
+  private stale = false;
+  /** The last device this browser registered, kept after a drop so callers can tell whether music was here. */
+  lastDevice = "";
   /** Called when Spotify re-registers the browser after a temporary drop, e.g. returning to the tab. */
   onRecovered: ((id: string) => void) | null = null;
   constructor(private create: () => Promise<BrowserSpotifyPlayer>, private devices: () => Promise<Device[]>, private status: (message: string, id: string) => void, private wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))) {}
@@ -24,6 +28,16 @@ export class MusicBrowserPlayer {
     this.status("Browser player disconnected", "");
   }
   pause() { return this.player?.pause(); }
+  get started() { return !!this.player; }
+  /** Background tabs can silently kill the SDK connection while Spotify still lists the device as playing. */
+  markHidden() { if (this.player) this.stale = true; }
+  /** True only when this tab's SDK is actually producing audio. */
+  async alive() {
+    if (!this.player || !this.device || !this.player.getCurrentState) return false;
+    try { const s = await this.player.getCurrentState(); return !!s && !s.paused; } catch { return false; }
+  }
+  /** Replace a dead player with a fresh one (new device ID). */
+  restart() { if (this.player) this.disconnect(); return this.start(); }
   activate() { return this.player?.activateElement(); }
   start() {
     if (this.pending) return this.pending;
@@ -40,10 +54,12 @@ export class MusicBrowserPlayer {
   }
   private async startReady() {
     if (this.player && !this.device) this.disconnect();
+    // After the tab was hidden, a quiet SDK is likely a zombie that Spotify still lists; rebuild it.
+    if (this.player && this.device && this.stale && !(await this.alive())) this.disconnect();
     if (this.player && this.device) {
       await this.player.activateElement();
       const id = this.device;
-      if (await this.registered(id) && this.device === id) return id;
+      if (await this.registered(id) && this.device === id) { this.stale = false; return id; }
       this.disconnect();
     }
     const epoch = ++this.epoch;
@@ -57,7 +73,7 @@ export class MusicBrowserPlayer {
         timer = setTimeout(() => reject(new Error("Spotify browser player did not become ready. Try Play again.")), 15000);
         player.addListener("ready", ({ device_id }) => {
           if (this.player !== player || this.epoch !== epoch || !device_id) return;
-          this.device = device_id;
+          this.device = device_id; this.lastDevice = device_id; this.stale = false;
           this.status("Browser player ready", device_id);
           if (this.lost) { this.lost = false; this.onRecovered?.(device_id); }
           resolve(device_id);
