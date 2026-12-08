@@ -449,7 +449,7 @@ export async function musicPlayback(owner: string) {
     .nullable()
     .parse(state);
   const deviceList = z.object({ devices: z.array(deviceSchema) }).parse(devices);
-  const radio = await (await import("./music-live.server")).readLiveMusic(owner, parsed?.item?.id ?? null, parsed?.context?.uri ?? null, parsed?.is_playing ?? false);
+  const radio = await (await import("./music-live.server")).readLiveMusic(owner, parsed?.item?.id ?? null, parsed?.context?.uri ?? null, parsed?.is_playing ?? false, parsed?.item ? { name: parsed.item.name, artist: parsed.item.artists[0]?.name ?? "" } : null);
   return {
     radio,
     state: parsed

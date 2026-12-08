@@ -24,7 +24,9 @@ export async function startLiveMusic(db: MusicDB, owner: string, input: { statio
   return { ok: true, mix_id: mix.id };
 }
 
-export async function readLiveMusic(owner: string, spotifyId: string | null, context: string | null, playing: boolean) {
+// Spotify often plays a relinked or remastered copy, so match the stored song by base title and artist when the ID differs.
+const baseTitle = (t: string) => t.toLowerCase().replace(/\s+-\s+.*$/, "").replace(/\s*[([].*?[)\]]/g, "").trim();
+export async function readLiveMusic(owner: string, spotifyId: string | null, context: string | null, playing: boolean, track?: { name: string; artist: string } | null) {
   const db = await privileged();
   const r = await db.from("music_playlist_mappings").select("*").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
   if (r.error) throw new MusicError(503, "storage_failed", "Live lineup status is unavailable.");
@@ -32,7 +34,12 @@ export async function readLiveMusic(owner: string, spotifyId: string | null, con
   let liked = false;
   if (spotifyId) {
     const candidate = await db.from("music_candidates").select("id,category,loved").eq("user_id", owner).eq("spotify_id", spotifyId).limit(1).maybeSingle();
-    if (!candidate.error) { candidate_id = candidate.data?.id ?? null; liked = !!candidate.data && (candidate.data.category === "favorite" || candidate.data.loved); }
+    let row = candidate.data;
+    if (!candidate.error && !row && track) {
+      const named = await db.from("music_candidates").select("id,category,loved,title,artist").eq("user_id", owner).ilike("artist", track.artist).limit(200);
+      row = named.data?.find((c) => baseTitle(c.title) === baseTitle(track.name)) ?? null;
+    }
+    if (!candidate.error) { candidate.data = row; candidate_id = candidate.data?.id ?? null; liked = !!candidate.data && (candidate.data.category === "favorite" || candidate.data.loved); }
   }
   if (!r.data) return { enabled: false, mix_id: null, candidate_id, liked, should_refresh: false, status: "idle", tracks: [] as z.infer<typeof selectedMusicSchema>[], error: null };
   const mapping = r.data;
@@ -76,8 +83,8 @@ export async function applyLiveFeedback(db: MusicDB, owner: string, input: { id:
   let shouldSkip = false;
   let device: string | undefined;
   if (["down", "exclude", "snooze"].includes(input.action) && (await readMusicPreferences(db, owner)).skip_disliked) {
-    const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), item: z.object({ id: z.string() }).nullable().optional(), is_playing: z.boolean(), device: z.object({ id: z.string().nullable() }).optional() }).nullable().parse(await spotifyCall(owner, "/me/player"));
-    const radio = await readLiveMusic(owner, state?.item?.id ?? null, state?.context?.uri ?? null, false);
+    const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), item: z.object({ id: z.string(), name: z.string().optional(), artists: z.array(z.object({ name: z.string() })).optional() }).nullable().optional(), is_playing: z.boolean(), device: z.object({ id: z.string().nullable() }).optional() }).nullable().parse(await spotifyCall(owner, "/me/player"));
+    const radio = await readLiveMusic(owner, state?.item?.id ?? null, state?.context?.uri ?? null, false, state?.item?.name ? { name: state.item.name, artist: state.item.artists?.[0]?.name ?? "" } : null);
     const active = await db.from("music_playlist_mappings").select("spotify_playlist_id").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
     shouldSkip = !!state?.is_playing && radio.candidate_id === input.id && state.context?.uri === `spotify:playlist:${active.data?.spotify_playlist_id}`;
     device = state?.device?.id ?? undefined;
