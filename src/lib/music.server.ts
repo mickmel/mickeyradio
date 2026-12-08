@@ -502,7 +502,17 @@ export async function controlMusic(
         body = { context_uri: `spotify:playlist:${(await (await import("./music-live.server")).deliverAutomaticMix(db, owner, input.mix_id)).playlist_id}` };
       else body = { uris };
     }
-    await spotifyCall(owner, `/me/player/play${qs}`, { method: "PUT", body: JSON.stringify(body) });
+    // A just-started device often gets 502/404 from Spotify briefly; starting the same context again is safe.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await spotifyCall(owner, `/me/player/play${qs}`, { method: "PUT", body: JSON.stringify(body) });
+        break;
+      } catch (e) {
+        const status = e instanceof MusicError ? e.status : 0;
+        if (attempt >= 3 || ![502, 503, 404].includes(status)) throw e;
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      }
+    }
   } else if (input.command === "seek") {
     if (input.position_ms === undefined)
       throw new MusicError(400, "position_required", "Choose a song position.");
