@@ -109,6 +109,7 @@ export const commandInput = z.object({
   station_id: z.string().uuid().optional(),
   mix_id: z.string().uuid().optional(),
   position_ms: z.number().int().min(0).max(7200000).optional(),
+  play: z.boolean().optional(),
 });
 export const normalizeMusic = (s: string) =>
   s

@@ -37,6 +37,12 @@ describe("browser Spotify destination readiness", () => {
     f.players[0]!.emit("ready", { device_id: "browser-1" });
     expect(f.status).toHaveBeenLastCalledWith("Browser player ready", "browser-1");
   });
+  it("reports a recovered device so playback can move back onto it", async () => {
+    const f = fixture(); const recovered = vi.fn(); f.controller.onRecovered = recovered;
+    await f.controller.start(); expect(recovered).not.toHaveBeenCalled();
+    f.players[0]!.emit("not_ready"); f.players[0]!.emit("ready", { device_id: "browser-9" });
+    expect(recovered).toHaveBeenCalledWith("browser-9");
+  });
   it("replaces stale IDs even when the SDK never sent not_ready", async () => {
     const f = fixture(); await f.controller.start();
     f.devices.mockResolvedValue([{ id: "browser-2", is_restricted: false }]);

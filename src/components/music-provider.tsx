@@ -244,6 +244,13 @@ function useMusicController() {
         setSdkStatus(message);
         if (!selectedDevice.current) setDevice(id);
       });
+      sdk.current.onRecovered = (id) => {
+        // Returning to the tab gives the browser player a fresh device; move the music back onto it.
+        if (!latest.current.active || selectedDevice.current) return;
+        void control({ data: { command: "transfer", device_id: id, play: true } })
+          .catch(() => setSdkStatus("Browser player reconnected; press Play to resume."))
+          .finally(() => void qc.invalidateQueries({ queryKey: ["music-playback"] }));
+      };
     }
     return sdk.current.start();
   }

@@ -13,6 +13,9 @@ export class MusicBrowserPlayer {
   private device = "";
   private pending: Promise<string> | null = null;
   private epoch = 0;
+  private lost = false;
+  /** Called when Spotify re-registers the browser after a temporary drop, e.g. returning to the tab. */
+  onRecovered: ((id: string) => void) | null = null;
   constructor(private create: () => Promise<BrowserSpotifyPlayer>, private devices: () => Promise<Device[]>, private status: (message: string, id: string) => void, private wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))) {}
 
   disconnect() {
@@ -56,6 +59,7 @@ export class MusicBrowserPlayer {
           if (this.player !== player || this.epoch !== epoch || !device_id) return;
           this.device = device_id;
           this.status("Browser player ready", device_id);
+          if (this.lost) { this.lost = false; this.onRecovered?.(device_id); }
           resolve(device_id);
         });
         player.addListener("not_ready", () => {
@@ -63,6 +67,7 @@ export class MusicBrowserPlayer {
           // Spotify briefly reports not_ready when the tab is backgrounded; keep the player so it
           // reconnects itself and fires ready again instead of stopping the music.
           this.device = "";
+          this.lost = true;
           this.status("Reconnecting browser player…", "");
           reject(new Error("Spotify browser player disconnected. Press Play to reconnect."));
         });

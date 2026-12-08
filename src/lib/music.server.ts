@@ -472,6 +472,7 @@ export async function controlMusic(
     device_id?: string | undefined;
     position_ms?: number | undefined;
     station_id?: string | undefined;
+    play?: boolean | undefined;
   },
 ) {
   const qs = input.device_id ? `?${new URLSearchParams({ device_id: input.device_id })}` : "";
@@ -481,7 +482,7 @@ export async function controlMusic(
     if (!input.device_id) throw new MusicError(400, "device_required", "Choose a Spotify device.");
     await spotifyCall(owner, "/me/player", {
       method: "PUT",
-      body: JSON.stringify({ device_ids: [input.device_id], play: false }),
+      body: JSON.stringify({ device_ids: [input.device_id], play: input.play === true }),
     });
   } else if (input.command === "play") {
     let body: { uris?: string[]; context_uri?: string } = {};
@@ -522,7 +523,11 @@ export async function controlMusic(
       `/me/player/seek?${new URLSearchParams({ position_ms: String(input.position_ms), ...(input.device_id ? { device_id: input.device_id } : {}) })}`,
       { method: "PUT" },
     );
-  } else if (["pause", "next", "previous"].includes(input.command)) {
+  } else if (input.command === "pause") {
+    // With no active device nothing is playing, so the pause has already happened.
+    try { await spotifyCall(owner, `/me/player/pause${qs}`, { method: "PUT" }); }
+    catch (e) { if (!(e instanceof MusicError && e.status === 404)) throw e; }
+  } else if (["next", "previous"].includes(input.command)) {
     await spotifyCall(owner, `/me/player/${input.command}${qs}`, {
       method: input.command === "pause" ? "PUT" : "POST",
     });
