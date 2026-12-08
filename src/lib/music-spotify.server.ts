@@ -397,7 +397,10 @@ export async function spotifyRaw(access: string, path: string, init: RequestInit
     );
   }
   if (response.status === 204) return null;
-  return response.json() as Promise<unknown>;
+  // Player commands may return 200/202 with an empty or non-JSON body.
+  const text = await response.text();
+  if (!text.trim()) return null;
+  try { return JSON.parse(text) as unknown; } catch { return null; }
 }
 export async function spotifyCall(owner: string, path: string, init: RequestInit = {}) {
   return spotifyRaw(await spotifyAccess(owner), path, init);
