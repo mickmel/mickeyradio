@@ -27,9 +27,13 @@ describe("browser Spotify destination readiness", () => {
     f.devices.mockResolvedValue([{ id: "browser-2", is_restricted: false }]);
     expect(await f.controller.start()).toBe("browser-2"); expect(f.players[0]!.disconnect).toHaveBeenCalledOnce();
   });
-  it("keeps the player after a brief tab switch", async () => {
+  it("rebuilds even after a brief tab switch", async () => {
     const f = fixture(); await f.controller.start();
-    f.controller.markHidden(1); expect(f.controller.markVisible(3001)).toBe(false);
+    f.controller.markHidden(1); expect(f.controller.markVisible(3001)).toBe(true);
+  });
+  it("keeps the player when the tab was never hidden", async () => {
+    const f = fixture(); await f.controller.start();
+    expect(f.controller.markVisible(3001)).toBe(false);
     expect(await f.controller.start()).toBe("browser-1"); expect(f.create).toHaveBeenCalledOnce();
   });
   it("restart replaces the player with a fresh device", async () => {

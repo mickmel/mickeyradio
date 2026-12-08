@@ -35,7 +35,7 @@ export class MusicBrowserPlayer {
   /** Returns true when the tab was away long enough that the SDK can't be trusted (its state reports "playing" while silent). */
   markVisible(now = Date.now()) {
     const away = this.hiddenAt ? now - this.hiddenAt : 0; this.hiddenAt = 0;
-    if (this.player && away >= 15000) this.stale = true;
+    if (this.player && away > 0) this.stale = true;
     return this.stale;
   }
   /** True only when this tab's SDK is actually producing audio. */
