@@ -63,7 +63,7 @@ use the editor.
 - VoiceNoteCapture lives under the root RadioProvider; owner-protected voice-notes functions transcribe bounded recordings and keep private Cloud drafts by stable capture ID. Why: navigation must not lose a capture, retries must not duplicate notes, and read-only MickeyNotes credentials must never be used for writes.
 - MickeyNotes capture uses its separate create-only key after a private draft save; reuse capture IDs on uncertain sends. Why: retries must not duplicate notes or use read credentials.
 - Chapter Walk lineup: read-only /recommendations; explicit Add imports and queues recordings. Why: never alters reviews.
-- Clips store source-time markers in Cloud; root playback owns deferred seeking and bounded replay. Why: exact moments survive navigation without a second player.
+- Clips keep exact source markers in Cloud; root playback owns replay and measured phrases in clip-timing modules. Why: text must track audio without a second player.
 - Podcast curation is atomic in curate_podcast_episode; a queue trigger mirrors inbox_state. Why: lists stay aligned.
 - Daily Mix is one owner/day-stable combined episode filling all three morning slots. Why: no schema change.
 - Spanish Radio: Sofia level/reviews via read-only gateway (hola-sofia.server.ts), else profiles.spanish_level.

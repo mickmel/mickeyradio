@@ -46,3 +46,8 @@
 - [x] Add a substantive, source-grounded daily show to automatic and manual preparation, separate from Daily Mix headlines.
 - [x] Test length safeguards (399 passed, 18 optional skipped) and request today’s edition for home-PC narration; 715-word script saved and worker recording.
 - [ ] Finished audio audition waits on home-PC completion and owner listening; sandbox session cannot pass the existing Google owner gate.
+
+## Clip highlighting accuracy
+- [x] Replace proportional timing with measured MP3 excerpts and short audio-timed phrase transcripts; preserve saved moments and notes.
+- [x] Verify frame timing against actual podcast audio, caching/failure tests, and fixture browser follow-along while seeking at 1.25×; 408 tests passed, 18 optional skipped.
+- [ ] Full owner-session timing preparation/audition remains unverified; real saved-clip audio excerpt and three phrase transcriptions passed, but browser playback used fixtures.

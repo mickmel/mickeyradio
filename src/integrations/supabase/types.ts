@@ -428,6 +428,54 @@ export type Database = {
         }
         Relationships: []
       }
+      listening_clip_segments: {
+        Row: {
+          audio_version: string
+          claim: string
+          clip_id: string
+          created_at: string
+          end_seconds: number
+          segment_index: number
+          start_seconds: number
+          state: string
+          text: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audio_version: string
+          claim: string
+          clip_id: string
+          created_at?: string
+          end_seconds: number
+          segment_index: number
+          start_seconds: number
+          state?: string
+          text?: string
+          user_id: string
+        }
+        Update: {
+          audio_version?: string
+          claim?: string
+          clip_id?: string
+          created_at?: string
+          end_seconds?: number
+          segment_index?: number
+          start_seconds?: number
+          state?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listening_clip_segments_clip_id_fkey"
+            columns: ["clip_id"]
+            isOneToOne: false
+            referencedRelation: "listening_clips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listening_clips: {
         Row: {
           archived_at: string | null

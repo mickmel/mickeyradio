@@ -40,3 +40,14 @@ export async function fetchEpisodeExcerpt(audioUrl: string, position: number, du
     return blob?.size ? new File([blob], "clip.mp3", { type: "audio/mpeg" }) : null;
   } catch { return null; }
 }
+
+// Highlighting needs measured frame times, never proportional byte offsets.
+export async function fetchTimedEpisodeExcerpt(audioUrl: string, position: number, duration: number) {
+  const { clipWindow } = await import("./listening-clips");
+  const { readTimedMp3 } = await import("./clip-mp3");
+  const window = clipWindow(position, duration);
+  const response = await rangeFetch(audioUrl, "bytes=0-67108863");
+  if (!response?.body || (response.status !== 200 && response.status !== 206)) { await response?.body?.cancel(); return null; }
+  if (response.status === 206 && !/^bytes 0-/.test(response.headers.get("content-range") ?? "")) { await response.body.cancel(); return null; }
+  return readTimedMp3(response.body, window.start, window.end);
+}
