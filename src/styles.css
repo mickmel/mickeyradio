@@ -2908,3 +2908,18 @@ input:not([type="range"]):not([type="checkbox"]), textarea, select { font-size: 
 .music-page button:disabled { opacity:.5; cursor:not-allowed; }
 .music-page button:focus-visible,.music-page a:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
 .music-page .music-track-list a { color:var(--primary); }
+.player-sheet { display: none; }
+@media (max-width: 760px) {
+  .player-options:has(.player-sheet) { position: fixed; inset: 0 0 0 0; max-width: none; max-height: none; height: 100dvh; z-index: 60; border-radius: 0; padding: calc(20px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  .player-sheet { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; margin-bottom: 20px; }
+  .player-sheet > img { width: min(70vw, 300px); aspect-ratio: 1; height: auto; border-radius: 12px; object-fit: cover; margin-bottom: 8px; }
+  .player-sheet > strong { font-size: 1.125rem; line-height: 1.3; }
+  .player-sheet > span { color: var(--muted-foreground); font-size: .9375rem; }
+  .player-sheet .seek-row { display: flex !important; width: 100%; }
+  .player-sheet .player-controls { display: flex; justify-content: space-between; width: 100%; max-width: 340px; gap: 8px; }
+  .player-sheet .player-controls > button { display: flex !important; width: 52px; height: 52px; align-items: center; justify-content: center; }
+  .player-sheet .player-controls > .main-play { width: 64px !important; height: 64px !important; }
+  .player-sheet-actions { display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 6px; }
+  .player-sheet-actions > * { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: .9375rem; }
+  .player-sheet-actions > button:disabled { opacity: .4; }
+}

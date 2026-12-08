@@ -336,6 +336,28 @@ function Player() {
       </div>}
       {expanded && (
         <div className="player-options">
+          <div className="player-sheet">
+            <img src={e?.artwork ?? station.art} alt="" />
+            <strong>{e?.title ?? "Nothing playing"}</strong>
+            <span>{e ? e.publisher ?? station.name : ""}</span>
+            <div className="seek-row">
+              <span>{timeLabel(r.position)}</span>
+              <input aria-label="Playback position" type="range" min="0" max={r.duration || e?.duration || 1} step=".001" value={r.position} onChange={(event) => r.seek(Number(event.target.value))} />
+              <span>{timeLabel(r.duration || e?.duration || 0)}</span>
+            </div>
+            <div className="player-controls">
+              <button aria-label="Previous episode" onClick={r.previous}><SkipBack size={22} fill="currentColor" /></button>
+              <button aria-label="Back 15 seconds" className="skip-seconds" onClick={() => r.seek(r.position - 15)}><RotateCcw size={26} /><small>15</small></button>
+              <button className="main-play" aria-label={r.playing ? "Pause" : "Play"} onClick={r.toggle}>{r.playing ? <Pause size={26} fill="currentColor" /> : <Play size={26} fill="currentColor" />}</button>
+              <button aria-label="Forward 30 seconds" className="skip-seconds" onClick={() => r.seek(r.position + 30)}><RotateCw size={26} /><small>30</small></button>
+              <button aria-label="Next episode" onClick={r.next}><SkipForward size={22} fill="currentColor" /></button>
+            </div>
+            <div className="player-sheet-actions">
+              <button disabled={!e} onClick={() => { if (e) r.save(e.id); }}><Bookmark size={18} /> Save</button>
+              <button disabled={!r.canClip || r.clipping} onClick={() => r.clip()}><Scissors size={18} /> {r.clipping ? "Saving…" : "Clip"}</button>
+              <Link to="/queue" onClick={() => setExpanded(false)}><ListMusic size={18} /> Queue</Link>
+            </div>
+          </div>
           <h3>Now playing</h3>
           <label className="playback-speed-label">Playback speed <PlaybackSpeed /></label>
           <p>{e?.description ?? "Select an episode to start listening."}</p>
