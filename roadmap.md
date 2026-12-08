@@ -35,3 +35,9 @@
 - [x] Explicit selection import retaining exact recordings, duplicate/exclusion protection and provider provenance.
 - [x] 378 tests passed, 18 optional integration checks skipped; desktop/mobile fixture review/import checks passed; Cloud provenance constraint verified.
 - [ ] Real Liked Songs import awaits owner reconnect granting user-library-read; current connection is confirmed but lacks this scope.
+
+## One-step adaptive Supermix
+- [x] Play my Supermix delivers to Spotify automatically; no manual playlist sync.
+- [x] Likes, dislikes and preference changes reshape upcoming songs without restarting the current one; dislikes skip immediately (owner confirmed).
+- [x] 389 tests passed, 18 optional skipped; fixture desktop/mobile Play and feedback checks passed.
+- [ ] Real Spotify playback awaits owner reconnect and listening on a device.
