@@ -325,7 +325,7 @@ function Feedback({ id, liked: initial = false }: { id: string; liked?: boolean 
         disabled={mutation.isPending}
         title="Make this an explicit favorite"
         aria-pressed={liked}
-        onClick={() => mutation.mutate({ id, action: "up" }, { onSuccess: () => { setLiked(true); toast.success("Liked"); } })}
+        onClick={() => mutation.mutate({ id, action: liked ? "unlike" : "up" }, { onSuccess: () => { setLiked(!liked); toast.success(liked ? "Thumbs-up removed" : "Liked"); } })}
       >
         {mutation.isPending ? <Loader2 size={17} className="animate-spin" /> : <ThumbsUp size={17} fill={liked ? "currentColor" : "none"} />}
       </button>

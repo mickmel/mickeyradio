@@ -78,6 +78,7 @@ export const feedbackInput = z.object({
   id: z.string().uuid(),
   action: z.enum([
     "up",
+    "unlike",
     "down",
     "love",
     "snooze",

@@ -133,7 +133,7 @@ function useMusicController() {
     if (active && playback.data?.radio?.should_refresh && !liveRefresh.isPending) liveRefresh.mutate();
   }, [active, playback.data?.radio?.mix_id, playback.data?.radio?.should_refresh]);
   const feedback = useMutation({
-    mutationFn: (data: { id: string; action: "up" | "down" }) => feedbackCall({ data }),
+    mutationFn: (data: { id: string; action: "up" | "unlike" | "down" }) => feedbackCall({ data }),
     onSuccess: (result) => {
       void qc.invalidateQueries({ queryKey: ["music"] });
       void qc.invalidateQueries({ queryKey: ["music-playback"] });
@@ -295,7 +295,7 @@ function useMusicController() {
     command: (data: Command) => mutation.mutateAsync(data),
     pending: mutation.isPending,
     feedbackPending: feedback.isPending,
-    feedback: (id: string, action: "up" | "down") => feedback.mutateAsync({ id, action }),
+    feedback: (id: string, action: "up" | "unlike" | "down") => feedback.mutateAsync({ id, action }),
     refresh: () => {
       setActive(true);
       void qc.invalidateQueries({ queryKey: ["music-playback"] });
@@ -331,7 +331,7 @@ export function MusicMiniPlayer() {
       </div>
       {m.playback?.radio?.candidate_id && (
         <>
-          <button aria-label="Like current music song" aria-pressed={!!m.playback.radio.liked} disabled={m.feedbackPending} onClick={() => void m.feedback(m.playback!.radio.candidate_id!, "up").then(() => toast.success("Liked")).catch(() => {})}>{m.feedbackPending ? <Loader2 size={18} className="animate-spin" /> : <ThumbsUp size={18} fill={m.playback.radio.liked ? "currentColor" : "none"} />}</button>
+          <button aria-label="Like current music song" aria-pressed={!!m.playback.radio.liked} disabled={m.feedbackPending} onClick={() => { const was = !!m.playback!.radio.liked; void m.feedback(m.playback!.radio.candidate_id!, was ? "unlike" : "up").then(() => toast.success(was ? "Thumbs-up removed" : "Liked")).catch(() => {}); }}>{m.feedbackPending ? <Loader2 size={18} className="animate-spin" /> : <ThumbsUp size={18} fill={m.playback.radio.liked ? "currentColor" : "none"} />}</button>
           <button aria-label="Dislike current music song" disabled={m.feedbackPending} onClick={() => void m.feedback(m.playback!.radio.candidate_id!, "down").catch(() => {})}><ThumbsDown size={18} /></button>
         </>
       )}
