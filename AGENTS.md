@@ -70,3 +70,6 @@ use the editor.
 - Editorial generation uses radio-editorial.server.ts and atomic Cloud claims before any Gateway call; uncertain outcomes never auto-replay, and denial/refusal pauses automatic inference. Why: prevent duplicate costs and unsafe retries.
 - Feedback is owner/episode/dimension-scoped; immutable remakes use owner/original/request-derived IDs and never replace audio or queues. Why: preserve working recordings and retry identity.
 - Preferred drives share radio-preparation.server.ts across scheduled entry points, use preload jobs, and exclude generated drives and Chapter Walk/publisher audio from narration sources. Why: avoid recursive shows and preserve existing recordings.
+
+- Music is a separate root-persistent listening mode; music.ts/music.server.ts own independent selection and music-spotify.server.ts owns provider credentials/catalog/playlists. Why: Spotify metadata must not become a listening profile or narration source.
+- Spotify OAuth is owner-started PKCE with encrypted, single-use owner-bound state; only explicit mapped private playlist operations and opt-in refresh can mutate Spotify. Why: preserve credential privacy, unknown outcomes, and the manual spoken queue.

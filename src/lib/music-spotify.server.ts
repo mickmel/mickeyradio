@@ -251,7 +251,7 @@ export async function musicConnection(owner: string) {
   if (result.error)
     throw new MusicError(503, "storage_failed", "Spotify connection status is unavailable.");
   return result.data
-    ? { connected: true, ...result.data }
+    ? { connected: result.data.last_error !== "reconnect_required", ...result.data }
     : { connected: false, scopes: [] as string[], last_error: null };
 }
 export async function spotifyAccess(owner: string) {
@@ -407,10 +407,8 @@ export async function resolveCandidate(db: MusicDB, owner: string, id: string) {
   if (!Array.isArray(results))
     throw new MusicError(503, "invalid_catalog", "Spotify search could not be read.");
   const exact = results.filter((t) => exactRecordingMatch(c, t));
-  const matches = exact.filter((t) => !t.explicit);
-  const preferred = matches.length === 1 ? matches : exact;
-  // More than one exact recording still requires a human choice; never silently pick a version.
-  const match = preferred.length === 1 ? preferred[0] : null;
+  // More than one exact recording requires a human choice, even if only one is clean.
+  const match = exact.length === 1 ? exact[0] : null;
   const saved = await db
     .from("music_candidates")
     .update({

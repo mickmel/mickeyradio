@@ -1,12 +1,19 @@
 # MickeyRadio current work
 
-## My Supermix — integration preflight
-- [x] Read the complete owner brief and save its defaults, privacy requirements and Android boundary.
-- [x] Review current Spotify policy, Development Mode endpoint changes, and March metadata corrections.
-- [x] Check available connectors; Spotify has no listed standard or App User connector here.
-- [x] Owner confirmed no Spotify developer app exists yet.
-- [ ] Owner registration and Client ID are required for Spotify connection setup and live testing; proposed callback is /api/public/spotify/callback (not implemented yet).
-- [ ] Implement the five requested stages: foundation; independent Supermix; discovery; stations; polish and authenticated Android handoff documentation. No music functionality is implemented yet.
+## My Supermix — first functional release
+- [x] Owner Client ID configured; PKCE callback, encrypted server-only credentials and single-use OAuth completion.
+- [x] Private independent collection/preferences, reversible song/artist feedback, exclusions/snooze, imports/export, strict recording resolution.
+- [x] Weighted configurable Supermix, repeat/artist protection, duration mixes, saved diagnostics and history.
+- [x] Preset/custom stations, manual private playlist publish/restore, Spotify Connect and optional root browser player.
+- [x] Opt-in bounded refresh using the existing hourly callback; stopped failures are visible.
+- [x] MusicBrainz manual discovery and persistent dismissal; no optional provider or AI calls.
+- [x] Shared listener music APIs and ANDROID_MUSIC_INTEGRATION.md; no native source changes.
+- [x] Tests: 367 passed, 18 optional existing tests skipped; fixture desktop/mobile interactions and JSON export passed; actual callback rejects invalid state; actual Cloud grants/RLS inspected.
+- [ ] Owner must publish this version and complete Spotify consent on the canonical callback; real Spotify endpoint capabilities, private playlist playback and first scheduled refresh remain unverified.
+- [ ] Real owner Music UI checks require Google OAuth AMR; the sandbox helper's email-verified session is rejected by the unchanged owner gate.
+- [ ] MusicBrainz successful live retrieval awaits provider recovery (real requests returned busy).
+- [ ] Advanced automatic related-artist/wildcard discovery and Last.fm/ListenBrainz/Discogs require provider setup/licensing confirmation; optional AI discovery remains off.
+- [ ] Spotify library selection onboarding and artist autocomplete require live consent/capability checks; exhaustive capability/usage diagnostics and bulk editing remain outside this first release.
 
 ## App-wide improvement
 - [x] Shared bounded morning/hourly preparation of saved drive lengths, truthful status, no queue changes.

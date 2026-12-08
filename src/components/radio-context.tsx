@@ -409,7 +409,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         album: "MickeyRadio",
         artwork: [{ src: current.artwork ?? station.art, sizes: "512x512", type: "image/webp" }],
       });
-      navigator.mediaSession.setActionHandler("play", () => void audio.current?.play());
+      navigator.mediaSession.setActionHandler("play", () => {
+        if (!stateRef.current.playing) toggle();
+      });
       navigator.mediaSession.setActionHandler("pause", () => audio.current?.pause());
       navigator.mediaSession.setActionHandler("seekbackward", () =>
         seek((audio.current?.currentTime ?? 0) - 15),

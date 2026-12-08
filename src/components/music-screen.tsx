@@ -371,7 +371,7 @@ function Feedback({ id }: { id: string }) {
         <div className="music-feedback-menu">
           {[
             ["love", "Love this song"],
-            ["snooze", "Snooze for 30 days"],
+            ["snooze", `Snooze for ${days} days`],
             ["exclude", "Never include this song"],
             ["restore", "Restore this song"],
             ["familiar", "Mark as familiar"],

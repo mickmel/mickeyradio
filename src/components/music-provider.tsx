@@ -44,6 +44,7 @@ function useMusicController() {
   const [sdkStatus, setSdkStatus] = useState("Not started");
   const [mixId, setMixId] = useState<string | null>(null);
   const sdk = useRef<SDKPlayer | null>(null);
+  const playPending = useRef<Promise<unknown> | null>(null);
   const control = useServerFn(controlMusicPlayback);
   const read = useServerFn(getMusicPlayback);
   const connectionRead = useServerFn(getMusicConnection);
@@ -80,11 +81,19 @@ function useMusicController() {
     mutationFn: async (data: Command) => {
       if (data.command === "play") {
         spokenRef.current.pause();
-        await sdk.current?.activateElement();
+        latest.current.active = true;
+        setActive(true);
       }
-      const result = await control({
-        data: { ...data, ...(!data.device_id && device ? { device_id: device } : {}) },
-      });
+      const request = (async () => {
+        if (data.command === "play") await sdk.current?.activateElement();
+        return control({
+          data: { ...data, ...(!data.device_id && device ? { device_id: device } : {}) },
+        });
+      })();
+      if (data.command === "play") playPending.current = request;
+      let result;
+      try { result = await request; }
+      finally { if (playPending.current === request) playPending.current = null; }
       if (data.command === "play") {
         setActive(true);
         if (data.mix_id) setMixId(data.mix_id);
@@ -98,9 +107,12 @@ function useMusicController() {
     retry: false,
   });
   async function stop() {
+    // A delayed play response must finish before pause confirmation, not after spoken audio resumes.
+    await playPending.current?.catch(() => {});
     if (latest.current.active) {
       await sdk.current?.pause();
-      if (connection.data?.connected) await control({ data: { command: "pause" } });
+      if (connection.data?.connected || connection.data?.last_error === "reconnect_required")
+        await control({ data: { command: "pause" } });
     }
     latest.current.active = false;
     setActive(false);
