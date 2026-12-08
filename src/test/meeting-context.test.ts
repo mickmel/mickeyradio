@@ -8,6 +8,17 @@ const person = { id: "person", name: "Jane Smith" };
 const detail = { ok: true as const, person: { ...person, company: "Example &amp; Co", role: "Advisor", summary: "Works on community projects.", slug: null, updated_at: "2026-12-06T18:00:00Z", linkedin_url: null }, recent_meetings: [{ id: "meeting", title: "Planning", date: "2026-12-01", summary: "Discussed the upcoming project." }], recent_mentions: [] };
 beforeEach(() => { mocks.read.mockReset(); });
 describe("Automatic Calendar meeting context", () => {
+  it.each(["Brooke Desmond", "Ali Green", "Ashlea Lanier"])("omits background for familiar coworker %s without looking them up", async (name) => {
+    expect(await prepareMeetingContext([`  ${name.toUpperCase().replace(" ", "   ")}  `])).toBe("");
+    expect(mocks.read).not.toHaveBeenCalled();
+  });
+  it("keeps other guest context and does not let excluded coworkers consume the read budget", async () => {
+    mocks.read.mockResolvedValueOnce({ kind: "people", page: { items: [person], next_cursor: null } }).mockResolvedValueOnce({ kind: "person", detail });
+    const script = await prepareMeetingContext(["Brooke Desmond", "Ali Green", "Ashlea Lanier", "brooke desmond", "Jane Smith"]);
+    expect(script).toContain("Works on community projects.");
+    expect(mocks.read).toHaveBeenCalledTimes(2);
+    expect(mocks.read).toHaveBeenNthCalledWith(1, { kind: "people", q: "Jane Smith" });
+  });
   it("requires a unique full-name match, rejecting namesakes, partial names and incomplete search pages", () => {
     expect(exactMeetingPerson(" Jane  SMITH ", [person], null)).toEqual(person);
     expect(exactMeetingPerson("Jane Smith", [person, { ...person, id: "other" }], null)).toBeNull();

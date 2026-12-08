@@ -1,8 +1,8 @@
 import { readMickeyNotes } from "./mickeynotes.server";
-import { exactMeetingPerson, meetingPersonScript, normalizedPersonName } from "./meeting-context";
+import { exactMeetingPerson, meetingPersonScript, needsMeetingBackground, normalizedPersonName } from "./meeting-context";
 
 export async function prepareMeetingContext(names: string[]) {
-  const unique = [...new Map(names.filter(n => n.trim()).map(n => [normalizedPersonName(n), n])).values()].slice(0, 4);
+  const unique = [...new Map(names.filter(n => n.trim() && needsMeetingBackground(n)).map(n => [normalizedPersonName(n), n])).values()].slice(0, 4);
   const scripts: string[] = [];
   let unavailable = 0;
   for (const name of unique) {

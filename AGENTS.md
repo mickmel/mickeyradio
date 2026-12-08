@@ -56,6 +56,7 @@ use the editor.
 - Daily mix source order is calendar, weather, then summarized stories rotated across fixed feeds; Calendar guest names exclude self, resources and declines, and never imply attendance. Why: personal agenda leads without inventing people context.
 - Filter Calendar events with includeCalendarEvent before formatting, links, and guest-context reads; version Calendar editions when filtering changes. Why: excluded appointments must not leak into narration or reuse stale audio.
 - Automatic meeting context lives in meeting-context.server.ts: bounded exact full-name matches only, reject namesakes/incomplete search pages, and append existing context only to the personal Daily Mix. Why: owner-approved meeting preparation must not guess identities.
+- Filter owner-excluded familiar coworkers before meeting-context lookups and read limits, while preserving calendar events. Why: overviews need useful preparation, not repetitive coworker introductions.
 - Daily-mix failure logs: source, stage, error code only; never provider bodies or DB details.
 - Source HTTP reads use fetchSourceResponse with manual redirects and explicit 3xx rejection. Why: the deployed runtime rejects redirect:error without a compatibility flag, while following redirects could leak credentials or bypass host validation.
 - Ripple Recall retrieval uses ripple-recall.server.ts through owner-protected GET functions and the existing gateway connection; render source HTML as text only. Why: browsing due content must never grade, mutate, or load embedded remote media.
