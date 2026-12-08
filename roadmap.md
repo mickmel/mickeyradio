@@ -11,6 +11,6 @@
 - [x] Change set prepared for commit.
 
 ## Waiting on owner
-- [ ] Choose automatic lengths beyond the existing 20-minute default (question remains open; choices can also be saved in Listen now).
+- [x] Owner confirmed 20 minutes as the only automatic daily drive length.
 - [ ] Publish and listen to newly generated full programs; real owner audio quality and the first scheduled run of this version remain unverified.
 - [ ] Physical Android checks require the owner's device; separate Android interface source is not in this project.
