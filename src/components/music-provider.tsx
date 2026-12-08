@@ -66,9 +66,18 @@ function useMusicController() {
     queryKey: ["music-playback", r.user?.id],
     queryFn: () => read(),
     enabled: !!r.user && active && connection.data?.connected === true,
-    refetchInterval: active ? 10000 : false,
+    // Check again right as the song ends so the next song's details appear immediately, and keep showing the last state meanwhile.
+    refetchInterval: (q) => {
+      if (!active) return false;
+      const st = q.state.data?.state;
+      const left = st?.is_playing && st.item ? st.item.duration_ms - (st.progress_ms ?? 0) : Infinity;
+      return Math.max(1500, Math.min(10000, left + 800));
+    },
+    placeholderData: (prev) => prev,
     retry: false,
   });
+  const art = playback.data?.state?.item?.album.images[0]?.url;
+  useEffect(() => { if (art) { const img = new Image(); img.src = art; } }, [art]);
   const latest = useRef({
     active,
     connected: connection.data?.connected,

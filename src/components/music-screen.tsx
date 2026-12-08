@@ -1294,6 +1294,11 @@ function NowPlaying({ data }: { data: MusicData }) {
             </p>
           </>
         )}
+        {lineup?.playlist_url && (
+          <a className="secondary-button" href={lineup.playlist_url} target="_blank" rel="noreferrer">
+            Open in Spotify to download <ArrowUpRight size={17} />
+          </a>
+        )}
         <div className="music-actions">
           <button
             className="secondary-button"

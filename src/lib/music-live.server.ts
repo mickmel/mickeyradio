@@ -52,14 +52,14 @@ export async function readLiveMusic(owner: string, spotifyId: string | null, con
     }
     if (!candidate.error) { candidate.data = row; candidate_id = candidate.data?.id ?? null; liked = !!candidate.data && (candidate.data.category === "favorite" || candidate.data.loved); }
   }
-  if (!r.data) return { enabled: false, mix_id: null, candidate_id, liked, should_refresh: false, status: "idle", tracks: [] as z.infer<typeof selectedMusicSchema>[], error: null };
+  if (!r.data) return { enabled: false, mix_id: null, candidate_id, liked, playlist_url: null as string | null, should_refresh: false, status: "idle", tracks: [] as z.infer<typeof selectedMusicSchema>[], error: null };
   const mapping = r.data;
   const mix = mapping.mix_id ? await db.from("music_mixes").select("tracks,name").eq("user_id", owner).eq("id", mapping.mix_id).maybeSingle() : null;
   const tracks = z.array(selectedMusicSchema).parse(mix?.data?.tracks ?? []);
   const index = tracks.findIndex((t) => t.id === candidate_id);
   const sameContext = context === `spotify:playlist:${mapping.spotify_playlist_id}`;
   const nearEnd = playing && sameContext && index >= 0 && tracks.length - index <= 3 && spotifyId !== mapping.radio_tail_track;
-  return { enabled: true, mix_id: mapping.mix_id, candidate_id, liked, status: mapping.sync_status, error: mapping.radio_error, tracks,
+  return { enabled: true, mix_id: mapping.mix_id, candidate_id, liked, playlist_url: mapping.spotify_playlist_id ? `https://open.spotify.com/playlist/${mapping.spotify_playlist_id}` : null, status: mapping.sync_status, error: mapping.radio_error, tracks,
     should_refresh: mapping.sync_status === "ready" && (mapping.radio_revision > mapping.radio_applied_revision || nearEnd) };
 }
 
