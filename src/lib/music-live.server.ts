@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MusicError, spotifyCall, type MusicDB } from "./music-spotify.server";
+import { candidateKey } from "./music";
 import { generateMusic, syncMusic, controlMusic, readMusicPreferences, selectedMusicSchema } from "./music.server";
 
 async function privileged() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
@@ -26,7 +27,7 @@ export async function startLiveMusic(db: MusicDB, owner: string, input: { statio
 
 // Spotify often plays a relinked or remastered copy, so match the stored song by base title and artist when the ID differs.
 const baseTitle = (t: string) => t.toLowerCase().replace(/\s+-\s+.*$/, "").replace(/\s*[([].*?[)\]]/g, "").trim();
-export async function readLiveMusic(owner: string, spotifyId: string | null, context: string | null, playing: boolean, track?: { name: string; artist: string } | null) {
+export async function readLiveMusic(owner: string, spotifyId: string | null, context: string | null, playing: boolean, track?: { name: string; artist: string; album?: string } | null) {
   const db = await privileged();
   const r = await db.from("music_playlist_mappings").select("*").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
   if (r.error) throw new MusicError(503, "storage_failed", "Live lineup status is unavailable.");
@@ -38,6 +39,16 @@ export async function readLiveMusic(owner: string, spotifyId: string | null, con
     if (!candidate.error && !row && track) {
       const named = await db.from("music_candidates").select("id,category,loved,title,artist").eq("user_id", owner).ilike("artist", track.artist).limit(200);
       row = named.data?.find((c) => baseTitle(c.title) === baseTitle(track.name)) ?? null;
+    }
+    // Every played song is tracked in the library (as familiar, Spotify-provided) so it can always get feedback.
+    if (!candidate.error && !row && track?.name && track.artist) {
+      const title = track.name.slice(0, 300), artist = track.artist.slice(0, 300);
+      await db.from("music_candidates").upsert(
+        { user_id: owner, title, artist, album: (track.album ?? "").slice(0, 300), category: "familiar", source: "spotify_library", source_id: spotifyId, spotify_id: spotifyId, resolution_status: "matched", resolved_at: new Date().toISOString(), normalized_key: candidateKey(title, artist) },
+        { onConflict: "user_id,normalized_key", ignoreDuplicates: true },
+      );
+      const added = await db.from("music_candidates").select("id,category,loved").eq("user_id", owner).eq("normalized_key", candidateKey(title, artist)).maybeSingle();
+      row = added.data ?? null;
     }
     if (!candidate.error) { candidate.data = row; candidate_id = candidate.data?.id ?? null; liked = !!candidate.data && (candidate.data.category === "favorite" || candidate.data.loved); }
   }
