@@ -178,10 +178,10 @@ function useMusicController() {
   // Coming back to the tab: if the music was on this browser but its player went silent, rebuild it and resume.
   useEffect(() => {
     let busy = false;
-    const onVisible = () => {
+    const onVisible = (e?: Event) => {
       const p = sdk.current;
       if (!p?.started) return;
-      if (document.hidden) { p.markHidden(); return; }
+      if (document.hidden || e?.type === "blur") { p.markHidden(); return; }
       if (!p.markVisible() || busy || !latest.current.active || selectedDevice.current) return;
       const onDevice = latest.current.deviceId;
       if (onDevice && onDevice !== p.lastDevice) return; // playing elsewhere on purpose
@@ -201,7 +201,9 @@ function useMusicController() {
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("pageshow", onVisible);
-    return () => { document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("pageshow", onVisible); };
+    // Clicking into another window never hides the tab, so blur/focus count as leaving and returning too.
+    window.addEventListener("blur", onVisible); window.addEventListener("focus", onVisible);
+    return () => { document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("pageshow", onVisible); window.removeEventListener("blur", onVisible); window.removeEventListener("focus", onVisible); };
   }, [control, qc]);
   async function connect() {
     const popup = window.open("", "mickeyradio-spotify", "width=600,height=760");
