@@ -92,7 +92,7 @@ function useMusicController() {
       const request = (async () => {
         if (startsPlayback) await sdk.current?.activateElement();
         let destination: string | undefined = data.device_id || device || undefined;
-        if (data.command === "radio" && !destination) {
+        if (startsPlayback && !destination) {
           // Play where the button was pressed: this browser first, then an open Spotify device.
           try { destination = await startBrowser(); } catch { destination = undefined; }
           if (!destination) {
