@@ -504,6 +504,7 @@ export async function exportMusicPage(db: MusicDB, owner: string, page: number) 
       "title,artist,album,genres,decade,moods,category,loved,excluded,snoozed_until,explicit_content,duration_ms,source,source_id",
     )
     .eq("user_id", owner)
+    .neq("source", "spotify_library")
     .order("id")
     .range(page * 200, page * 200 + 199);
   if (r.error)

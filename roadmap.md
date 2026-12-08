@@ -13,7 +13,7 @@
 - [ ] Real owner Music UI checks require Google OAuth AMR; the sandbox helper's email-verified session is rejected by the unchanged owner gate.
 - [ ] MusicBrainz successful live retrieval awaits provider recovery (real requests returned busy).
 - [ ] Advanced automatic related-artist/wildcard discovery and Last.fm/ListenBrainz/Discogs require provider setup/licensing confirmation; optional AI discovery remains off.
-- [ ] Spotify library selection onboarding and artist autocomplete require live consent/capability checks; exhaustive capability/usage diagnostics and bulk editing remain outside this first release.
+- [ ] Playlist selection onboarding and artist autocomplete require live consent/capability checks; exhaustive capability/usage diagnostics and bulk editing remain outside this first release.
 
 ## App-wide improvement
 - [x] Shared bounded morning/hourly preparation of saved drive lengths, truthful status, no queue changes.
@@ -29,3 +29,9 @@
 - [x] Owner confirmed 20 minutes as the only automatic daily drive length.
 - [ ] Publish and listen to newly generated full programs; real owner audio quality and the first scheduled run of this version remain unverified.
 - [ ] Physical Android checks require the owner's device; separate Android interface source is not in this project.
+
+## Spotify Liked Songs import
+- [x] Owner-only paged review with reconnect-for-permission guidance.
+- [x] Explicit selection import retaining exact recordings, duplicate/exclusion protection and provider provenance.
+- [x] 378 tests passed, 18 optional integration checks skipped; desktop/mobile fixture review/import checks passed; Cloud provenance constraint verified.
+- [ ] Real Liked Songs import awaits owner reconnect granting user-library-read; current connection is confirmed but lacks this scope.

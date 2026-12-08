@@ -73,3 +73,4 @@ use the editor.
 
 - Music is a separate root-persistent listening mode; music.ts/music.server.ts own independent selection and music-spotify.server.ts owns provider credentials/catalog/playlists. Why: Spotify metadata must not become a listening profile or narration source.
 - Spotify OAuth is owner-started PKCE with encrypted, single-use owner-bound state; only explicit mapped private playlist operations and opt-in refresh can mutate Spotify. Why: preserve credential privacy, unknown outcomes, and the manual spoken queue.
+- Liked Songs import lives in music-library.server.ts: read-only bounded pages, owner-authorized ID-only selections re-read server-side, duplicate-preserving inserts and spotify_library provenance. Why: explicit favorites retain exact recordings without inference, export leakage or overwriting exclusions.

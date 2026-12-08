@@ -83,6 +83,9 @@ export function MusicScreen({
           </button>
         </div>
       )}
+      {["home", "supermix", "favorites", "preferences", "settings"].includes(section) && (
+        <SpotifyFavorites connection={data.connection} />
+      )}
       {section === "home" || section === "supermix" ? (
         <Supermix data={data} />
       ) : section === "stations" ? (
@@ -101,6 +104,76 @@ export function MusicScreen({
         <Collection data={data} section={section} q={q} page={page} />
       )}
     </div>
+  );
+}
+function SpotifyFavorites({ connection }: { connection: MusicData["connection"] }) {
+  const music = useMusic();
+  const load = useMusicWrite(f.getSpotifyLikedSongs);
+  const save = useMusicWrite(f.importSpotifyLikedSongs);
+  const [page, setPage] = useState<Awaited<ReturnType<typeof f.getSpotifyLikedSongs>> | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [notice, setNotice] = useState("");
+  const permitted = connection.connected && connection.scopes.includes("user-library-read");
+  async function review(offset: number) {
+    setSelected(new Set());
+    setNotice("");
+    try { setPage(await load.mutateAsync({ offset })); } catch { /* The mutation shows its error. */ }
+  }
+  async function importSelected() {
+    if (!page) return;
+    try {
+      const r = await save.mutateAsync({ offset: page.offset, ids: [...selected] });
+      setSelected(new Set());
+      setNotice(`${r.imported} ${r.imported === 1 ? "favorite" : "favorites"} imported. ${r.preserved} already in your collection and left unchanged.`);
+    } catch { /* Retain selection for a safe retry. */ }
+  }
+  return (
+    <section className="music-panel" aria-label="Import Spotify Liked Songs">
+      <div className="music-title-row"><h2>Start with your Spotify favorites</h2></div>
+      <p>Review your Liked Songs and choose which become favorites here. Exact recordings are kept; existing songs, exclusions and snoozes stay unchanged. Nothing is added to your spoken queue.</p>
+      {!permitted ? (
+        <>
+          <p>{connection.connected ? "Reconnect once to grant Liked Songs access." : "Connect Spotify to review your Liked Songs."}</p>
+          <button className="secondary-button" onClick={() => void music.connect()}>
+            {connection.connected ? "Reconnect for Liked Songs" : "Connect for Liked Songs"}
+          </button>
+        </>
+      ) : (
+        <button className="secondary-button" disabled={load.isPending || save.isPending} onClick={() => void review(0)}>
+          {load.isPending ? "Loading Liked Songs…" : page ? "Reload Liked Songs" : "Review Liked Songs"}
+        </button>
+      )}
+      {load.error && <p role="alert">{load.error.message}</p>}
+      {save.error && <p role="alert">{save.error.message}</p>}
+      {notice && <p role="status">{notice}</p>}
+      {page && permitted && (
+        <div>
+          <p>{page.total} Liked Songs · reviewing {page.total ? page.offset + 1 : 0}–{Math.min(page.offset + 50, page.total)}{page.skipped ? ` · ${page.skipped} local or unavailable recordings skipped` : ""}</p>
+          {!page.total && <p>Your Spotify Liked Songs are empty.</p>}
+          <div className="music-actions">
+            <button className="secondary-button" disabled={!page.tracks.length || load.isPending || save.isPending} onClick={() => setSelected(new Set(page.tracks.map((t) => t.id)))}>Select this page</button>
+            <button className="secondary-button" disabled={load.isPending || save.isPending} onClick={() => setSelected(new Set())}>Clear selection</button>
+          </div>
+          <ul className="music-track-list">
+            {page.tracks.map((t) => (
+              <li key={t.id}>
+                <label className="flex min-h-11 min-w-11 shrink-0 items-center justify-center">
+                  <input type="checkbox" aria-label={`Import ${t.title} by ${t.artist}`} checked={selected.has(t.id)} disabled={load.isPending || save.isPending}
+                    onChange={(e) => { const next = new Set(selected); if (e.target.checked) next.add(t.id); else next.delete(t.id); setSelected(next); }} />
+                </label>
+                <div className="min-w-0 grow"><strong>{t.title}</strong><span>{t.artist} · {t.album}</span><small>{t.explicit ? "Explicit · your explicit-content preference still applies" : "Non-explicit"} · exact Spotify recording</small></div>
+              </li>
+            ))}
+          </ul>
+          <div className="music-actions">
+            <button className="primary-button" disabled={!selected.size || load.isPending || save.isPending} onClick={() => void importSelected()}>{save.isPending ? "Importing favorites…" : `Import ${selected.size} selected favorites`}</button>
+            <button className="secondary-button" disabled={page.offset === 0 || load.isPending || save.isPending} onClick={() => void review(Math.max(0, page.offset - 50))}>Previous Liked Songs</button>
+            <button className="secondary-button" disabled={page.nextOffset === null || load.isPending || save.isPending} onClick={() => { if (page.nextOffset !== null) void review(page.nextOffset); }}>Next Liked Songs</button>
+          </div>
+          <p className="text-sm text-muted-foreground">Only checked songs are imported, 50 at a time. Spotify imports are excluded from independent exports and removed from MickeyRadio when Spotify is disconnected; your Spotify library is never changed.</p>
+        </div>
+      )}
+    </section>
   );
 }
 function Supermix({ data }: { data: MusicData }) {
@@ -487,7 +560,9 @@ function Collection({
                     ? "MusicBrainz (CC0)"
                     : c.source === "csv_import"
                       ? "Independent import"
-                      : "Explicit user input"}
+                      : c.source === "spotify_library"
+                        ? "Reviewed Spotify Liked Song"
+                        : "Explicit user input"}
                   {c.excluded ? " · Excluded" : ""}
                   {c.snoozed_until
                     ? ` · Snoozed until ${new Date(c.snoozed_until).toLocaleDateString()}`
@@ -928,7 +1003,7 @@ function Preferences({ data, q, page }: { data: MusicData; q: string; page: numb
         <p>
           CSV requires <strong>artist,title</strong> columns. JSON restores independently maintained
           preferences and songs. Import up to 300 songs at a time; duplicates never overwrite
-          existing feedback.
+          existing feedback. Spotify-imported recordings are not included in this independent export.
         </p>
         <div className="music-actions">
           <label className="secondary-button">
@@ -1421,7 +1496,7 @@ function MusicSettings({ data }: { data: MusicData }) {
               onClick={() => {
                 if (
                   window.confirm(
-                    "Disconnect Spotify and delete its credentials, catalog matches and playlist mappings? Independent music preferences will remain.",
+                    "Disconnect Spotify and delete its credentials, Spotify-imported songs, catalog matches and playlist mappings? Independent music preferences will remain; your Spotify library is unchanged.",
                   )
                 )
                   void m

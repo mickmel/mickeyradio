@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireRadioOwner } from "./radio-access-middleware";
+import { likedSongsInput, likedSongsImportInput } from "./music-library";
 import {
   candidateInput,
   candidateKey,
@@ -280,6 +281,21 @@ export const getMusicConnection = createServerFn({ method: "GET" })
     return (await import("./music-spotify.server")).musicConnection(context.userId);
   });
 
+export const getSpotifyLikedSongs = createServerFn({ method: "GET" })
+  .middleware([requireRadioOwner])
+  .inputValidator((d) => likedSongsInput.parse(d))
+  .handler(async ({ context, data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    return (await import("./music-library.server")).readLikedSongs(context.userId, data.offset);
+  });
+
+export const importSpotifyLikedSongs = createServerFn({ method: "POST" })
+  .middleware([requireRadioOwner])
+  .inputValidator((d) => likedSongsImportInput.parse(d))
+  .handler(async ({ context, data }) =>
+    (await import("./music-library.server")).importLikedSongs(context.supabase, context.userId, data),
+  );
+
 export const dismissMusicDiscovery = createServerFn({ method: "POST" })
   .middleware([requireRadioOwner])
   .inputValidator((d) =>
@@ -303,12 +319,15 @@ export const editMusicCandidate = createServerFn({ method: "POST" })
   .inputValidator((d) => candidateInput.extend({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     const { id, source, source_id, ...fields } = data;
+    const original = await context.supabase.from("music_candidates")
+      .select("source,source_id").eq("id", id).eq("user_id", context.userId).single();
+    if (original.error) throw new Error("Music entry could not be found.");
     const result = await context.supabase
       .from("music_candidates")
       .update({
         ...fields,
-        source: "user_input",
-        source_id: null,
+        source: original.data.source === "spotify_library" ? "spotify_library" : "user_input",
+        source_id: original.data.source === "spotify_library" ? original.data.source_id : null,
         normalized_key: candidateKey(fields.title, fields.artist),
         spotify_id: null,
         spotify_duration_ms: null,

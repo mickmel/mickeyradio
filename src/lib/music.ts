@@ -9,6 +9,7 @@ export const MUSIC_SCOPES = [
   "playlist-read-private",
   "playlist-modify-private",
   "streaming",
+  "user-library-read",
 ];
 export const categories = ["favorite", "familiar", "forgotten", "discovery", "wildcard"] as const;
 export type MusicCategory = (typeof categories)[number];
@@ -57,7 +58,7 @@ export const candidateInput = z.object({
   category: z.enum(categories).default("familiar"),
   explicit_content: z.boolean().nullable().default(null),
   duration_ms: z.number().int().min(1000).max(7200000).nullable().default(null),
-  source: z.enum(["user_input", "csv_import", "musicbrainz"]).default("user_input"),
+  source: z.enum(["user_input", "csv_import", "musicbrainz", "spotify_library"]).default("user_input"),
   source_id: z.string().max(100).nullable().default(null),
 });
 export type MusicCandidate = z.infer<typeof candidateInput> & {
