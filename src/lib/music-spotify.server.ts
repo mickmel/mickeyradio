@@ -274,12 +274,31 @@ export async function spotifyAccess(owner: string) {
     .or(`refresh_lock_until.is.null,refresh_lock_until.lt.${now}`)
     .select("user_id")
     .maybeSingle();
-  if (locked.error || !locked.data)
+  if (locked.error || !locked.data) {
+    // Another request is renewing; wait briefly for its fresh token instead of failing.
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const again = await db
+        .from("music_connections")
+        .select("tokens_ciphertext,expires_at,last_error,refresh_lock_until")
+        .eq("user_id", owner)
+        .maybeSingle();
+      if (again.error || !again.data) break;
+      if (again.data.last_error === "reconnect_required")
+        throw new MusicError(401, "reconnect_required", "Reconnect Spotify to renew access.");
+      if (Date.parse(again.data.expires_at) > Date.now() + 60000)
+        return z
+          .object({ access_token: z.string() })
+          .parse(JSON.parse(openMusic(again.data.tokens_ciphertext, owner, "tokens"))).access_token;
+      if (!again.data.refresh_lock_until || Date.parse(again.data.refresh_lock_until) < Date.now())
+        return spotifyAccess(owner);
+    }
     throw new MusicError(
       503,
       "refresh_busy",
       "Spotify access is being renewed. Try again shortly.",
     );
+  }
   try {
     const refreshed = await tokenRequest(
       new URLSearchParams({
