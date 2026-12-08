@@ -27,9 +27,15 @@ describe("browser Spotify destination readiness", () => {
   });
   it("clears a disconnected ID and reconnects on the next Play", async () => {
     const f = fixture(); await f.controller.start(); f.players[0]!.emit("not_ready");
-    expect(f.status).toHaveBeenLastCalledWith("Browser player disconnected; press Play to reconnect.", "");
+    expect(f.status).toHaveBeenLastCalledWith("Reconnecting browser player…", "");
     f.devices.mockResolvedValue([{ id: "browser-2", is_restricted: false }]);
     expect(await f.controller.start()).toBe("browser-2"); expect(f.create).toHaveBeenCalledTimes(2);
+  });
+  it("keeps the browser player alive when Spotify briefly reports not_ready", async () => {
+    const f = fixture(); await f.controller.start(); f.players[0]!.emit("not_ready");
+    expect(f.players[0]!.disconnect).not.toHaveBeenCalled();
+    f.players[0]!.emit("ready", { device_id: "browser-1" });
+    expect(f.status).toHaveBeenLastCalledWith("Browser player ready", "browser-1");
   });
   it("replaces stale IDs even when the SDK never sent not_ready", async () => {
     const f = fixture(); await f.controller.start();

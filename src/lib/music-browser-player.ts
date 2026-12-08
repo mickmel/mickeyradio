@@ -55,13 +55,15 @@ export class MusicBrowserPlayer {
         player.addListener("ready", ({ device_id }) => {
           if (this.player !== player || this.epoch !== epoch || !device_id) return;
           this.device = device_id;
+          this.status("Browser player ready", device_id);
           resolve(device_id);
         });
         player.addListener("not_ready", () => {
           if (this.player !== player || this.epoch !== epoch) return;
+          // Spotify briefly reports not_ready when the tab is backgrounded; keep the player so it
+          // reconnects itself and fires ready again instead of stopping the music.
           this.device = "";
-          this.status("Browser player disconnected; press Play to reconnect.", "");
-          player.disconnect(); this.player = null;
+          this.status("Reconnecting browser player…", "");
           reject(new Error("Spotify browser player disconnected. Press Play to reconnect."));
         });
         for (const name of ["initialization_error", "authentication_error", "account_error", "playback_error"]) {
