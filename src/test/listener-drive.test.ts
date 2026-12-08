@@ -67,14 +67,20 @@ describe("Shared web / Android drive", () => {
     expect((await handleListener(request("x".repeat(40001)),"drive")).status).toBe(413);
     expect((await handleListener(request({},true,"text/plain"),"drive")).status).toBe(415);
   });
-  it("filters today's prepared drive in original order, ignoring mode",async()=>{
+  it("filters today's prepared Daily Mix drive in original order",async()=>{
     rows.push({...fixture(20),user_id:id(99)},{...fixture(21),is_sample:true},{...fixture(22),audio_url:null});
     program={user_id:owner,day:dailyMixDay(),drive_ids:[id(12),id(20),id(21),id(22),id(999),id(10)]};
-    const response=await handleListener(request({minutes:20,mode:"Deep Dive"}),"drive"); const body=await response.json();
+    const response=await handleListener(request({minutes:20,mode:"Daily Mix"}),"drive"); const body=await response.json();
     expect(response.status).toBe(200); expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(body).toMatchObject({drive_ids:[id(12),id(10)],prepared:true,drive_seconds:93,current_episode_id:id(11),current_queue_index:0,queue_ids:[id(11),id(10)]});
     expect(body.episodes[0]).toMatchObject({position_seconds:12.345,completed:false});
     expect(body).toEqual({...await (await handleListener(new Request("http://localhost:8080/api/public/listener/v1/queue",{headers:{Authorization:`Bearer rml_${"a".repeat(64)}`}}),"queue")).json(),drive_ids:[id(12),id(10)],prepared:true,drive_seconds:93,segment_ids:[id(12),id(10)],program_episode_id:null,program_status:"unavailable"});
+  });
+  it("does not substitute the Daily Mix playlist for a 20-minute Deep Dive",async()=>{
+    program={user_id:owner,day:dailyMixDay(),drive_ids:[id(10),id(12)]};
+    const body=await (await handleListener(request({minutes:20,mode:"Deep Dive"}),"drive")).json();
+    expect(body.prepared).toBe(false);
+    expect(body.drive_ids).toEqual(buildDrive(asEpisodes(),20,1.3,false,"Deep Dive").map(e=>e.id));
   });
   it("falls back when all prepared IDs are unusable or belong to yesterday/another owner",async()=>{
     for (const p of [{user_id:owner,day:dailyMixDay(),drive_ids:[id(999)]},{user_id:id(99),day:dailyMixDay(),drive_ids:[id(10)]},{user_id:owner,day:"2020-01-01",drive_ids:[id(10)]}]) {

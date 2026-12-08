@@ -1,6 +1,7 @@
 import { Play, Bookmark, Plus, Headphones } from "lucide-react";
 import { useRadio } from "./radio-context";
 import { stationFor, timeLabel, type Episode } from "@/lib/radio";
+import { ContentFeedback } from "./content-feedback";
 import { EpisodeAudioStatus } from "./episode-audio-status";
 export function EpisodeCard({ episode, compact = false }: { episode: Episode; compact?: boolean }) {
   const r = useRadio();
@@ -35,6 +36,7 @@ export function EpisodeCard({ episode, compact = false }: { episode: Episode; co
           {!episode.audio && <button className="button-primary" onClick={() => r.play(episode)} disabled={r.waitingForAudio === episode.id}>Play now</button>}
           <button className="button-secondary" aria-label={`Remake audio for ${episode.title}`} onClick={() => r.remakeAudio(episode)}>Remake audio</button>
         </div>}
+        {!episode.sample && !episode.publisher && ["brain", "spanish", "curiosity", "people"].includes(episode.stationId) && <ContentFeedback episode={episode} />}
         <div className="episode-footer">
           <span>
             {episode.sample

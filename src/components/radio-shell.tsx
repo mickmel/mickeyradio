@@ -91,7 +91,7 @@ export function RadioShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-heading station-heading">
-          YOUR STATIONS <span>6</span>
+          YOUR STATIONS <span>{stations.length}</span>
         </div>
         <nav className="station-nav">
           {stations.map((s) => {
@@ -147,7 +147,7 @@ export function RadioShell({ children }: { children: ReactNode }) {
           <div className="breadcrumb">
             Your network <span>/</span>{" "}
             <strong>
-              {path === "/"
+              {(path === "/" || path === "/listen")
                 ? "Home"
                 : path.startsWith("/stations")
                   ? "Stations"

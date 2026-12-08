@@ -5,8 +5,8 @@ export type DriveSegment = { stationId: string; title: string; transcript: strin
 // Spoken words per minute at 1x; the budget scales with the saved other-content speed.
 export const DRIVE_WORDS_PER_MINUTE = 150;
 
-export async function driveProgramEpisodeId(owner: string, day: string, minutes: number, mode: string, segmentIds: string[]) {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`drive-program:v1:${owner}:${day}:${minutes}:${mode}:${segmentIds.join(",")}`));
+export async function driveProgramEpisodeId(owner: string, day: string, minutes: number, mode: string, segmentIds: string[], speed = 1) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`drive-program:v2:${owner}:${day}:${minutes}:${mode}:${speed}:${segmentIds.join(",")}`));
   const hex = Array.from(new Uint8Array(hash)).map(n => n.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }

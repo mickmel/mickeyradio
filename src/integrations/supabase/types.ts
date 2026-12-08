@@ -715,6 +715,121 @@ export type Database = {
         }
         Relationships: []
       }
+      radio_content_feedback: {
+        Row: {
+          dimension: string
+          episode_id: string
+          station_id: string
+          updated_at: string
+          user_id: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          dimension: string
+          episode_id: string
+          station_id: string
+          updated_at?: string
+          user_id: string
+          value: string
+        }
+        Update: {
+          dimension?: string
+          episode_id?: string
+          station_id?: string
+          updated_at?: string
+          user_id?: string
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radio_content_feedback_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "radio_content_feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      radio_generation_runs: {
+        Row: {
+          attempts: number
+          claim: string
+          day: string
+          error_code: string | null
+          id: string
+          state: string
+          station_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claim: string
+          day: string
+          error_code?: string | null
+          id: string
+          state: string
+          station_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          claim?: string
+          day?: string
+          error_code?: string | null
+          id?: string
+          state?: string
+          station_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radio_generation_runs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      radio_preparation_preferences: {
+        Row: {
+          minutes: number[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          minutes?: number[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          minutes?: number[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radio_preparation_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       saved_episodes: {
         Row: {
           created_at: string
@@ -1089,6 +1204,27 @@ export type Database = {
           p_queue: string[]
           p_takeover: boolean
           p_writer: string
+        }
+        Returns: boolean
+      }
+      radio_generation_claim: {
+        Args: {
+          p_claim: string
+          p_day: string
+          p_id: string
+          p_manual?: boolean
+          p_owner: string
+          p_station: string
+        }
+        Returns: boolean
+      }
+      radio_generation_finish: {
+        Args: {
+          p_claim: string
+          p_code?: string
+          p_id: string
+          p_owner: string
+          p_state: string
         }
         Returns: boolean
       }

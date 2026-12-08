@@ -66,3 +66,7 @@ use the editor.
 - Podcast curation is atomic in curate_podcast_episode; a queue trigger mirrors inbox_state. Why: lists stay aligned.
 - Daily Mix is one owner/day-stable combined episode filling all three morning slots. Why: no schema change.
 - Spanish Radio: Sofia level/reviews via read-only gateway (hola-sofia.server.ts), else profiles.spanish_level.
+
+- Editorial generation uses radio-editorial.server.ts and atomic Cloud claims before any Gateway call; uncertain outcomes never auto-replay, and denial/refusal pauses automatic inference. Why: prevent duplicate costs and unsafe retries.
+- Feedback is owner/episode/dimension-scoped; immutable remakes use owner/original/request-derived IDs and never replace audio or queues. Why: preserve working recordings and retry identity.
+- Preferred drives share radio-preparation.server.ts across scheduled entry points, use preload jobs, and exclude generated drives and Chapter Walk/publisher audio from narration sources. Why: avoid recursive shows and preserve existing recordings.

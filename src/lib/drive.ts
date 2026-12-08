@@ -8,7 +8,7 @@ export const driveInput = z.object({
 export type DriveInput = z.infer<typeof driveInput>;
 
 export function selectOwnerDrive(episodes: Episode[], input: DriveInput, speed: number, preparedIds: string[]) {
-  const prepared = input.minutes === 20 ? [...new Set(preparedIds)].flatMap(id => {
+  const prepared = input.minutes === 20 && input.mode === "Daily Mix" ? [...new Set(preparedIds)].flatMap(id => {
     const episode = episodes.find(e => e.id === id && !e.sample && !!e.audio);
     return episode ? [episode] : [];
   }) : [];

@@ -15,6 +15,9 @@ import {
 } from "lucide-react";
 import drive from "@/assets/drive.asset.json";
 import { useRadio } from "@/components/radio-context";
+import { preparationOptions } from "@/lib/radio-preparation";
+import { type ErrorComponentProps } from "@tanstack/react-router";
+import { ListenNowPanel } from "@/components/listen-now-panel";
 import { EpisodeCard } from "@/components/episode-card";
 import { buildMyDrive } from "@/lib/drive.functions";
 import { driveInput, type DriveInput } from "@/lib/drive";
@@ -22,13 +25,22 @@ import { stations, radioHead, timeLabel } from "@/lib/radio";
 import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/listen")({
   head: () => ({
-    ...radioHead("Home"),
+    ...radioHead("Listen now"),
     meta: [
-      ...radioHead("Home").meta,
+      ...radioHead("Listen now").meta,
       { property: "og:image", content: drive.url },
       { name: "twitter:image", content: drive.url },
     ],
   }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(preparationOptions()),
+  errorComponent: ({ error }: ErrorComponentProps) => (
+    <main className="page-content">
+      <h1>Listen now could not be loaded</h1>
+      <p role="alert">{error instanceof Error ? error.message : "Please try again."}</p>
+      <Link to="/queue">Your queue is still available</Link>
+    </main>
+  ),
+  notFoundComponent: () => <main className="page-content">Listening overview not found.</main>,
   component: Index,
 });
 function Index() {
@@ -40,23 +52,33 @@ function Index() {
   const mix = useMutation({
     mutationFn: buildMix,
     retry: false,
-    onSuccess: result => {
-      setMixMessage(result.episodeIds.length
-        ? `Your Daily Mix for ${result.day} is prepared in Morning Brief. Relay Worker makes the audio; add it to your queue when you want it.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`
-        : `The Daily Mix could not be prepared. ${result.warnings.join(" ")}`);
+    onSuccess: (result) => {
+      setMixMessage(
+        result.episodeIds.length
+          ? `Your Daily Mix for ${result.day} is prepared in Morning Brief. Relay Worker makes the audio; add it to your queue when you want it.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`
+          : `The Daily Mix could not be prepared. ${result.warnings.join(" ")}`,
+      );
       r.refresh();
     },
-    onError: () => setMixMessage("Your daily mix could not be built. Your existing audio is unchanged; try again."),
+    onError: () =>
+      setMixMessage(
+        "Your daily mix could not be built. Your existing audio is unchanged; try again.",
+      ),
   });
   const queryClient = useQueryClient();
   const build = useServerFn(buildMyDrive);
   const driveMutation = useMutation({
-    mutationFn: (input: DriveInput) => build({ data: input }), retry: false,
+    mutationFn: (input: DriveInput) => build({ data: input }),
+    retry: false,
     onSuccess: (result, variables) => {
       if (result.program_status === "ready") {
-        toast.success(`Your ${variables.minutes}-minute drive is one recording`, { description: `${timeLabel(result.drive_seconds)} · find it in Morning Brief. Your queue is unchanged.` });
+        toast.success(`Your ${variables.minutes}-minute drive is one recording`, {
+          description: `${timeLabel(result.drive_seconds)} · find it in Morning Brief. Your queue is unchanged.`,
+        });
       } else if (result.program_status === "preparing") {
-        toast.success(`Your home PC is recording your ${variables.minutes}-minute drive`, { description: "It will appear in Morning Brief as one program. Your queue is unchanged." });
+        toast.success(`Your home PC is recording your ${variables.minutes}-minute drive`, {
+          description: "It will appear in Morning Brief as one program. Your queue is unchanged.",
+        });
       } else if (result.drive_ids.length) {
         toast.success(`Your ${variables.minutes}-minute drive selection is prepared`, {
           description: `${result.drive_ids.length} recordings · ${timeLabel(result.drive_seconds)} available. Your queue and playback are unchanged.`,
@@ -84,65 +106,73 @@ function Index() {
           <span>MAKE TODAY A GOOD LISTEN</span>
         </div>
       </div>
-      <section className="drive-hero">
-        <img
-          src={drive.url}
-          alt="A winding mountain road at sunrise"
-          width={1792}
-          height={1008}
-          fetchPriority="high"
-          className="drive-image"
-        />
-        <div className="drive-shade" />
-        <div className="drive-content">
-          <span className="hero-kicker">
-            <Sparkles size={14} /> THE ROAD IS YOURS
-          </span>
-          <h2>
-            Make the most
-            <br />
-            of your next drive.
-          </h2>
-          <p>
-            A personal mix of what matters, what’s next,
-            <br className="desktop-break" /> and what makes you curious.
-          </p>
-          <div className="duration-label">
-            <Clock size={14} /> HOW MUCH TIME DO YOU HAVE?
-          </div>
-          <div className="duration-presets">
-            {([10, 20, 30, 45, 60, 90] as const).map((n) => (
+      <ListenNowPanel />
+      <details className="custom-drive">
+        <summary>Prepare a different drive</summary>
+        <section className="drive-hero">
+          <img
+            src={drive.url}
+            alt="A winding mountain road at sunrise"
+            width={1792}
+            height={1008}
+            fetchPriority="high"
+            className="drive-image"
+          />
+          <div className="drive-shade" />
+          <div className="drive-content">
+            <span className="hero-kicker">
+              <Sparkles size={14} /> THE ROAD IS YOURS
+            </span>
+            <h2>
+              Make the most
+              <br />
+              of your next drive.
+            </h2>
+            <p>
+              A personal mix of what matters, what’s next,
+              <br className="desktop-break" /> and what makes you curious.
+            </p>
+            <div className="duration-label">
+              <Clock size={14} /> HOW MUCH TIME DO YOU HAVE?
+            </div>
+            <div className="duration-presets">
+              {([10, 20, 30, 45, 60, 90] as const).map((n) => (
+                <button
+                  key={n}
+                  onClick={() => setMinutes(n)}
+                  aria-pressed={minutes === n}
+                  className={minutes === n ? "selected" : ""}
+                >
+                  {n}
+                  <span> min</span>
+                </button>
+              ))}
+            </div>
+            <div className="drive-actions">
               <button
-                key={n}
-                onClick={() => setMinutes(n)}
-                aria-pressed={minutes === n}
-                className={minutes === n ? "selected" : ""}
+                className="button-primary"
+                disabled={driveMutation.isPending}
+                onClick={() => driveMutation.mutate({ minutes, mode })}
               >
-                {n}
-                <span> min</span>
+                <Sparkles size={16} />
+                Build My Drive
+                <ArrowRight size={17} />
               </button>
-            ))}
+              <select
+                aria-label="Listening mode"
+                value={mode}
+                onChange={(e) => setMode(driveInput.shape.mode.parse(e.target.value))}
+              >
+                <option>Daily Mix</option>
+                <option>Learning Drive</option>
+                <option>Morning Drive</option>
+                <option>Deep Dive</option>
+              </select>
+            </div>
           </div>
-          <div className="drive-actions">
-            <button className="button-primary" disabled={driveMutation.isPending} onClick={() => driveMutation.mutate({ minutes, mode })}>
-              <Sparkles size={16} />
-              Build My Drive
-              <ArrowRight size={17} />
-            </button>
-            <select
-              aria-label="Listening mode"
-              value={mode}
-              onChange={(e) => setMode(driveInput.shape.mode.parse(e.target.value))}
-            >
-              <option>Daily Mix</option>
-              <option>Learning Drive</option>
-              <option>Morning Drive</option>
-              <option>Deep Dive</option>
-            </select>
-          </div>
-        </div>
-        <div className="hero-caption">A BETTER JOURNEY STARTS WITH A GOOD LISTEN</div>
-      </section>
+          <div className="hero-caption">A BETTER JOURNEY STARTS WITH A GOOD LISTEN</div>
+        </section>
+      </details>
       <section className="daily-mix">
         <div className="mix-icon">
           <AudioWave />
@@ -152,13 +182,17 @@ function Index() {
             <h3>Your Daily Mix</h3>
             <span>MADE FOR YOU</span>
           </div>
-          <p>Your calendar and meeting guests come first in one briefing, followed by Marietta weather and one short news headline.</p>
-          <p role="status">{mix.isPending ? "Retrieving real sources and sending scripts to Relay Worker…" : mixMessage}</p>
+          <p>
+            Your calendar and meeting guests come first in one briefing, followed by Marietta
+            weather and one short news headline.
+          </p>
+          <p role="status">
+            {mix.isPending
+              ? "Retrieving real sources and sending scripts to Relay Worker…"
+              : mixMessage}
+          </p>
         </div>
-        <button
-          disabled={mix.isPending}
-          onClick={() => mix.mutate(undefined)}
-        >
+        <button disabled={mix.isPending} onClick={() => mix.mutate(undefined)}>
           <Play size={15} fill="currentColor" />
           {mix.isPending ? "Building My Daily Mix…" : "Build My Daily Mix"}
           <ArrowRight size={15} />
@@ -178,7 +212,11 @@ function Index() {
             <ArrowRight size={15} />
           </Link>
         </div>
-        {!r.episodes.some(e => e.audio) && <p>No real audio is ready yet. Build your daily mix to send fresh scripts to Relay Worker.</p>}
+        {!r.episodes.some((e) => e.audio) && (
+          <p>
+            No real audio is ready yet. Build your daily mix to send fresh scripts to Relay Worker.
+          </p>
+        )}
         <div className="episode-grid">
           {r.episodes
             .filter((e) => e.audio)
@@ -224,7 +262,7 @@ function Index() {
       <section className="home-section">
         <div className="section-heading">
           <div>
-            <h2>Six stations. One curious you.</h2>
+            <h2>Your stations. One curious you.</h2>
             <p>A whole network, tuned to your life.</p>
           </div>
           <Link to="/stations">

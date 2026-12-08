@@ -10,6 +10,7 @@ vi.mock("@/lib/station-programs.server", () => ({
   prepareStationProgram: vi.fn(async () => ({ episodeId: null })),
   ensureStationsReady: vi.fn(async () => ({ filled: [] })),
 }));
+vi.mock("@/lib/radio-preparation.server", () => ({ preparePreferredDrives: vi.fn(async () => ({ prepared: 1 })) }));
 vi.mock("@/lib/chapter-walk.server", () => ({ prepareChapterWalkLineup: vi.fn(async () => []) }));
 import { prepareScheduledMorning } from "@/lib/morning-programming.server";
 function fixture(allowed = true, owner = "owner") {
