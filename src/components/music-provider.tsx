@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useRadio } from "./radio-context";
 import {
   getMusicPlayback,
+  getMusicDevices,
   controlMusicPlayback,
   getMusicConnection,
   getMusicSDKToken,
@@ -19,13 +20,7 @@ import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { Music2, Pause, Play, SkipForward, X, ThumbsUp, ThumbsDown, Loader2 } from "lucide-react";
 type Command = z.infer<typeof commandInput>;
-type SDKPlayer = {
-  connect: () => Promise<boolean>;
-  disconnect: () => void;
-  pause: () => Promise<void>;
-  activateElement: () => Promise<void>;
-  addListener: (name: string, fn: (data: any) => void) => void;
-};
+import { MusicBrowserPlayer, type BrowserSpotifyPlayer } from "@/lib/music-browser-player";
 declare global {
   interface Window {
     Spotify?: {
@@ -33,7 +28,7 @@ declare global {
         name: string;
         getOAuthToken: (cb: (token: string) => void) => void;
         volume: number;
-      }) => SDKPlayer;
+      }) => BrowserSpotifyPlayer;
     };
     onSpotifyWebPlaybackSDKReady?: () => void;
   }
@@ -45,10 +40,12 @@ function useMusicController() {
   const [device, setDevice] = useState("");
   const [sdkStatus, setSdkStatus] = useState("Not started");
   const [mixId, setMixId] = useState<string | null>(null);
-  const sdk = useRef<SDKPlayer | null>(null);
+  const sdk = useRef<MusicBrowserPlayer | null>(null);
+  const selectedDevice = useRef("");
   const playPending = useRef<Promise<unknown> | null>(null);
   const control = useServerFn(controlMusicPlayback);
   const read = useServerFn(getMusicPlayback);
+  const devicesRead = useServerFn(getMusicDevices);
   const connectionRead = useServerFn(getMusicConnection);
   const token = useServerFn(getMusicSDKToken);
   const start = useServerFn(startMusicConnect);
@@ -99,16 +96,17 @@ function useMusicController() {
         setActive(true);
       }
       const request = (async () => {
-        if (startsPlayback) await sdk.current?.activateElement();
-        let destination: string | undefined = data.device_id || device || undefined;
-        if (startsPlayback && !destination) {
-          // Play where the button was pressed: this browser first, then an open Spotify device.
-          try { destination = await startBrowser(); } catch { destination = undefined; }
-          if (!destination) {
-            const available = await read();
-            destination = (available.devices.find((d) => d.is_active && !d.is_restricted) ?? available.devices.find((d) => !d.is_restricted))?.id ?? undefined;
+        if (startsPlayback) await sdk.current?.activate();
+        let destination: string | undefined = data.device_id || selectedDevice.current || undefined;
+        if (startsPlayback && !destination) destination = await startBrowser();
+        else if (destination) {
+          const available = await devicesRead();
+          if (!available.some(d => d.id === destination && !d.is_restricted)) {
+            selectedDevice.current = "";
+            setDevice("");
+            if (startsPlayback && !data.device_id) destination = await startBrowser();
+            else throw new Error("That Spotify device disconnected. Refresh devices and choose it again.");
           }
-          if (!destination) throw new Error("Spotify couldn't start playing here. Open Spotify once on this device and try again.");
         }
         return control({
           data: { ...data, ...(destination ? { device_id: destination } : {}) },
@@ -169,6 +167,7 @@ function useMusicController() {
     if (!r.user) {
       sdk.current?.disconnect();
       sdk.current = null;
+      selectedDevice.current = "";
       setActive(false);
       setDevice("");
     }
@@ -222,71 +221,31 @@ function useMusicController() {
     }
   }
   async function startBrowser() {
-    if (sdk.current) {
-      await sdk.current.activateElement();
-      return device || undefined;
-    }
-    setSdkStatus("Starting browser player…");
-    let readyTimer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      if (!window.Spotify) {
-        await new Promise<void>((resolve, reject) => {
-          window.onSpotifyWebPlaybackSDKReady = resolve;
-          const script = document.createElement("script");
-          script.src = "https://sdk.scdn.co/spotify-player.js";
-          script.async = true;
-          script.onerror = () =>
-            reject(
-              new Error("Spotify browser playback is unavailable. Use Spotify Connect instead."),
-            );
-          document.head.appendChild(script);
+    if (!sdk.current) {
+      sdk.current = new MusicBrowserPlayer(async () => {
+        if (!window.Spotify) {
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error("Spotify browser player could not load. Try Play again.")), 15000);
+            window.onSpotifyWebPlaybackSDKReady = () => { clearTimeout(timer); resolve(); };
+            const script = document.createElement("script");
+            script.src = "https://sdk.scdn.co/spotify-player.js";
+            script.async = true;
+            script.onerror = () => { clearTimeout(timer); reject(new Error("Spotify browser playback is unavailable.")); };
+            document.head.appendChild(script);
+          });
+        }
+        if (!window.Spotify) throw new Error("Browser playback is unsupported.");
+        return new window.Spotify.Player({
+          name: "MickeyRadio",
+          getOAuthToken: cb => { void token().then(t => cb(t.access_token)).catch(() => setSdkStatus("Reconnect Spotify to renew access.")); },
+          volume: 0.8,
         });
-      }
-      if (!window.Spotify) throw new Error("Browser playback is unsupported.");
-      const player = new window.Spotify.Player({
-        name: "MickeyRadio",
-        getOAuthToken: (cb) => {
-          void token()
-            .then((t) => cb(t.access_token))
-            .catch(() => setSdkStatus("Reconnect Spotify to renew access."));
-        },
-        volume: 0.8,
+      }, () => devicesRead(), (message, id) => {
+        setSdkStatus(message);
+        if (!selectedDevice.current) setDevice(id);
       });
-      const ready = new Promise<string>((resolve, reject) => {
-        readyTimer = setTimeout(() => reject(new Error("Spotify browser player did not become ready. Open Spotify on a device and try Play again.")), 15000);
-        player.addListener("ready", ({ device_id }: { device_id: string }) => resolve(device_id));
-      });
-      void ready.catch(() => {});
-      player.addListener("ready", ({ device_id }: { device_id: string }) => {
-        setDevice(device_id);
-        setSdkStatus("Browser player ready");
-      });
-      player.addListener("not_ready", () =>
-        setSdkStatus("Browser player unavailable; use Spotify Connect."),
-      );
-      for (const event of [
-        "initialization_error",
-        "authentication_error",
-        "account_error",
-        "playback_error",
-      ])
-        player.addListener(event, () => {
-          setSdkStatus(
-            "Browser playback unavailable. Open Spotify on a device and refresh devices.",
-          );
-        });
-      sdk.current = player;
-      await player.activateElement();
-      if (!(await player.connect()))
-        throw new Error("Spotify could not start browser playback. Use Spotify Connect.");
-      try { return await ready; } finally { if (readyTimer) clearTimeout(readyTimer); }
-    } catch (e) {
-      if (readyTimer) clearTimeout(readyTimer);
-      setSdkStatus(e instanceof Error ? e.message : "Browser playback unavailable.");
-      sdk.current?.disconnect();
-      sdk.current = null;
-      throw e;
     }
+    return sdk.current.start();
   }
   return {
     active,
@@ -295,7 +254,7 @@ function useMusicController() {
     error: playback.error,
     loading: playback.isFetching,
     device,
-    setDevice,
+    setDevice: (id: string) => { selectedDevice.current = id; setDevice(id); },
     mixId,
     sdkStatus,
     startBrowser,

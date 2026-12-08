@@ -213,6 +213,15 @@ export const getMusicPlayback = createServerFn({ method: "GET" })
     setResponseHeader("Cache-Control", "private, no-store");
     return (await import("./music.server")).musicPlayback(context.userId);
   });
+
+export const getMusicDevices = createServerFn({ method: "GET" })
+  .middleware([requireRadioOwner])
+  .handler(async ({ context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const { spotifyCall } = await import("./music-spotify.server");
+    return z.object({ devices: z.array(z.object({ id: z.string().nullable(), is_restricted: z.boolean(), is_active: z.boolean() })) })
+      .parse(await spotifyCall(context.userId, "/me/player/devices")).devices;
+  });
 export const controlMusicPlayback = createServerFn({ method: "POST" })
   .middleware([requireRadioOwner])
   .inputValidator((d) => commandInput.parse(d))

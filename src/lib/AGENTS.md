@@ -1,4 +1,5 @@
 # Native listener and capture rules
+- Browser Spotify startup lives in music-browser-player.ts: serialize startup, clear disconnected IDs, and verify Connect registration before Play; explicit device choices remain separate from SDK IDs. Why: root persistence must never replay a stale browser destination.
 - Playback handoff uses playback-handoff.ts and atomic playback_save operations, private data-free notifications and active-writer checks; Android uses explicit takeover then non-takeover progress. Why: source milliseconds, queue order and per-track progress must survive device changes without stale writes.
 - Web queue downloads cache only owner-scoped audio and hashed source versions; root playback selects blobs, completion starts retention, and complete clip protection gates cleanup. Why: local audio must survive signed-URL renewal without caching private pages or deleting clipped audio; Cloud remains authoritative for account state.
 - Android listener access uses independent hashed tokens and atomic one-use linking; trusted device resolution owns every data scope. Why: native clients must not reuse worker credentials or accept caller-selected owners.

@@ -76,3 +76,5 @@ use the editor.
 - Spotify OAuth is owner-started PKCE with encrypted, single-use owner-bound state; only explicit mapped private playlist operations and opt-in refresh can mutate Spotify. Why: preserve credential privacy, unknown outcomes, and the manual spoken queue.
 - Liked Songs import lives in music-library.server.ts: read-only bounded pages, owner-authorized ID-only selections re-read server-side, duplicate-preserving inserts and spotify_library provenance. Why: explicit favorites retain exact recordings without inference, export leakage or overwriting exclusions.
 - Live Supermix uses music-live.server.ts: one active station playlist claimed in Cloud, feedback marks it dirty and rebuilds contents only; only a dislike of the current song sends Next. Why: adapt without restarting playback or replaying uncertain Spotify writes.
+
+- Browser Spotify lifecycle follows src/lib/AGENTS.md to avoid stale destinations.
