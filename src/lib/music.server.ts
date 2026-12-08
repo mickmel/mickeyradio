@@ -333,7 +333,8 @@ export async function syncMusic(
       .update({ sync_status: "syncing", mix_id: mix.id })
       .eq("id", mapping.id)
       .eq("user_id", owner)
-      .in("sync_status", ["ready", "failed"])
+      // An existing mapped playlist is fully replaced (after an ownership check), so an unconfirmed earlier write is safe to redo.
+      .in("sync_status", mapping.spotify_playlist_id ? ["ready", "failed", "uncertain"] : ["ready", "failed"])
       .select("id")
       .maybeSingle();
     if (lock.error || !lock.data)
