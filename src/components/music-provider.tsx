@@ -182,13 +182,12 @@ function useMusicController() {
       const p = sdk.current;
       if (!p?.started) return;
       if (document.hidden) { p.markHidden(); return; }
-      if (busy || !latest.current.active || selectedDevice.current) return;
+      if (!p.markVisible() || busy || !latest.current.active || selectedDevice.current) return;
       const onDevice = latest.current.deviceId;
       if (onDevice && onDevice !== p.lastDevice) return; // playing elsewhere on purpose
       busy = true;
       void (async () => {
         try {
-          if (await p.alive()) return;
           setSdkStatus("Reconnecting browser player…");
           const id = await p.restart();
           await control({ data: { command: "transfer", device_id: id, play: true } });

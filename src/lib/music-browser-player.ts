@@ -30,7 +30,14 @@ export class MusicBrowserPlayer {
   pause() { return this.player?.pause(); }
   get started() { return !!this.player; }
   /** Background tabs can silently kill the SDK connection while Spotify still lists the device as playing. */
-  markHidden() { if (this.player) this.stale = true; }
+  private hiddenAt = 0;
+  markHidden(now = Date.now()) { if (this.player) this.hiddenAt = now; }
+  /** Returns true when the tab was away long enough that the SDK can't be trusted (its state reports "playing" while silent). */
+  markVisible(now = Date.now()) {
+    const away = this.hiddenAt ? now - this.hiddenAt : 0; this.hiddenAt = 0;
+    if (this.player && away >= 15000) this.stale = true;
+    return this.stale;
+  }
   /** True only when this tab's SDK is actually producing audio. */
   async alive() {
     if (!this.player || !this.device || !this.player.getCurrentState) return false;
@@ -55,7 +62,7 @@ export class MusicBrowserPlayer {
   private async startReady() {
     if (this.player && !this.device) this.disconnect();
     // After the tab was hidden, a quiet SDK is likely a zombie that Spotify still lists; rebuild it.
-    if (this.player && this.device && this.stale && !(await this.alive())) this.disconnect();
+    if (this.player && this.stale) this.disconnect();
     if (this.player && this.device) {
       await this.player.activateElement();
       const id = this.device;
