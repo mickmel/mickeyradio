@@ -17,7 +17,7 @@ import { z } from "zod";
 import { commandInput, MUSIC_CALLBACK } from "@/lib/music";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
-import { Music2, Pause, Play, SkipForward, X, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Music2, Pause, Play, SkipForward, X, ThumbsUp, ThumbsDown, Loader2 } from "lucide-react";
 type Command = z.infer<typeof commandInput>;
 type SDKPlayer = {
   connect: () => Promise<boolean>;
@@ -331,7 +331,7 @@ export function MusicMiniPlayer() {
       </div>
       {m.playback?.radio?.candidate_id && (
         <>
-          <button aria-label="Like current music song" disabled={m.feedbackPending} onClick={() => void m.feedback(m.playback!.radio.candidate_id!, "up").catch(() => {})}><ThumbsUp size={18} /></button>
+          <button aria-label="Like current music song" aria-pressed={!!m.playback.radio.liked} disabled={m.feedbackPending} onClick={() => void m.feedback(m.playback!.radio.candidate_id!, "up").then(() => toast.success("Liked")).catch(() => {})}>{m.feedbackPending ? <Loader2 size={18} className="animate-spin" /> : <ThumbsUp size={18} fill={m.playback.radio.liked ? "currentColor" : "none"} />}</button>
           <button aria-label="Dislike current music song" disabled={m.feedbackPending} onClick={() => void m.feedback(m.playback!.radio.candidate_id!, "down").catch(() => {})}><ThumbsDown size={18} /></button>
         </>
       )}

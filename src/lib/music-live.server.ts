@@ -29,18 +29,19 @@ export async function readLiveMusic(owner: string, spotifyId: string | null, con
   const r = await db.from("music_playlist_mappings").select("*").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
   if (r.error) throw new MusicError(503, "storage_failed", "Live lineup status is unavailable.");
   let candidate_id: string | null = null;
+  let liked = false;
   if (spotifyId) {
-    const candidate = await db.from("music_candidates").select("id").eq("user_id", owner).eq("spotify_id", spotifyId).limit(1).maybeSingle();
-    if (!candidate.error) candidate_id = candidate.data?.id ?? null;
+    const candidate = await db.from("music_candidates").select("id,category,loved").eq("user_id", owner).eq("spotify_id", spotifyId).limit(1).maybeSingle();
+    if (!candidate.error) { candidate_id = candidate.data?.id ?? null; liked = !!candidate.data && (candidate.data.category === "favorite" || candidate.data.loved); }
   }
-  if (!r.data) return { enabled: false, mix_id: null, candidate_id, should_refresh: false, status: "idle", tracks: [] as z.infer<typeof selectedMusicSchema>[], error: null };
+  if (!r.data) return { enabled: false, mix_id: null, candidate_id, liked, should_refresh: false, status: "idle", tracks: [] as z.infer<typeof selectedMusicSchema>[], error: null };
   const mapping = r.data;
   const mix = mapping.mix_id ? await db.from("music_mixes").select("tracks,name").eq("user_id", owner).eq("id", mapping.mix_id).maybeSingle() : null;
   const tracks = z.array(selectedMusicSchema).parse(mix?.data?.tracks ?? []);
   const index = tracks.findIndex((t) => t.id === candidate_id);
   const sameContext = context === `spotify:playlist:${mapping.spotify_playlist_id}`;
   const nearEnd = playing && sameContext && index >= 0 && tracks.length - index <= 3 && spotifyId !== mapping.radio_tail_track;
-  return { enabled: true, mix_id: mapping.mix_id, candidate_id, status: mapping.sync_status, error: mapping.radio_error, tracks,
+  return { enabled: true, mix_id: mapping.mix_id, candidate_id, liked, status: mapping.sync_status, error: mapping.radio_error, tracks,
     should_refresh: mapping.sync_status === "ready" && (mapping.radio_revision > mapping.radio_applied_revision || nearEnd) };
 }
 

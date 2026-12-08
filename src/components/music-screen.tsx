@@ -8,6 +8,7 @@ import {
   Play,
   Heart,
   ThumbsUp,
+  Loader2,
   ThumbsDown,
   Clock,
   ArrowUpRight,
@@ -427,8 +428,10 @@ function MixPreview({ data }: { data: MusicData }) {
     </section>
   );
 }
-function Feedback({ id }: { id: string }) {
+function Feedback({ id, liked: initial = false }: { id: string; liked?: boolean }) {
   const mutation = useMusicWrite(f.submitMusicFeedback);
+  const [liked, setLiked] = useState(initial);
+  useEffect(() => setLiked(initial), [id, initial]);
   const artist = useMusicWrite(f.editMusicArtistPreference);
   const [days, setDays] = useState(30);
   return (
@@ -437,9 +440,10 @@ function Feedback({ id }: { id: string }) {
         aria-label="Like song"
         disabled={mutation.isPending}
         title="Make this an explicit favorite"
-        onClick={() => mutation.mutate({ id, action: "up" })}
+        aria-pressed={liked}
+        onClick={() => mutation.mutate({ id, action: "up" }, { onSuccess: () => { setLiked(true); toast.success("Liked"); } })}
       >
-        <ThumbsUp size={17} />
+        {mutation.isPending ? <Loader2 size={17} className="animate-spin" /> : <ThumbsUp size={17} fill={liked ? "currentColor" : "none"} />}
       </button>
       <button
         aria-label="Exclude song"
@@ -583,7 +587,7 @@ function Collection({
                 </small>
               </div>
               <div className="music-row-actions">
-                <Feedback id={c.id} />
+                <Feedback id={c.id} liked={c.category === "favorite" || c.loved} />
                 <button className="secondary-button" onClick={() => setEditing(c)}>
                   Edit song
                 </button>
@@ -1421,7 +1425,7 @@ function NowPlaying({ data }: { data: MusicData }) {
           >
             <SkipForward />
           </button>
-          {feedbackId && <div role="group" aria-label="Current song feedback"><Feedback id={feedbackId} /></div>}
+          {feedbackId && <div role="group" aria-label="Current song feedback"><Feedback id={feedbackId} liked={!!m.playback?.radio?.liked || (match?.id === feedbackId && (match?.category === "favorite" || !!match?.loved))} /></div>}
         </div>
         {lineup?.enabled && <div>
           <p role="status">{lineup.status === "ready" ? "Live lineup · adapts to your feedback" : lineup.status === "syncing" ? "Updating your upcoming selection…" : "Live lineup needs attention; your feedback is saved."}</p>
