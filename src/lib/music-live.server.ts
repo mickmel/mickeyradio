@@ -17,6 +17,16 @@ export async function startLiveMusic(db: MusicDB, owner: string, input: { statio
     if (r.error) throw new MusicError(503, "storage_failed", "Your Supermix could not be prepared.");
     station = r.data.id;
   }
+  // Switching devices: if the Supermix is already playing elsewhere, hand it over at the same spot (Spotify stops the old device).
+  if (input.device_id) {
+    const current = await db.from("music_playlist_mappings").select("spotify_playlist_id,mix_id").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
+    const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), device: z.object({ id: z.string().nullable() }).optional() }).nullable()
+      .parse(await spotifyCall(owner, "/me/player").catch(() => null));
+    if (current.data?.spotify_playlist_id && current.data.mix_id && state?.context?.uri === `spotify:playlist:${current.data.spotify_playlist_id}`) {
+      await spotifyCall(owner, "/me/player", { method: "PUT", body: JSON.stringify({ device_ids: [input.device_id], play: true }) });
+      return { ok: true, mix_id: current.data.mix_id };
+    }
+  }
   const mix = await generateMusic(db, owner, { station_id: station, ready_only: true });
   await syncMusic(db, owner, { mix_id: mix.id, separate: false });
   await controlMusic(db, owner, { command: "play", mix_id: mix.id, ...(input.device_id ? { device_id: input.device_id } : {}) });
