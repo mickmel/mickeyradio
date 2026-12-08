@@ -3,6 +3,7 @@ export const MUSIC_CLIENT_ID = "a31a5051e2e64f7eb7cd70c5edb5a5f5";
 export const MUSIC_CALLBACK = "https://mickeyradio.com/api/public/spotify/callback";
 export const MUSIC_SCOPES = [
   "user-read-private",
+  "user-read-email",
   "user-read-playback-state",
   "user-read-currently-playing",
   "user-modify-playback-state",
