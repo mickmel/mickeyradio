@@ -1348,6 +1348,23 @@ function NowPlaying({ data }: { data: MusicData }) {
   const match = item ? data.candidates.find((c) => c.spotify_id === item.id) : null;
   const feedbackId = m.playback?.radio?.candidate_id ?? match?.id;
   const lineup = m.playback?.radio;
+  // Spotify reports progress only on each poll; advance it locally between polls so the bar moves smoothly.
+  const [anchor, setAnchor] = useState({ ms: state?.progress_ms ?? 0, at: Date.now() });
+  const [now, setNow] = useState(Date.now());
+  const [drag, setDrag] = useState<number | null>(null);
+  useEffect(() => setAnchor({ ms: state?.progress_ms ?? 0, at: Date.now() }), [state?.progress_ms, item?.id]);
+  useEffect(() => {
+    if (!state?.is_playing) return;
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [state?.is_playing]);
+  const live = state?.is_playing ? anchor.ms + Math.max(0, now - anchor.at) : anchor.ms;
+  const position = drag ?? Math.min(item?.duration_ms ?? 0, live);
+  function seekTo(ms: number) {
+    setDrag(null);
+    setAnchor({ ms, at: Date.now() });
+    void m.command({ command: "seek", position_ms: ms }).catch(() => {});
+  }
   return (
     <section className="music-panel now-playing" aria-label="Music now playing">
       <div className="now-playing-cover">
@@ -1375,24 +1392,19 @@ function NowPlaying({ data }: { data: MusicData }) {
         {item && (
           <>
             <p>{item.album.name}</p>
-            <label>
-              Playback position
-              <input
-                type="range"
-                min={0}
-                max={item.duration_ms}
-                value={state?.progress_ms ?? 0}
-                aria-label="Spotify playback position"
-                onChange={(e) =>
-                  void m
-                    .command({ command: "seek", position_ms: Number(e.target.value) })
-                    .catch(() => {})
-                }
-              />
-            </label>
+            <input
+              type="range"
+              min={0}
+              max={item.duration_ms}
+              value={position}
+              aria-label="Spotify playback position"
+              onChange={(e) => setDrag(Number(e.target.value))}
+              onPointerUp={(e) => seekTo(Number((e.target as HTMLInputElement).value))}
+              onKeyUp={(e) => seekTo(Number((e.target as HTMLInputElement).value))}
+            />
             <p>
-              {Math.floor((state?.progress_ms ?? 0) / 60000)}:
-              {String(Math.floor(((state?.progress_ms ?? 0) % 60000) / 1000)).padStart(2, "0")} /{" "}
+              {Math.floor(position / 60000)}:
+              {String(Math.floor((position % 60000) / 1000)).padStart(2, "0")} /{" "}
               {Math.floor(item.duration_ms / 60000)}:
               {String(Math.floor((item.duration_ms % 60000) / 1000)).padStart(2, "0")}
             </p>
