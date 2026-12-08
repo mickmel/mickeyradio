@@ -93,9 +93,13 @@ function useMusicController() {
         if (startsPlayback) await sdk.current?.activateElement();
         let destination: string | undefined = data.device_id || device || undefined;
         if (data.command === "radio" && !destination) {
-          const available = await read();
-          destination = (available.devices.find((d) => d.is_active && !d.is_restricted) ?? available.devices.find((d) => !d.is_restricted))?.id ?? undefined;
-          if (!destination) destination = await startBrowser();
+          // Play where the button was pressed: this browser first, then an open Spotify device.
+          try { destination = await startBrowser(); } catch { destination = undefined; }
+          if (!destination) {
+            const available = await read();
+            destination = (available.devices.find((d) => d.is_active && !d.is_restricted) ?? available.devices.find((d) => !d.is_restricted))?.id ?? undefined;
+          }
+          if (!destination) throw new Error("Spotify couldn't start playing here. Open Spotify once on this device and try again.");
         }
         return control({
           data: { ...data, ...(destination ? { device_id: destination } : {}) },
@@ -321,7 +325,7 @@ export function MusicMiniPlayer() {
           <strong>{item?.name ?? "Spotify music"}</strong>
           <span className="block text-muted-foreground">
             {item?.artists.map((a) => a.name).join(" · ") ??
-              "Choose a Spotify device to start listening"}
+              "Starting Spotify…"}
           </span>
         </Link>
       </div>
