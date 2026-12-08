@@ -18,6 +18,7 @@ import { playbackSaveLane, sourcePosition } from "@/lib/playback-handoff";
 import { usesPodcastSpeed } from "@/lib/playback-speed";
 import { playChapterWalkBook } from "@/lib/chapter-walk.functions";
 import { adjacentBookChapter, type ChapterWalkBookInput, type ChapterWalkBookSession } from "@/lib/chapter-walk-book";
+import { beforeSpokenPlayback } from "@/lib/music-playback-coordination";
 
 type Progress = Record<string, number>;
 type RadioState = {
@@ -42,6 +43,7 @@ type RadioState = {
   canClip: boolean;
   addToQueue: (e: Episode) => void;
   toggle: () => void;
+  pause: () => void;
   seek: (n: number) => void;
   next: () => void;
   previous: () => void;
@@ -111,6 +113,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     bookBusy.current = true; setBookLoading(true); setBookError(null);
     try {
       const result = await bookStart({ data: input });
+      await beforeSpokenPlayback();
       if (request !== bookRequest.current || stateRef.current.user?.id !== user.id) return;
       if (!result.ok) { setBookError(result.message); toast.error(result.message); return; }
       playAt(result.episode, 0);
@@ -433,6 +436,17 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [current?.id, current?.audioVersion ?? current?.audio, user?.id]);
   function play(e: Episode) {
+    const pending = beforeSpokenPlayback();
+    if (pending) { void pending.then(() => playEpisode(e)).catch(() => toast.error("Pause Spotify before starting spoken audio.")); return; }
+    playEpisode(e);
+  }
+  function pause() {
+    bookRequest.current++; bookBusy.current = false; setBookLoading(false);
+    setWaitingForAudio(null);
+    audio.current?.pause(); setPlaying(false); stateRef.current.playing = false;
+    void persist();
+  }
+  function playEpisode(e: Episode) {
     clearBook();
     pendingSeek.current = null; previewEnd.current = null; previewMode.current = false;
     if (!e.audio) {
@@ -475,6 +489,13 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     setPlaying(true);
   }
   function toggle() {
+    if (!stateRef.current.playing) {
+      const pending = beforeSpokenPlayback();
+      if (pending) { void pending.then(toggleSpoken).catch(() => toast.error("Pause Spotify before starting spoken audio.")); return; }
+    }
+    toggleSpoken();
+  }
+  function toggleSpoken() {
     if (bookBusy.current) { clearBook(); audio.current?.pause(); setPlaying(false); stateRef.current.playing = false; return; }
     if (!current) {
       const first = episodes.find((e) => e.audio);
@@ -497,8 +518,13 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     void persist(true);
   }
   function playAt(e: Episode, position: number, end?: number) {
+    const pending = beforeSpokenPlayback();
+    if (pending) { void pending.then(() => playAtReady(e, position, end)).catch(() => toast.error("Pause Spotify before starting spoken audio.")); return; }
+    playAtReady(e, position, end);
+  }
+  function playAtReady(e: Episode, position: number, end?: number) {
     if (!e.audio) { toast.error("This clipped audio is not available."); return; }
-    play(e);
+    playEpisode(e);
     const n = Math.max(0, position);
     if (current?.id === e.id && audio.current && audio.current.readyState >= 1) {
       audio.current.currentTime = n; setPosition(n); stateRef.current.position = n;
@@ -584,6 +610,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     canClip: !!current?.audio && loadedAudioId === current.id,
     addToQueue: e => { if (e.publisher) queueMutation.mutate(e); else { const q = [...stateRef.current.queue.filter(x => x.id !== e.id), e]; setQueueState(q); stateRef.current.queue = q; ownsPlayback.current = true; void persist(true, true); } },
     toggle,
+    pause,
     seek,
     next,
     previous,

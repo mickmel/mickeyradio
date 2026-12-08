@@ -29,6 +29,7 @@ export const Route = createFileRoute("/api/public/jobs/station-readiness")({
           await preparePreferredDrives(supabaseAdmin, userId).catch(() =>
             console.error("Background drive preparation unavailable"),
           );
+          await (await import("@/lib/music.server")).refreshScheduledMusic(supabaseAdmin,userId).catch(() => console.error("Background music refresh unavailable"));
           return result;
         })();
         let keepAlive: ((p: Promise<unknown>) => void) | undefined;

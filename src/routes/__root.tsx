@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RadioProvider } from "../components/radio-context";
 import { VoiceNoteCapture } from "../components/voice-note-capture";
+import { MusicProvider } from "../components/music-provider";
 import { Toaster } from "sonner";
 
 function NotFoundComponent() {
@@ -143,9 +144,11 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <RadioProvider>
-        <Outlet />
-        <VoiceNoteCapture />
-        <Toaster theme="dark" position="top-center" />
+        <MusicProvider>
+          <Outlet />
+          <VoiceNoteCapture />
+          <Toaster theme="dark" position="top-center" />
+        </MusicProvider>
       </RadioProvider>
     </QueryClientProvider>
   );

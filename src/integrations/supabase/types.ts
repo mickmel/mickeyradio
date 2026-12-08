@@ -574,6 +574,376 @@ export type Database = {
           },
         ]
       }
+      music_candidates: {
+        Row: {
+          album: string
+          artist: string
+          category: string
+          created_at: string
+          decade: number | null
+          duration_ms: number | null
+          excluded: boolean
+          explicit_content: boolean | null
+          genres: string[]
+          id: string
+          last_selected_at: string | null
+          loved: boolean
+          moods: string[]
+          normalized_key: string
+          resolution_status: string
+          resolved_at: string | null
+          selected_count: number
+          snoozed_until: string | null
+          source: string
+          source_id: string | null
+          spotify_duration_ms: number | null
+          spotify_explicit: boolean | null
+          spotify_id: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          album?: string
+          artist: string
+          category?: string
+          created_at?: string
+          decade?: number | null
+          duration_ms?: number | null
+          excluded?: boolean
+          explicit_content?: boolean | null
+          genres?: string[]
+          id?: string
+          last_selected_at?: string | null
+          loved?: boolean
+          moods?: string[]
+          normalized_key: string
+          resolution_status?: string
+          resolved_at?: string | null
+          selected_count?: number
+          snoozed_until?: string | null
+          source?: string
+          source_id?: string | null
+          spotify_duration_ms?: number | null
+          spotify_explicit?: boolean | null
+          spotify_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          album?: string
+          artist?: string
+          category?: string
+          created_at?: string
+          decade?: number | null
+          duration_ms?: number | null
+          excluded?: boolean
+          explicit_content?: boolean | null
+          genres?: string[]
+          id?: string
+          last_selected_at?: string | null
+          loved?: boolean
+          moods?: string[]
+          normalized_key?: string
+          resolution_status?: string
+          resolved_at?: string | null
+          selected_count?: number
+          snoozed_until?: string | null
+          source?: string
+          source_id?: string | null
+          spotify_duration_ms?: number | null
+          spotify_explicit?: boolean | null
+          spotify_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      music_connections: {
+        Row: {
+          connected_at: string
+          expires_at: string
+          last_error: string | null
+          refresh_lock_until: string | null
+          refreshed_at: string | null
+          scopes: string[]
+          spotify_user_id: string
+          tokens_ciphertext: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          connected_at?: string
+          expires_at: string
+          last_error?: string | null
+          refresh_lock_until?: string | null
+          refreshed_at?: string | null
+          scopes?: string[]
+          spotify_user_id: string
+          tokens_ciphertext: string
+          user_id: string
+        }
+        Update: {
+          connected_at?: string
+          expires_at?: string
+          last_error?: string | null
+          refresh_lock_until?: string | null
+          refreshed_at?: string | null
+          scopes?: string[]
+          spotify_user_id?: string
+          tokens_ciphertext?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      music_discovery_decisions: {
+        Row: {
+          created_at: string
+          decision: string
+          source_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decision: string
+          source_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          decision?: string
+          source_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      music_feedback: {
+        Row: {
+          action: string
+          candidate_id: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          candidate_id?: string | null
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          candidate_id?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_feedback_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "music_candidates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_mixes: {
+        Row: {
+          created_at: string
+          diagnostics: NonNullable<Json>
+          duration_ms: number
+          id: string
+          name: string
+          station_id: string | null
+          tracks: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          diagnostics?: NonNullable<Json>
+          duration_ms?: number
+          id?: string
+          name: string
+          station_id?: string | null
+          tracks?: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          diagnostics?: NonNullable<Json>
+          duration_ms?: number
+          id?: string
+          name?: string
+          station_id?: string | null
+          tracks?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_mixes_station_id_fkey"
+            columns: ["station_id"]
+            isOneToOne: false
+            referencedRelation: "music_stations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_oauth_flows: {
+        Row: {
+          code_ciphertext: string | null
+          created_at: string
+          expires_at: string
+          origin: string
+          state_hash: string
+          status: string
+          user_id: string
+          verifier_ciphertext: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_ciphertext?: string | null
+          created_at?: string
+          expires_at: string
+          origin: string
+          state_hash: string
+          status?: string
+          user_id: string
+          verifier_ciphertext: string
+        }
+        Update: {
+          code_ciphertext?: string | null
+          created_at?: string
+          expires_at?: string
+          origin?: string
+          state_hash?: string
+          status?: string
+          user_id?: string
+          verifier_ciphertext?: string
+        }
+        Relationships: []
+      }
+      music_playlist_mappings: {
+        Row: {
+          id: string
+          mix_id: string | null
+          spotify_playlist_id: string | null
+          station_id: string | null
+          sync_status: string
+          synced_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          mix_id?: string | null
+          spotify_playlist_id?: string | null
+          station_id?: string | null
+          sync_status?: string
+          synced_at?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          mix_id?: string | null
+          spotify_playlist_id?: string | null
+          station_id?: string | null
+          sync_status?: string
+          synced_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_playlist_mappings_mix_id_fkey"
+            columns: ["mix_id"]
+            isOneToOne: false
+            referencedRelation: "music_mixes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_playlist_mappings_station_id_fkey"
+            columns: ["station_id"]
+            isOneToOne: false
+            referencedRelation: "music_stations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_preferences: {
+        Row: {
+          config: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          config?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      music_stations: {
+        Row: {
+          config: NonNullable<Json>
+          created_at: string
+          description: string
+          favorite: boolean
+          id: string
+          last_refresh_at: string | null
+          name: string
+          next_refresh_at: string | null
+          preset: string | null
+          refresh_days: number | null
+          refresh_error: string | null
+          refresh_lock_until: string | null
+          refresh_status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          config?: NonNullable<Json>
+          created_at?: string
+          description?: string
+          favorite?: boolean
+          id?: string
+          last_refresh_at?: string | null
+          name: string
+          next_refresh_at?: string | null
+          preset?: string | null
+          refresh_days?: number | null
+          refresh_error?: string | null
+          refresh_lock_until?: string | null
+          refresh_status?: string
+          user_id: string
+        }
+        Update: {
+          config?: NonNullable<Json>
+          created_at?: string
+          description?: string
+          favorite?: boolean
+          id?: string
+          last_refresh_at?: string | null
+          name?: string
+          next_refresh_at?: string | null
+          preset?: string | null
+          refresh_days?: number | null
+          refresh_error?: string | null
+          refresh_lock_until?: string | null
+          refresh_status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       playback_progress: {
         Row: {
           completed: boolean
@@ -1183,6 +1553,39 @@ export type Database = {
       morning_set_stations: {
         Args: { p_day: string; p_ids: string[]; p_owner: string }
         Returns: undefined
+      }
+      music_apply_feedback: {
+        Args: {
+          p_action: string
+          p_candidate: string
+          p_days?: number
+          p_user: string
+        }
+        Returns: undefined
+      }
+      music_claim_refresh: { Args: { p_user: string }; Returns: string }
+      music_disconnect: { Args: { p_user: string }; Returns: undefined }
+      music_save_mix: {
+        Args: {
+          p_diagnostics: Json
+          p_duration: number
+          p_name: string
+          p_station?: string
+          p_tracks: Json
+          p_user: string
+        }
+        Returns: string
+      }
+      music_store_mix: {
+        Args: {
+          p_diagnostics: Json
+          p_duration: number
+          p_name: string
+          p_station: string
+          p_tracks: Json
+          p_user: string
+        }
+        Returns: string
       }
       playback_save: {
         Args: {

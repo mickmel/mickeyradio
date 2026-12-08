@@ -28,11 +28,13 @@ import {
   Plug,
   AudioLines,
   Scissors,
+  Music2,
 } from "lucide-react";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useRadio } from "./radio-context";
 import { stations, stationFor, timeLabel } from "@/lib/radio";
 import { audioStatusLabel } from "@/lib/worker";
+import { useMusic, MusicMiniPlayer } from "./music-provider";
 const navigation = [
   { to: "/listen", label: "Home", icon: Home },
   { to: "/stations", label: "Stations", icon: Radio },
@@ -40,6 +42,7 @@ const navigation = [
   { to: "/library", label: "Library", icon: Library },
   { to: "/podcasts", label: "Podcasts", icon: Headphones },
   { to: "/clips", label: "Clips", icon: Scissors },
+  { to: "/music", label: "Music", icon: Music2 },
 ] as const;
 const stationIcons = {
   sun: Sun,
@@ -52,6 +55,7 @@ const stationIcons = {
 };
 export function RadioShell({ children }: { children: ReactNode }) {
   const r = useRadio();
+  const music = useMusic();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
@@ -81,7 +85,7 @@ export function RadioShell({ children }: { children: ReactNode }) {
         <div className="sidebar-heading">YOUR SPACE</div>
         <nav className="main-nav">
           {navigation.map(({ to, label, icon: Icon }) => (
-            <Link key={to} to={to} className={path === to ? "nav-item active" : "nav-item"}>
+            <Link key={to} to={to} className={path === to || (to === "/music" && path.startsWith("/music/")) ? "nav-item active" : "nav-item"}>
               <Icon size={19} />
               <span>{label}</span>
               {label === "Queue" && r.queue.length > 0 && (
@@ -149,6 +153,7 @@ export function RadioShell({ children }: { children: ReactNode }) {
             <strong>
               {(path === "/" || path === "/listen")
                 ? "Home"
+                : path.startsWith("/music") ? "Music"
                 : path.startsWith("/stations")
                   ? "Stations"
                   : path.includes("queue")
@@ -204,7 +209,7 @@ export function RadioShell({ children }: { children: ReactNode }) {
           </span>
         </footer>
       </div>
-      <Player />
+      {music.active ? <MusicMiniPlayer /> : <Player />}
       <nav className="mobile-nav">
         {[...navigation, { to: "/settings", label: "Settings", icon: Settings } as const].map(
           ({ to, label, icon: Icon }) => (

@@ -19,11 +19,14 @@ import { Route as AuthenticatedIntegrationsRouteImport } from './routes/_authent
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedLinkDeviceRouteImport } from './routes/_authenticated/link-device'
 import { Route as AuthenticatedListenRouteImport } from './routes/_authenticated/listen'
+import { Route as AuthenticatedMusicRouteImport } from './routes/_authenticated/music'
 import { Route as AuthenticatedPodcastsRouteImport } from './routes/_authenticated/podcasts'
 import { Route as AuthenticatedQueueRouteImport } from './routes/_authenticated/queue'
 import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStationsRouteImport } from './routes/_authenticated/stations'
+import { Route as AuthenticatedMusicIndexRouteImport } from './routes/_authenticated/music/index'
+import { Route as AuthenticatedMusicSectionRouteImport } from './routes/_authenticated/music/$section'
 import { Route as AuthenticatedStationsStationIdRouteImport } from './routes/_authenticated/stations.$stationId'
 import { Route as ApiAudioDownloadEpisodeIdRouteImport } from './routes/api/audio-download/$episodeId'
 import { Route as ApiPublicJobsMorningProgrammingRouteImport } from './routes/api/public/jobs/morning-programming'
@@ -31,6 +34,7 @@ import { Route as ApiPublicJobsPodcastRefreshRouteImport } from './routes/api/pu
 import { Route as ApiPublicJobsPodcastRefreshFeedRouteImport } from './routes/api/public/jobs/podcast-refresh-feed'
 import { Route as ApiPublicJobsStationReadinessRouteImport } from './routes/api/public/jobs/station-readiness'
 import { Route as ApiPublicJobsVoiceNoteDeliveryRouteImport } from './routes/api/public/jobs/voice-note-delivery'
+import { Route as ApiPublicSpotifyCallbackRouteImport } from './routes/api/public/spotify/callback'
 import { Route as ApiPublicTelegramForwardRouteImport } from './routes/api/public/telegram/forward'
 import { Route as ApiPublicAiWorkerV1ClaimRouteImport } from './routes/api/public/ai-worker/v1/claim'
 import { Route as ApiPublicAiWorkerV1CompleteRouteImport } from './routes/api/public/ai-worker/v1/complete'
@@ -48,6 +52,7 @@ import { Route as ApiPublicListenerV1QueueRouteImport } from './routes/api/publi
 import { Route as ApiPublicListenerV1StationsRouteImport } from './routes/api/public/listener/v1/stations'
 import { Route as ApiPublicListenerV1VoiceNotesRouteImport } from './routes/api/public/listener/v1/voice-notes'
 import { Route as ApiPublicListenerV1WhoamiRouteImport } from './routes/api/public/listener/v1/whoami'
+import { Route as ApiPublicListenerV1MusicActionRouteImport } from './routes/api/public/listener/v1/music/$action'
 import { Route as ApiPublicAiWorkerV1UploadJobIdAttemptIdRouteImport } from './routes/api/public/ai-worker/v1/upload/$jobId/$attemptId'
 import { Route as ApiPublicListenerV1EpisodesIdMakeAudioRouteImport } from './routes/api/public/listener/v1/episodes/$id.make-audio'
 
@@ -101,6 +106,11 @@ const AuthenticatedListenRoute = AuthenticatedListenRouteImport.update({
   path: '/listen',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMusicRoute = AuthenticatedMusicRouteImport.update({
+  id: '/music',
+  path: '/music',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPodcastsRoute = AuthenticatedPodcastsRouteImport.update({
   id: '/podcasts',
   path: '/podcasts',
@@ -126,6 +136,17 @@ const AuthenticatedStationsRoute = AuthenticatedStationsRouteImport.update({
   path: '/stations',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMusicIndexRoute = AuthenticatedMusicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedMusicRoute,
+} as any)
+const AuthenticatedMusicSectionRoute =
+  AuthenticatedMusicSectionRouteImport.update({
+    id: '/$section',
+    path: '/$section',
+    getParentRoute: () => AuthenticatedMusicRoute,
+  } as any)
 const AuthenticatedStationsStationIdRoute =
   AuthenticatedStationsStationIdRouteImport.update({
     id: '/$stationId',
@@ -166,6 +187,12 @@ const ApiPublicJobsVoiceNoteDeliveryRoute =
   ApiPublicJobsVoiceNoteDeliveryRouteImport.update({
     id: '/api/public/jobs/voice-note-delivery',
     path: '/api/public/jobs/voice-note-delivery',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicSpotifyCallbackRoute =
+  ApiPublicSpotifyCallbackRouteImport.update({
+    id: '/api/public/spotify/callback',
+    path: '/api/public/spotify/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicTelegramForwardRoute =
@@ -268,6 +295,12 @@ const ApiPublicListenerV1WhoamiRoute =
     path: '/api/public/listener/v1/whoami',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicListenerV1MusicActionRoute =
+  ApiPublicListenerV1MusicActionRouteImport.update({
+    id: '/api/public/listener/v1/music/$action',
+    path: '/api/public/listener/v1/music/$action',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute =
   ApiPublicAiWorkerV1UploadJobIdAttemptIdRouteImport.update({
     id: '/api/public/ai-worker/v1/upload/$jobId/$attemptId',
@@ -291,18 +324,22 @@ export interface FileRoutesByFullPath {
   '/library': typeof AuthenticatedLibraryRoute
   '/link-device': typeof AuthenticatedLinkDeviceRoute
   '/listen': typeof AuthenticatedListenRoute
+  '/music': typeof AuthenticatedMusicRouteWithChildren
   '/podcasts': typeof AuthenticatedPodcastsRoute
   '/queue': typeof AuthenticatedQueueRoute
   '/search': typeof AuthenticatedSearchRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/stations': typeof AuthenticatedStationsRouteWithChildren
+  '/music/$section': typeof AuthenticatedMusicSectionRoute
   '/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
   '/api/audio-download/$episodeId': typeof ApiAudioDownloadEpisodeIdRoute
+  '/music/': typeof AuthenticatedMusicIndexRoute
   '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/podcast-refresh': typeof ApiPublicJobsPodcastRefreshRoute
   '/api/public/jobs/podcast-refresh-feed': typeof ApiPublicJobsPodcastRefreshFeedRoute
   '/api/public/jobs/station-readiness': typeof ApiPublicJobsStationReadinessRoute
   '/api/public/jobs/voice-note-delivery': typeof ApiPublicJobsVoiceNoteDeliveryRoute
+  '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
   '/api/public/ai-worker/v1/complete': typeof ApiPublicAiWorkerV1CompleteRoute
@@ -320,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
   '/api/public/listener/v1/whoami': typeof ApiPublicListenerV1WhoamiRoute
+  '/api/public/listener/v1/music/$action': typeof ApiPublicListenerV1MusicActionRoute
   '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
 }
@@ -338,13 +376,16 @@ export interface FileRoutesByTo {
   '/search': typeof AuthenticatedSearchRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/stations': typeof AuthenticatedStationsRouteWithChildren
+  '/music/$section': typeof AuthenticatedMusicSectionRoute
   '/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
   '/api/audio-download/$episodeId': typeof ApiAudioDownloadEpisodeIdRoute
+  '/music': typeof AuthenticatedMusicIndexRoute
   '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/podcast-refresh': typeof ApiPublicJobsPodcastRefreshRoute
   '/api/public/jobs/podcast-refresh-feed': typeof ApiPublicJobsPodcastRefreshFeedRoute
   '/api/public/jobs/station-readiness': typeof ApiPublicJobsStationReadinessRoute
   '/api/public/jobs/voice-note-delivery': typeof ApiPublicJobsVoiceNoteDeliveryRoute
+  '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
   '/api/public/ai-worker/v1/complete': typeof ApiPublicAiWorkerV1CompleteRoute
@@ -362,6 +403,7 @@ export interface FileRoutesByTo {
   '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
   '/api/public/listener/v1/whoami': typeof ApiPublicListenerV1WhoamiRoute
+  '/api/public/listener/v1/music/$action': typeof ApiPublicListenerV1MusicActionRoute
   '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
 }
@@ -377,18 +419,22 @@ export interface FileRoutesById {
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/link-device': typeof AuthenticatedLinkDeviceRoute
   '/_authenticated/listen': typeof AuthenticatedListenRoute
+  '/_authenticated/music': typeof AuthenticatedMusicRouteWithChildren
   '/_authenticated/podcasts': typeof AuthenticatedPodcastsRoute
   '/_authenticated/queue': typeof AuthenticatedQueueRoute
   '/_authenticated/search': typeof AuthenticatedSearchRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/stations': typeof AuthenticatedStationsRouteWithChildren
+  '/_authenticated/music/$section': typeof AuthenticatedMusicSectionRoute
   '/_authenticated/stations/$stationId': typeof AuthenticatedStationsStationIdRoute
   '/api/audio-download/$episodeId': typeof ApiAudioDownloadEpisodeIdRoute
+  '/_authenticated/music/': typeof AuthenticatedMusicIndexRoute
   '/api/public/jobs/morning-programming': typeof ApiPublicJobsMorningProgrammingRoute
   '/api/public/jobs/podcast-refresh': typeof ApiPublicJobsPodcastRefreshRoute
   '/api/public/jobs/podcast-refresh-feed': typeof ApiPublicJobsPodcastRefreshFeedRoute
   '/api/public/jobs/station-readiness': typeof ApiPublicJobsStationReadinessRoute
   '/api/public/jobs/voice-note-delivery': typeof ApiPublicJobsVoiceNoteDeliveryRoute
+  '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
   '/api/public/telegram/forward': typeof ApiPublicTelegramForwardRoute
   '/api/public/ai-worker/v1/claim': typeof ApiPublicAiWorkerV1ClaimRoute
   '/api/public/ai-worker/v1/complete': typeof ApiPublicAiWorkerV1CompleteRoute
@@ -406,6 +452,7 @@ export interface FileRoutesById {
   '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
   '/api/public/listener/v1/whoami': typeof ApiPublicListenerV1WhoamiRoute
+  '/api/public/listener/v1/music/$action': typeof ApiPublicListenerV1MusicActionRoute
   '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
 }
@@ -421,18 +468,22 @@ export interface FileRouteTypes {
     | '/library'
     | '/link-device'
     | '/listen'
+    | '/music'
     | '/podcasts'
     | '/queue'
     | '/search'
     | '/settings'
     | '/stations'
+    | '/music/$section'
     | '/stations/$stationId'
     | '/api/audio-download/$episodeId'
+    | '/music/'
     | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/podcast-refresh'
     | '/api/public/jobs/podcast-refresh-feed'
     | '/api/public/jobs/station-readiness'
     | '/api/public/jobs/voice-note-delivery'
+    | '/api/public/spotify/callback'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
     | '/api/public/ai-worker/v1/complete'
@@ -450,6 +501,7 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/stations'
     | '/api/public/listener/v1/voice-notes'
     | '/api/public/listener/v1/whoami'
+    | '/api/public/listener/v1/music/$action'
     | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
     | '/api/public/listener/v1/episodes/$id/make-audio'
   fileRoutesByTo: FileRoutesByTo
@@ -468,13 +520,16 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/stations'
+    | '/music/$section'
     | '/stations/$stationId'
     | '/api/audio-download/$episodeId'
+    | '/music'
     | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/podcast-refresh'
     | '/api/public/jobs/podcast-refresh-feed'
     | '/api/public/jobs/station-readiness'
     | '/api/public/jobs/voice-note-delivery'
+    | '/api/public/spotify/callback'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
     | '/api/public/ai-worker/v1/complete'
@@ -492,6 +547,7 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/stations'
     | '/api/public/listener/v1/voice-notes'
     | '/api/public/listener/v1/whoami'
+    | '/api/public/listener/v1/music/$action'
     | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
     | '/api/public/listener/v1/episodes/$id/make-audio'
   id:
@@ -506,18 +562,22 @@ export interface FileRouteTypes {
     | '/_authenticated/library'
     | '/_authenticated/link-device'
     | '/_authenticated/listen'
+    | '/_authenticated/music'
     | '/_authenticated/podcasts'
     | '/_authenticated/queue'
     | '/_authenticated/search'
     | '/_authenticated/settings'
     | '/_authenticated/stations'
+    | '/_authenticated/music/$section'
     | '/_authenticated/stations/$stationId'
     | '/api/audio-download/$episodeId'
+    | '/_authenticated/music/'
     | '/api/public/jobs/morning-programming'
     | '/api/public/jobs/podcast-refresh'
     | '/api/public/jobs/podcast-refresh-feed'
     | '/api/public/jobs/station-readiness'
     | '/api/public/jobs/voice-note-delivery'
+    | '/api/public/spotify/callback'
     | '/api/public/telegram/forward'
     | '/api/public/ai-worker/v1/claim'
     | '/api/public/ai-worker/v1/complete'
@@ -535,6 +595,7 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/stations'
     | '/api/public/listener/v1/voice-notes'
     | '/api/public/listener/v1/whoami'
+    | '/api/public/listener/v1/music/$action'
     | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
     | '/api/public/listener/v1/episodes/$id/make-audio'
   fileRoutesById: FileRoutesById
@@ -550,6 +611,7 @@ export interface RootRouteChildren {
   ApiPublicJobsPodcastRefreshFeedRoute: typeof ApiPublicJobsPodcastRefreshFeedRoute
   ApiPublicJobsStationReadinessRoute: typeof ApiPublicJobsStationReadinessRoute
   ApiPublicJobsVoiceNoteDeliveryRoute: typeof ApiPublicJobsVoiceNoteDeliveryRoute
+  ApiPublicSpotifyCallbackRoute: typeof ApiPublicSpotifyCallbackRoute
   ApiPublicTelegramForwardRoute: typeof ApiPublicTelegramForwardRoute
   ApiPublicAiWorkerV1ClaimRoute: typeof ApiPublicAiWorkerV1ClaimRoute
   ApiPublicAiWorkerV1CompleteRoute: typeof ApiPublicAiWorkerV1CompleteRoute
@@ -567,6 +629,7 @@ export interface RootRouteChildren {
   ApiPublicListenerV1StationsRoute: typeof ApiPublicListenerV1StationsRoute
   ApiPublicListenerV1VoiceNotesRoute: typeof ApiPublicListenerV1VoiceNotesRoute
   ApiPublicListenerV1WhoamiRoute: typeof ApiPublicListenerV1WhoamiRoute
+  ApiPublicListenerV1MusicActionRoute: typeof ApiPublicListenerV1MusicActionRoute
   ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute: typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
 }
 
@@ -642,6 +705,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedListenRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/music': {
+      id: '/_authenticated/music'
+      path: '/music'
+      fullPath: '/music'
+      preLoaderRoute: typeof AuthenticatedMusicRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/podcasts': {
       id: '/_authenticated/podcasts'
       path: '/podcasts'
@@ -676,6 +746,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/stations'
       preLoaderRoute: typeof AuthenticatedStationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/music/': {
+      id: '/_authenticated/music/'
+      path: '/'
+      fullPath: '/music/'
+      preLoaderRoute: typeof AuthenticatedMusicIndexRouteImport
+      parentRoute: typeof AuthenticatedMusicRoute
+    }
+    '/_authenticated/music/$section': {
+      id: '/_authenticated/music/$section'
+      path: '/$section'
+      fullPath: '/music/$section'
+      preLoaderRoute: typeof AuthenticatedMusicSectionRouteImport
+      parentRoute: typeof AuthenticatedMusicRoute
     }
     '/_authenticated/stations/$stationId': {
       id: '/_authenticated/stations/$stationId'
@@ -724,6 +808,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/jobs/voice-note-delivery'
       fullPath: '/api/public/jobs/voice-note-delivery'
       preLoaderRoute: typeof ApiPublicJobsVoiceNoteDeliveryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/spotify/callback': {
+      id: '/api/public/spotify/callback'
+      path: '/api/public/spotify/callback'
+      fullPath: '/api/public/spotify/callback'
+      preLoaderRoute: typeof ApiPublicSpotifyCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/telegram/forward': {
@@ -845,6 +936,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicListenerV1WhoamiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/listener/v1/music/$action': {
+      id: '/api/public/listener/v1/music/$action'
+      path: '/api/public/listener/v1/music/$action'
+      fullPath: '/api/public/listener/v1/music/$action'
+      preLoaderRoute: typeof ApiPublicListenerV1MusicActionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ai-worker/v1/upload/$jobId/$attemptId': {
       id: '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
       path: '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
@@ -861,6 +959,19 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthenticatedMusicRouteChildren {
+  AuthenticatedMusicSectionRoute: typeof AuthenticatedMusicSectionRoute
+  AuthenticatedMusicIndexRoute: typeof AuthenticatedMusicIndexRoute
+}
+
+const AuthenticatedMusicRouteChildren: AuthenticatedMusicRouteChildren = {
+  AuthenticatedMusicSectionRoute: AuthenticatedMusicSectionRoute,
+  AuthenticatedMusicIndexRoute: AuthenticatedMusicIndexRoute,
+}
+
+const AuthenticatedMusicRouteWithChildren =
+  AuthenticatedMusicRoute._addFileChildren(AuthenticatedMusicRouteChildren)
 
 interface AuthenticatedStationsRouteChildren {
   AuthenticatedStationsStationIdRoute: typeof AuthenticatedStationsStationIdRoute
@@ -882,6 +993,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedLinkDeviceRoute: typeof AuthenticatedLinkDeviceRoute
   AuthenticatedListenRoute: typeof AuthenticatedListenRoute
+  AuthenticatedMusicRoute: typeof AuthenticatedMusicRouteWithChildren
   AuthenticatedPodcastsRoute: typeof AuthenticatedPodcastsRoute
   AuthenticatedQueueRoute: typeof AuthenticatedQueueRoute
   AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
@@ -896,6 +1008,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedLinkDeviceRoute: AuthenticatedLinkDeviceRoute,
   AuthenticatedListenRoute: AuthenticatedListenRoute,
+  AuthenticatedMusicRoute: AuthenticatedMusicRouteWithChildren,
   AuthenticatedPodcastsRoute: AuthenticatedPodcastsRoute,
   AuthenticatedQueueRoute: AuthenticatedQueueRoute,
   AuthenticatedSearchRoute: AuthenticatedSearchRoute,
@@ -932,6 +1045,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsPodcastRefreshFeedRoute: ApiPublicJobsPodcastRefreshFeedRoute,
   ApiPublicJobsStationReadinessRoute: ApiPublicJobsStationReadinessRoute,
   ApiPublicJobsVoiceNoteDeliveryRoute: ApiPublicJobsVoiceNoteDeliveryRoute,
+  ApiPublicSpotifyCallbackRoute: ApiPublicSpotifyCallbackRoute,
   ApiPublicTelegramForwardRoute: ApiPublicTelegramForwardRoute,
   ApiPublicAiWorkerV1ClaimRoute: ApiPublicAiWorkerV1ClaimRoute,
   ApiPublicAiWorkerV1CompleteRoute: ApiPublicAiWorkerV1CompleteRoute,
@@ -950,6 +1064,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicListenerV1StationsRoute: ApiPublicListenerV1StationsRoute,
   ApiPublicListenerV1VoiceNotesRoute: ApiPublicListenerV1VoiceNotesRoute,
   ApiPublicListenerV1WhoamiRoute: ApiPublicListenerV1WhoamiRoute,
+  ApiPublicListenerV1MusicActionRoute: ApiPublicListenerV1MusicActionRoute,
   ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute:
     ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute,
 }

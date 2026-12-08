@@ -239,6 +239,55 @@
       "when": 1796694315489,
       "tag": "0033_tighten_radio_preparation_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796696807331,
+      "tag": "0034_music_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796696890601,
+      "tag": "0035_music_atomic_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796696995855,
+      "tag": "0036_music_provenance_disconnect",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796697389357,
+      "tag": "0037_music_optional_station",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796697531997,
+      "tag": "0038_music_explicit_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796697579227,
+      "tag": "0039_music_refresh_discovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796697715270,
+      "tag": "0040_music_disconnect_mix_metadata",
+      "breakpoints": true
     }
   ]
 }
