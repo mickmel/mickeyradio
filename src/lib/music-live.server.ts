@@ -117,27 +117,36 @@ export async function refreshLiveMusic(db: MusicDB, owner: string) {
   }
 }
 
+// Feedback rebuilds run after the response; the music_radio_claim inside refreshLiveMusic prevents overlap.
+const pendingRebuilds = new Set<Promise<unknown>>();
+async function inBackground(work: Promise<unknown>) {
+  const tracked = work.catch(() => { console.error("Live Supermix rebuild unavailable"); }).finally(() => pendingRebuilds.delete(tracked));
+  pendingRebuilds.add(tracked);
+  const runtimeBuiltin = "cloudflare:workers";
+  try { (await import(/* @vite-ignore */ runtimeBuiltin) as typeof import("cloudflare:workers")).waitUntil(tracked); } catch { /* Node development keeps the promise alive itself. */ }
+}
+/** Test helper: wait for background rebuilds started by feedback. */
+export async function settleLiveRebuilds() { while (pendingRebuilds.size) await Promise.all([...pendingRebuilds]); }
+
 export async function applyLiveFeedback(db: MusicDB, owner: string, input: { id: string; action: string; days: number }) {
   const saved = await db.rpc("music_apply_feedback", { p_user: owner, p_candidate: input.id, p_action: input.action, p_days: input.days });
   if (saved.error) throw new MusicError(503, "feedback_failed", "Music preference could not be saved.");
   if (input.action === "skip") return { saved: true, radio_status: "unchanged" };
   try {
-  const dirty = await db.rpc("music_radio_dirty", { p_user: owner });
-  if (dirty.error) return { saved: true, radio_status: "needs_attention" };
-  let shouldSkip = false;
-  let device: string | undefined;
-  if (["down", "exclude", "snooze"].includes(input.action) && (await readMusicPreferences(db, owner)).skip_disliked) {
-    const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), item: z.object({ id: z.string(), name: z.string().optional(), artists: z.array(z.object({ name: z.string() })).optional() }).nullable().optional(), is_playing: z.boolean(), device: z.object({ id: z.string().nullable() }).optional() }).nullable().parse(await spotifyCall(owner, "/me/player"));
-    const radio = await readLiveMusic(owner, state?.item?.id ?? null, state?.context?.uri ?? null, false, state?.item?.name ? { name: state.item.name, artist: state.item.artists?.[0]?.name ?? "" } : null);
-    const active = await db.from("music_playlist_mappings").select("spotify_playlist_id").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
-    shouldSkip = !!state?.is_playing && radio.candidate_id === input.id && state.context?.uri === `spotify:playlist:${active.data?.spotify_playlist_id}`;
-    device = state?.device?.id ?? undefined;
-  }
-  const refreshed = await refreshLiveMusic(db, owner);
-  if (shouldSkip && refreshed.status === "updated") {
-    try { await controlMusic(db, owner, { command: "next", ...(device ? { device_id: device } : {}) }); }
-    catch { return { saved: true, radio_status: "skip_unconfirmed" }; }
-  }
-  return { saved: true, radio_status: refreshed.status };
+    const dirty = await db.rpc("music_radio_dirty", { p_user: owner });
+    if (dirty.error) return { saved: true, radio_status: "needs_attention" };
+    let status = "updating";
+    if (["down", "exclude", "snooze"].includes(input.action) && (await readMusicPreferences(db, owner)).skip_disliked) {
+      const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), item: z.object({ id: z.string(), name: z.string().optional(), artists: z.array(z.object({ name: z.string() })).optional() }).nullable().optional(), is_playing: z.boolean(), device: z.object({ id: z.string().nullable() }).optional() }).nullable().parse(await spotifyCall(owner, "/me/player"));
+      const radio = await readLiveMusic(owner, state?.item?.id ?? null, state?.context?.uri ?? null, false, state?.item?.name ? { name: state.item.name, artist: state.item.artists?.[0]?.name ?? "" } : null);
+      const active = await db.from("music_playlist_mappings").select("spotify_playlist_id").eq("user_id", owner).eq("radio_enabled", true).maybeSingle();
+      const device = state?.device?.id ?? undefined;
+      if (!!state?.is_playing && radio.candidate_id === input.id && state.context?.uri === `spotify:playlist:${active.data?.spotify_playlist_id}`) {
+        try { await controlMusic(db, owner, { command: "next", ...(device ? { device_id: device } : {}) }); }
+        catch { status = "skip_unconfirmed"; }
+      }
+    }
+    await inBackground(refreshLiveMusic(db, owner));
+    return { saved: true, radio_status: status };
   } catch { return { saved: true, radio_status: "needs_attention" }; }
 }

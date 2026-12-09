@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { startLiveMusic, refreshLiveMusic, applyLiveFeedback, readLiveMusic } from "@/lib/music-live.server";
+import { startLiveMusic, refreshLiveMusic, applyLiveFeedback, readLiveMusic, settleLiveRebuilds } from "@/lib/music-live.server";
 import { generateMusic, syncMusic, controlMusic, readMusicPreferences } from "@/lib/music.server";
 import { spotifyCall, MusicError } from "@/lib/music-spotify.server";
 import { musicConfigSchema } from "@/lib/music";
@@ -51,7 +51,8 @@ describe("one-step evolving music", () => {
   });
   it("likes rebuild future choices without any Play, Seek or Next command", async () => {
     const f = fixture(); mocks.admin = f.db;
-    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "up", days: 30 })).toMatchObject({ saved: true, radio_status: "updated" });
+    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "up", days: 30 })).toMatchObject({ saved: true, radio_status: "updating" });
+    await settleLiveRebuilds();
     expect(generateMusic).toHaveBeenCalledWith(f.db, owner, expect.objectContaining({ current_spotify_id: spotifyId, ready_only: true }));
     expect(syncMusic).toHaveBeenCalledWith(f.db, owner, expect.objectContaining({ claimed: { id: mappingId, claim_id: claimId } }));
     expect(controlMusic).not.toHaveBeenCalled();
@@ -72,6 +73,7 @@ describe("one-step evolving music", () => {
     const f = fixture(); mocks.admin = f.db;
     vi.mocked(spotifyCall).mockResolvedValue({ context: { uri: "spotify:playlist:unrelated" }, item: { id: spotifyId }, is_playing: true });
     await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "down", days: 30 });
+    await settleLiveRebuilds();
     expect(controlMusic).not.toHaveBeenCalled();
     expect(generateMusic).toHaveBeenCalledWith(f.db, owner, { station_id: station, ready_only: true });
   });
@@ -84,7 +86,8 @@ describe("one-step evolving music", () => {
   it("preserves uncertain delivery and saved feedback without replaying mutations", async () => {
     const f = fixture(); mocks.admin = f.db;
     vi.mocked(syncMusic).mockImplementation(async () => { f.mapping["sync_status"] = "uncertain"; throw new MusicError(503, "provider_uncertain", "Unconfirmed fixture"); });
-    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "up", days: 30 })).toMatchObject({ saved: true, radio_status: "needs_attention" });
+    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "up", days: 30 })).toMatchObject({ saved: true, radio_status: "updating" });
+    await settleLiveRebuilds();
     expect(f.mapping["sync_status"]).toBe("uncertain");
     expect(await refreshLiveMusic(f.db as never, owner)).toEqual({ status: "inactive_or_busy" });
     expect(syncMusic).toHaveBeenCalledTimes(1);
@@ -96,5 +99,25 @@ describe("one-step evolving music", () => {
     f.mapping["radio_tail_track"] = spotifyId;
     expect((await readLiveMusic(owner, spotifyId, "spotify:playlist:fixture-playlist", true)).should_refresh).toBe(false);
     expect(f.eq).toHaveBeenCalledWith("user_id", owner);
+  });
+  it("responds to feedback before the playlist rebuild finishes", async () => {
+    const f = fixture(); mocks.admin = f.db;
+    let release!: () => void;
+    vi.mocked(syncMusic).mockImplementation(() => new Promise((resolve) => { release = () => resolve({ playlist_id: "fixture-playlist", url: "", tracks: 1 }); }));
+    for (const action of ["up", "unlike"]) {
+      f.mapping["sync_status"] = "ready";
+      expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action, days: 30 })).toEqual({ saved: true, radio_status: "updating" });
+      await vi.waitFor(() => expect(syncMusic).toHaveBeenCalled());
+      expect(f.mapping["sync_status"]).toBe("syncing");
+      release(); await settleLiveRebuilds(); vi.mocked(syncMusic).mockClear();
+    }
+  });
+  it("sends Next for a disliked current song before the rebuild starts", async () => {
+    const f = fixture(); mocks.admin = f.db;
+    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "down", days: 30 })).toEqual({ saved: true, radio_status: "updating" });
+    expect(controlMusic).toHaveBeenCalledExactlyOnceWith(f.db, owner, { command: "next", device_id: "fixture-device" });
+    await settleLiveRebuilds();
+    expect(vi.mocked(controlMusic).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(generateMusic).mock.invocationCallOrder[0]!);
+    expect(f.rpc.mock.calls.findIndex(([n]) => n === "music_radio_claim")).toBeGreaterThan(-1);
   });
 });
