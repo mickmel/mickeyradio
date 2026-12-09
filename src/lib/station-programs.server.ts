@@ -204,11 +204,21 @@ export async function prepareStationProgram(
   if (existing.error) throw new Error("Station edition could not be read.");
   if (!existing.data) {
     const claim = await claimGeneration(db, userId, id, station, !scheduled && priority === "now");
-    if (!claim)
+    if (!claim) {
+      const status = await db.from("radio_generation_runs")
+        .select("state,attempts").eq("id", id).eq("user_id", userId).maybeSingle();
+      if (status.error) throw new Error("Preparation status unavailable");
       return {
         episodeId: null,
-        reason: "Preparation is already running or paused. Check Listen now for its status.",
+        reason: status.data?.state === "uncertain"
+          ? "Script preparation was interrupted, not running. After 30 minutes, use Prepare today's edition to retry; automatic retries are paused."
+          : status.data?.state === "blocked"
+            ? "Preparation is paused. Check AI access or credits, then try Prepare today's edition again."
+            : status.data?.state === "failed" && status.data.attempts >= 3
+              ? "Preparation reached its retry limit. Check Listen now for details."
+              : "Script preparation is currently running. Check Listen now for its status.",
       };
+    }
     try {
       const script =
         station === "brain"

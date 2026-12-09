@@ -1,5 +1,11 @@
 # MickeyRadio current work
 
+## Interrupted Technology Watch preparation
+- [x] Allow explicit retry of expired, interrupted missing-script preparation without automatic replay or overlapping claims.
+- [x] Recover today's Technology Watch: script saved and home-worker recording leased.
+- [x] Recovery tests: 19 passed, including real Cloud claims, preserved saved episodes and anonymous denial; app checks passed.
+- [ ] Owner browser retry/audition awaits Google OAuth; sandbox session reaches sign-in, not the private station page.
+
 ## My Supermix — first functional release
 - [x] Owner Client ID configured; PKCE callback, encrypted server-only credentials and single-use OAuth completion.
 - [x] Private independent collection/preferences, reversible song/artist feedback, exclusions/snooze, imports/export, strict recording resolution.

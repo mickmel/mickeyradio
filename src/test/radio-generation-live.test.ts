@@ -9,14 +9,14 @@ it.skipIf(!process.env["SUPABASE_SERVICE_ROLE_KEY"])(
     const user = owner.data.user_id,
       id = crypto.randomUUID(),
       interrupted = crypto.randomUUID();
-    const claim = (eid: string, token: string, who = user) =>
+    const claim = (eid: string, token: string, who = user, manual = true) =>
       db.rpc("radio_generation_claim", {
         p_id: eid,
         p_owner: who,
         p_station: "general-development-fixture",
         p_day: "2000-01-01",
         p_claim: token,
-        p_manual: true,
+        p_manual: manual,
       });
     const finish = (token: string, state: "failed" | "ready") =>
       db.rpc("radio_generation_finish", {
@@ -47,17 +47,45 @@ it.skipIf(!process.env["SUPABASE_SERVICE_ROLE_KEY"])(
         .eq("id", interrupted)
         .eq("user_id", user);
       if (aged.error) throw aged.error;
-      expect((await claim(interrupted, crypto.randomUUID())).data).toBe(false);
+      expect((await claim(interrupted, crypto.randomUUID(), user, false)).data).toBe(false);
       const row = await db
         .from("radio_generation_runs")
         .select("state")
         .eq("id", interrupted)
         .single();
       expect(row.data?.state).toBe("uncertain");
+      // Neither an automatic pass nor a quick repeat click replays uncertain work.
+      expect((await claim(interrupted, crypto.randomUUID(), user, false)).data).toBe(false);
+      expect((await claim(interrupted, crypto.randomUUID())).data).toBe(false);
+      const cooled = await db.from("radio_generation_runs")
+        .update({ updated_at: "2000-01-01T00:00:00Z" })
+        .eq("id", interrupted).eq("user_id", user);
+      if (cooled.error) throw cooled.error;
+      expect((await claim(interrupted, crypto.randomUUID(), user, false)).data).toBe(false);
+      const saved = await db.from("episodes").insert({
+        id: interrupted, user_id: user, station_id: "technology",
+        title: "General development retry fixture", transcript: "Saved fixture script",
+        privacy: "personal", is_sample: true,
+      });
+      if (saved.error) throw saved.error;
+      // A saved episode must never be overwritten by an interrupted-script retry.
+      expect((await claim(interrupted, crypto.randomUUID())).data).toBe(false);
+      const removed = await db.from("episodes").delete().eq("id", interrupted).eq("user_id", user);
+      if (removed.error) throw removed.error;
+      // An explicit owner retry can recover missing scripts after the active window.
+      const recovery = crypto.randomUUID();
+      expect((await claim(interrupted, recovery)).data).toBe(true);
+      expect((await claim(interrupted, crypto.randomUUID())).data).toBe(false);
+      const staleFinish = await db.rpc("radio_generation_finish", {
+        p_id: interrupted, p_owner: user, p_claim: token, p_state: "ready",
+      });
+      expect(staleFinish.data).toBe(false);
       expect(
         (await claim(crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID())).error,
       ).not.toBeNull();
     } finally {
+      const episodesCleaned = await db.from("episodes").delete().eq("id", interrupted).eq("user_id", user);
+      if (episodesCleaned.error) throw episodesCleaned.error;
       const cleaned = await db
         .from("radio_generation_runs")
         .delete()
