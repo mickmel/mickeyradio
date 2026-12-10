@@ -9,3 +9,17 @@ export function registerMusicStop(stop: () => Promise<void> | null) {
 export function beforeSpokenPlayback() {
   return stopMusic?.() ?? null;
 }
+
+let resumeMusic: (() => Promise<unknown>) | null = null;
+export function registerMusicResume(resume: () => Promise<unknown>) {
+  resumeMusic = resume;
+  return () => { if (resumeMusic === resume) resumeMusic = null; };
+}
+export function resumeLastListening(source: string | null, episodes: () => void) {
+  if (source === "music") {
+    if (!resumeMusic) return Promise.reject(new Error("Music player is not ready."));
+    return resumeMusic();
+  }
+  episodes();
+  return Promise.resolve();
+}

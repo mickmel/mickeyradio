@@ -49,6 +49,12 @@ describe("Private Android listener", () => {
     expect(queries.at(-1)?.eq).toHaveBeenCalledWith("id", owner);
     expect(queries[0]?.eq).toHaveBeenCalledWith("is_sample", false);
   });
+  it("passes explicit paused progress without selecting episode listening", async () => {
+    mock.rpc.mockImplementation(async name => ({ data: name === "listener_authenticate" ? { id, user_id: owner, name: "Car" } : "saved", error: null }));
+    const response = await handleListener(req("progress", { episode_id: id, position_seconds: 12.345, completed: false, takeover: false, playing: false }), "progress");
+    expect(response.status).toBe(200);
+    expect(mock.rpc).toHaveBeenCalledWith("listener_progress_state", { p_device: id, p_episode: id, p_position: 12.345, p_completed: false, p_takeover: false, p_playing: false });
+  });
   it("rejects invalid limits and negative or unbounded progress", () => {
     expect(listenerProgressInput.safeParse({ episode_id: id, position_seconds: -1, completed: false }).success).toBe(false);
     expect(listenerProgressInput.safeParse({ episode_id: id, position_seconds: Infinity, completed: false }).success).toBe(false);

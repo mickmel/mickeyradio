@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startLiveMusic, refreshLiveMusic, applyLiveFeedback, readLiveMusic, settleLiveRebuilds } from "@/lib/music-live.server";
-import { generateMusic, syncMusic, controlMusic, readMusicPreferences } from "@/lib/music.server";
+import { generateMusic, syncMusic, controlMusic, rememberMusicSource, readMusicPreferences } from "@/lib/music.server";
 import { spotifyCall, MusicError } from "@/lib/music-spotify.server";
 import { musicConfigSchema } from "@/lib/music";
 
 const mocks = vi.hoisted(() => ({ admin: null as unknown }));
 vi.mock("@/integrations/supabase/client.server", () => ({ get supabaseAdmin() { return mocks.admin; } }));
-vi.mock("@/lib/music.server", async (original) => ({ ...await original<typeof import("@/lib/music.server")>(), generateMusic: vi.fn(), syncMusic: vi.fn(), controlMusic: vi.fn(), readMusicPreferences: vi.fn() }));
+vi.mock("@/lib/music.server", async (original) => ({ ...await original<typeof import("@/lib/music.server")>(), generateMusic: vi.fn(), syncMusic: vi.fn(), controlMusic: vi.fn(), rememberMusicSource: vi.fn(), readMusicPreferences: vi.fn() }));
 vi.mock("@/lib/music-spotify.server", async (original) => ({ ...await original<typeof import("@/lib/music-spotify.server")>(), spotifyCall: vi.fn() }));
 const owner = "00000000-0000-4000-8000-000000000001";
 const station = "00000000-0000-4000-8000-000000000002";
@@ -48,6 +48,13 @@ describe("one-step evolving music", () => {
     expect(syncMusic).toHaveBeenCalledWith(f.db, owner, { mix_id: mixId, separate: false });
     expect(vi.mocked(syncMusic).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(controlMusic).mock.invocationCallOrder[0]!);
     expect(f.rpc).toHaveBeenCalledWith("music_radio_activate", { p_user: owner, p_mix: mixId });
+  });
+  it("records music after handing an already-playing Supermix to another device", async () => {
+    const f = fixture(); mocks.admin = f.db;
+    await startLiveMusic(f.db as never, owner, { station_id: station, device_id: "new-device" });
+    expect(rememberMusicSource).toHaveBeenCalledWith(f.db, owner);
+    expect(vi.mocked(spotifyCall).mock.invocationCallOrder.at(-1)).toBeLessThan(vi.mocked(rememberMusicSource).mock.invocationCallOrder[0]!);
+    expect(generateMusic).not.toHaveBeenCalled();
   });
   it("likes rebuild future choices without any Play, Seek or Next command", async () => {
     const f = fixture(); mocks.admin = f.db;

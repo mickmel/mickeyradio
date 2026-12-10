@@ -6,7 +6,7 @@ import { handleListener } from "@/lib/listener.server";
 const owner = "00000000-0000-4000-8000-000000000001", device = "00000000-0000-4000-8000-000000000002";
 const request = (action: string, token = `rml_${"a".repeat(64)}`) => new Request(`http://localhost:8080/api/public/listener/v1/${action}`, { headers: { Authorization: `Bearer ${token}` } });
 const episode = (id: string, audio_path: string | null = null, audio_url: string | null = "https://example.com/audio.mp3") => ({ id, user_id: owner, is_sample: false, title: id, description: "Fixture", station_id: "chapter", publisher: null, artwork_url: null, duration_seconds: 90, created_at: "2026-12-07T00:00:00Z", audio_status: "ready", audio_url, audio_path });
-let rows: ReturnType<typeof episode>[], state: { episode_id: string | null; queue_ids: string[] } | null;
+let rows: ReturnType<typeof episode>[], state: { episode_id: string | null; queue_ids: string[]; last_source?: string | null; last_source_at?: string | null } | null;
 let queries: { table: string; filters: [string, unknown][]; ids: string[] | null; limit: ReturnType<typeof vi.fn>; range: ReturnType<typeof vi.fn> }[];
 function from(table: string) {
   const record = { table, filters: [] as [string, unknown][], ids: null as string[] | null, limit: vi.fn(), range: vi.fn() }; queries.push(record);
@@ -52,7 +52,13 @@ describe("Listener queue and batched audio signing", () => {
   });
   it("returns empty data for missing state", async () => {
     state = null; const body = await (await handleListener(request("queue"), "queue")).json();
-    expect(body).toEqual({ ok: true, playback_speed: 1.3, podcast_playback_speed: 1.5, current_episode_id: null, queue_ids: [], current_queue_index: null, playback_updated_at: null, episodes: [] }); expect(mock.sign).not.toHaveBeenCalled();
+    expect(body).toEqual({ ok: true, playback_speed: 1.3, podcast_playback_speed: 1.5, current_episode_id: null, queue_ids: [], current_queue_index: null, playback_updated_at: null, last_source: null, last_source_at: null, episodes: [] }); expect(mock.sign).not.toHaveBeenCalled();
+  });
+  it.each(["queue/state", "queue", "episodes"])("%s returns the saved source and timestamp without mutating state", async action => {
+    state = { queue_ids: ["b", "a"], episode_id: "current", last_source: "music", last_source_at: "2026-12-10T01:00:00Z" };
+    const body = await (await handleListener(request(action), action === "episodes" ? "episodes" : "queue")).json();
+    expect(body).toMatchObject({ last_source: "music", last_source_at: "2026-12-10T01:00:00Z", queue_ids: ["b", "a"], current_episode_id: "current" });
+    expect(mock.rpc).toHaveBeenCalledTimes(1);
   });
   it("rejects a missing token before any private access", async () => {
     const r = await handleListener(request("queue", ""), "queue"); expect(r.status).toBe(401); expect(await r.json()).toEqual({ ok: false, error: "Unauthorized" });

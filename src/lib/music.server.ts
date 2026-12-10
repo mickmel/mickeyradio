@@ -463,6 +463,13 @@ export async function musicPlayback(owner: string) {
     devices: deviceList.devices,
   };
 }
+// Only confirmed playback commands select music; preserve the episode queue and position.
+export async function rememberMusicSource(db: MusicDB, owner: string) {
+  const at = new Date().toISOString();
+  const saved = await db.from("listening_states").upsert({ user_id: owner, last_source: "music", last_source_at: at, updated_at: at, playback_writer: crypto.randomUUID() }, { onConflict: "user_id" });
+  if (saved.error) throw new MusicError(503, "listening_state_failed", "Spotify started, but the listening mode could not be saved.");
+}
+
 export async function controlMusic(
   db: MusicDB,
   owner: string,
@@ -532,6 +539,7 @@ export async function controlMusic(
       method: input.command === "pause" ? "PUT" : "POST",
     });
   } else throw new MusicError(400, "invalid_command", "Unsupported music action.");
+  if (["play", "next", "previous"].includes(input.command) || (input.command === "transfer" && input.play === true)) await rememberMusicSource(db, owner);
   return { ok: true };
 }
 export async function exportMusicPage(db: MusicDB, owner: string, page: number) {

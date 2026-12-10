@@ -521,6 +521,8 @@ export type Database = {
       listening_states: {
         Row: {
           episode_id: string | null
+          last_source: string | null
+          last_source_at: string | null
           playback_writer: string | null
           queue_ids: string[]
           updated_at: string
@@ -529,6 +531,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           episode_id?: string | null
+          last_source?: string | null
+          last_source_at?: string | null
           playback_writer?: string | null
           queue_ids?: string[]
           updated_at?: string
@@ -536,6 +540,8 @@ export type Database = {
         }
         Update: {
           episode_id?: string | null
+          last_source?: string | null
+          last_source_at?: string | null
           playback_writer?: string | null
           queue_ids?: string[]
           updated_at?: string
@@ -1589,6 +1595,17 @@ export type Database = {
         }
         Returns: string
       }
+      listener_progress_state: {
+        Args: {
+          p_completed: boolean
+          p_device: string
+          p_episode: string
+          p_playing: boolean
+          p_position: number
+          p_takeover: boolean
+        }
+        Returns: string
+      }
       listener_station_counts: {
         Args: { p_device: string }
         Returns: {
@@ -1684,6 +1701,18 @@ export type Database = {
           p_position: number
           p_queue: string[]
           p_takeover: boolean
+          p_writer: string
+        }
+        Returns: boolean
+      }
+      playback_save_state: {
+        Args: {
+          p_completed: boolean
+          p_episode: string
+          p_playing: boolean
+          p_position: number
+          p_queue?: string[]
+          p_takeover?: boolean
           p_writer: string
         }
         Returns: boolean

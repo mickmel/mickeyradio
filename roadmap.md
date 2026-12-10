@@ -57,3 +57,10 @@
 - [x] Replace proportional timing with measured MP3 excerpts and short audio-timed phrase transcripts; preserve saved moments and notes.
 - [x] Verify frame timing against actual podcast audio, caching/failure tests, and fixture browser follow-along while seeking at 1.25×; 408 tests passed, 18 optional skipped.
 - [ ] Full owner-session timing preparation/audition remains unverified; real saved-clip audio excerpt and three phrase transcriptions passed, but browser playback used fixtures.
+
+## Cross-device last listening source
+- [x] Add private source/timestamp and atomic episode source updates.
+- [x] Stamp confirmed music commands and export state through queue/state and legacy fallbacks.
+- [x] Make web Resume choose My Supermix without changing the manual queue.
+- [x] 85 tests passed; live Cloud playing/paused/stale/legacy/web assertions passed with rolled-back fixtures; app checks passed and running endpoints deny anonymous access.
+- [ ] Real cross-device Spotify resume awaits owner Google sign-in; sandbox remains at the private sign-in page.

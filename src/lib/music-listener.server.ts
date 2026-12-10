@@ -61,6 +61,8 @@ export async function handleMusicListener(request: Request, action: string) {
         result = await generateMusic(db, owner, generateInput.parse(input));
       else if (action === "playback")
         result = await controlMusic(db, owner, commandInput.parse(input));
+      else if (["radio", "play", "next", "previous"].includes(action))
+        result = await controlMusic(db, owner, commandInput.parse({ ...z.record(z.string(), z.unknown()).parse(input), command: action }));
       else if (action === "sync")
         result = await syncMusic(
           db,

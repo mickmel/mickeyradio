@@ -337,6 +337,20 @@
       "when": 1796822629023,
       "tag": "0047_allow_explicit_retry_of_interrupted_radio_preparation",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796865833926,
+      "tag": "0048_remember_last_listening_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796866040000,
+      "tag": "0049_preserve_source_on_paused_listener_progress",
+      "breakpoints": true
     }
   ]
 }

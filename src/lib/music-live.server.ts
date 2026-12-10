@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MusicError, spotifyCall, musicArtwork, type MusicDB } from "./music-spotify.server";
 import { candidateKey } from "./music";
-import { generateMusic, syncMusic, controlMusic, readMusicPreferences, selectedMusicSchema } from "./music.server";
+import { rememberMusicSource, generateMusic, syncMusic, controlMusic, readMusicPreferences, selectedMusicSchema } from "./music.server";
 
 async function privileged() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
 
@@ -24,6 +24,7 @@ export async function startLiveMusic(db: MusicDB, owner: string, input: { statio
       .parse(await spotifyCall(owner, "/me/player").catch(() => null));
     if (current.data?.spotify_playlist_id && current.data.mix_id && state?.context?.uri === `spotify:playlist:${current.data.spotify_playlist_id}`) {
       await spotifyCall(owner, "/me/player", { method: "PUT", body: JSON.stringify({ device_ids: [input.device_id], play: true }) });
+      await rememberMusicSource(db, owner);
       return { ok: true, mix_id: current.data.mix_id };
     }
   }

@@ -63,6 +63,9 @@ export function ListenNowPanel() {
           Refresh readiness
         </button>
       </div>
+      <button className="button-primary" onClick={r.resume}>
+        {r.lastSource === "music" ? "Resume My Supermix" : "Resume listening"}
+      </button>
       <div className="listen-now-grid">
         <article className="listen-now-card">
           <h3>Your prepared drives</h3>

@@ -1,7 +1,7 @@
 import { z } from "zod";
 export const listenerTokenPattern = /^Bearer (rml_[a-f0-9]{64})$/;
 export const listenerLinkInput = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{43}$/), device_name: z.string().trim().min(1).max(80) }).strict();
-export const listenerProgressInput = z.object({ episode_id: z.string().uuid(), position_seconds: z.number().finite().min(0).max(10000000), completed: z.boolean(), takeover: z.boolean().optional() }).strict();
+export const listenerProgressInput = z.object({ episode_id: z.string().uuid(), position_seconds: z.number().finite().min(0).max(10000000), completed: z.boolean(), playing: z.boolean().optional(), takeover: z.boolean().optional() }).strict();
 const speedValue = z.number().finite().min(0.5).max(3);
 export const listenerPreferencesInput = z.object({ playback_speed: speedValue.optional(), podcast_playback_speed: speedValue.optional() }).strict().refine(v => v.playback_speed !== undefined || v.podcast_playback_speed !== undefined, "Send playback_speed or podcast_playback_speed.");
 export const listenerSavedSpeeds = z.object({ playback_speed: speedValue, podcast_playback_speed: speedValue });

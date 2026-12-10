@@ -53,6 +53,7 @@ import { Route as ApiPublicListenerV1StationsRouteImport } from './routes/api/pu
 import { Route as ApiPublicListenerV1VoiceNotesRouteImport } from './routes/api/public/listener/v1/voice-notes'
 import { Route as ApiPublicListenerV1WhoamiRouteImport } from './routes/api/public/listener/v1/whoami'
 import { Route as ApiPublicListenerV1MusicActionRouteImport } from './routes/api/public/listener/v1/music/$action'
+import { Route as ApiPublicListenerV1QueueStateRouteImport } from './routes/api/public/listener/v1/queue/state'
 import { Route as ApiPublicAiWorkerV1UploadJobIdAttemptIdRouteImport } from './routes/api/public/ai-worker/v1/upload/$jobId/$attemptId'
 import { Route as ApiPublicListenerV1EpisodesIdMakeAudioRouteImport } from './routes/api/public/listener/v1/episodes/$id.make-audio'
 
@@ -301,6 +302,12 @@ const ApiPublicListenerV1MusicActionRoute =
     path: '/api/public/listener/v1/music/$action',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicListenerV1QueueStateRoute =
+  ApiPublicListenerV1QueueStateRouteImport.update({
+    id: '/state',
+    path: '/state',
+    getParentRoute: () => ApiPublicListenerV1QueueRoute,
+  } as any)
 const ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute =
   ApiPublicAiWorkerV1UploadJobIdAttemptIdRouteImport.update({
     id: '/api/public/ai-worker/v1/upload/$jobId/$attemptId',
@@ -353,11 +360,12 @@ export interface FileRoutesByFullPath {
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
   '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
   '/api/public/listener/v1/progress': typeof ApiPublicListenerV1ProgressRoute
-  '/api/public/listener/v1/queue': typeof ApiPublicListenerV1QueueRoute
+  '/api/public/listener/v1/queue': typeof ApiPublicListenerV1QueueRouteWithChildren
   '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
   '/api/public/listener/v1/whoami': typeof ApiPublicListenerV1WhoamiRoute
   '/api/public/listener/v1/music/$action': typeof ApiPublicListenerV1MusicActionRoute
+  '/api/public/listener/v1/queue/state': typeof ApiPublicListenerV1QueueStateRoute
   '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
 }
@@ -399,11 +407,12 @@ export interface FileRoutesByTo {
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
   '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
   '/api/public/listener/v1/progress': typeof ApiPublicListenerV1ProgressRoute
-  '/api/public/listener/v1/queue': typeof ApiPublicListenerV1QueueRoute
+  '/api/public/listener/v1/queue': typeof ApiPublicListenerV1QueueRouteWithChildren
   '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
   '/api/public/listener/v1/whoami': typeof ApiPublicListenerV1WhoamiRoute
   '/api/public/listener/v1/music/$action': typeof ApiPublicListenerV1MusicActionRoute
+  '/api/public/listener/v1/queue/state': typeof ApiPublicListenerV1QueueStateRoute
   '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
 }
@@ -448,11 +457,12 @@ export interface FileRoutesById {
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
   '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
   '/api/public/listener/v1/progress': typeof ApiPublicListenerV1ProgressRoute
-  '/api/public/listener/v1/queue': typeof ApiPublicListenerV1QueueRoute
+  '/api/public/listener/v1/queue': typeof ApiPublicListenerV1QueueRouteWithChildren
   '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
   '/api/public/listener/v1/whoami': typeof ApiPublicListenerV1WhoamiRoute
   '/api/public/listener/v1/music/$action': typeof ApiPublicListenerV1MusicActionRoute
+  '/api/public/listener/v1/queue/state': typeof ApiPublicListenerV1QueueStateRoute
   '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
 }
@@ -502,6 +512,7 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/voice-notes'
     | '/api/public/listener/v1/whoami'
     | '/api/public/listener/v1/music/$action'
+    | '/api/public/listener/v1/queue/state'
     | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
     | '/api/public/listener/v1/episodes/$id/make-audio'
   fileRoutesByTo: FileRoutesByTo
@@ -548,6 +559,7 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/voice-notes'
     | '/api/public/listener/v1/whoami'
     | '/api/public/listener/v1/music/$action'
+    | '/api/public/listener/v1/queue/state'
     | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
     | '/api/public/listener/v1/episodes/$id/make-audio'
   id:
@@ -596,6 +608,7 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/voice-notes'
     | '/api/public/listener/v1/whoami'
     | '/api/public/listener/v1/music/$action'
+    | '/api/public/listener/v1/queue/state'
     | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
     | '/api/public/listener/v1/episodes/$id/make-audio'
   fileRoutesById: FileRoutesById
@@ -625,7 +638,7 @@ export interface RootRouteChildren {
   ApiPublicListenerV1LinkRoute: typeof ApiPublicListenerV1LinkRoute
   ApiPublicListenerV1PreferencesRoute: typeof ApiPublicListenerV1PreferencesRoute
   ApiPublicListenerV1ProgressRoute: typeof ApiPublicListenerV1ProgressRoute
-  ApiPublicListenerV1QueueRoute: typeof ApiPublicListenerV1QueueRoute
+  ApiPublicListenerV1QueueRoute: typeof ApiPublicListenerV1QueueRouteWithChildren
   ApiPublicListenerV1StationsRoute: typeof ApiPublicListenerV1StationsRoute
   ApiPublicListenerV1VoiceNotesRoute: typeof ApiPublicListenerV1VoiceNotesRoute
   ApiPublicListenerV1WhoamiRoute: typeof ApiPublicListenerV1WhoamiRoute
@@ -943,6 +956,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicListenerV1MusicActionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/listener/v1/queue/state': {
+      id: '/api/public/listener/v1/queue/state'
+      path: '/state'
+      fullPath: '/api/public/listener/v1/queue/state'
+      preLoaderRoute: typeof ApiPublicListenerV1QueueStateRouteImport
+      parentRoute: typeof ApiPublicListenerV1QueueRoute
+    }
     '/api/public/ai-worker/v1/upload/$jobId/$attemptId': {
       id: '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
       path: '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
@@ -1034,6 +1054,20 @@ const ApiPublicListenerV1EpisodesRouteWithChildren =
     ApiPublicListenerV1EpisodesRouteChildren,
   )
 
+interface ApiPublicListenerV1QueueRouteChildren {
+  ApiPublicListenerV1QueueStateRoute: typeof ApiPublicListenerV1QueueStateRoute
+}
+
+const ApiPublicListenerV1QueueRouteChildren: ApiPublicListenerV1QueueRouteChildren =
+  {
+    ApiPublicListenerV1QueueStateRoute: ApiPublicListenerV1QueueStateRoute,
+  }
+
+const ApiPublicListenerV1QueueRouteWithChildren =
+  ApiPublicListenerV1QueueRoute._addFileChildren(
+    ApiPublicListenerV1QueueRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -1060,7 +1094,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicListenerV1LinkRoute: ApiPublicListenerV1LinkRoute,
   ApiPublicListenerV1PreferencesRoute: ApiPublicListenerV1PreferencesRoute,
   ApiPublicListenerV1ProgressRoute: ApiPublicListenerV1ProgressRoute,
-  ApiPublicListenerV1QueueRoute: ApiPublicListenerV1QueueRoute,
+  ApiPublicListenerV1QueueRoute: ApiPublicListenerV1QueueRouteWithChildren,
   ApiPublicListenerV1StationsRoute: ApiPublicListenerV1StationsRoute,
   ApiPublicListenerV1VoiceNotesRoute: ApiPublicListenerV1VoiceNotesRoute,
   ApiPublicListenerV1WhoamiRoute: ApiPublicListenerV1WhoamiRoute,

@@ -18,7 +18,7 @@ import { playbackSaveLane, sourcePosition } from "@/lib/playback-handoff";
 import { usesPodcastSpeed } from "@/lib/playback-speed";
 import { playChapterWalkBook } from "@/lib/chapter-walk.functions";
 import { adjacentBookChapter, type ChapterWalkBookInput, type ChapterWalkBookSession } from "@/lib/chapter-walk-book";
-import { beforeSpokenPlayback } from "@/lib/music-playback-coordination";
+import { resumeLastListening, beforeSpokenPlayback } from "@/lib/music-playback-coordination";
 
 type Progress = Record<string, number>;
 type RadioState = {
@@ -36,6 +36,9 @@ type RadioState = {
   saved: string[];
   theme: string;
   ready: boolean;
+  lastSource: "episodes" | "music" | null;
+  lastSourceAt: string | null;
+  resume: () => void;
   play: (e: Episode) => void;
   playAt: (e: Episode, position: number, end?: number) => void;
   clip: () => void;
@@ -82,6 +85,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const [lastSource, setLastSource] = useState<"episodes" | "music" | null>(null);
+  const [lastSourceAt, setLastSourceAt] = useState<string | null>(null);
+  const lastSourceRef = useRef<string | null>(null);
   const [current, setCurrent] = useState<Episode | null>(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -185,6 +191,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
           setProgress({});
           setSaved([]);
           setCurrent(null);
+          lastSourceRef.current = null; setLastSource(null); setLastSourceAt(null);
           setLoadedAudioId(null); pendingClip.current = null; pendingSeek.current = null; previewEnd.current = null; previewMode.current = false;
           setWaitingForAudio(null);
           setQueueState([]);
@@ -304,9 +311,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     }
     if (d.state) applySharedState(d.state, Number(d.progress.find(p => p.episode_id === d.state?.episode_id)?.position_seconds ?? 0), d.episodes);
   }, [data.data]);
-  function applySharedState(shared: { episode_id: string | null; queue_ids: string[]; updated_at: string; playback_writer: string | null }, at: number, all: Episode[]) {
+  function applySharedState(shared: { episode_id: string | null; queue_ids: string[]; updated_at: string; playback_writer: string | null; last_source: string | null; last_source_at: string | null }, at: number, all: Episode[]) {
     if (shared.updated_at === sharedUpdatedAt.current) return;
     sharedUpdatedAt.current = shared.updated_at;
+    lastSourceRef.current = shared.last_source;
+    setLastSource(shared.last_source === "music" ? "music" : shared.last_source === "episodes" ? "episodes" : null);
+    setLastSourceAt(shared.last_source_at);
     const nextQueue = shared.queue_ids.flatMap(id => { const item = all.find(e => e.id === id); return item ? [item] : []; });
     setQueueState(nextQueue); stateRef.current.queue = nextQueue;
     // A drive queue update keeps the current writer: refresh its queue without stopping audio.
@@ -366,10 +376,10 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     const at = sourcePosition(s.current?.id === loadedAudioId ? audio.current?.currentTime ?? s.position : s.position);
     const epoch = handoffEpoch.current;
     // Generated RPC types omit nullable SQL arguments; null explicitly clears the current track.
-    const input = { p_writer: writer.current, p_episode: (s.current?.id ?? null) as unknown as string, p_position: at, p_completed: !!s.current && s.current.duration > 0 && at >= s.current.duration * 0.95, ...(queueChanged ? { p_queue: s.queue.map(e => e.id) } : {}), p_takeover: takeover };
+    const input = { p_writer: writer.current, p_episode: (s.current?.id ?? null) as unknown as string, p_position: at, p_completed: !!s.current && s.current.duration > 0 && at >= s.current.duration * 0.95, ...(queueChanged ? { p_queue: s.queue.map(e => e.id) } : {}), p_takeover: takeover, p_playing: s.playing };
     const result = await saveLane.current(async () => {
       if (epoch !== handoffEpoch.current || stateRef.current.user?.id !== s.user?.id) return null;
-      return supabase.rpc("playback_save", input);
+      return supabase.rpc("playback_save_state", input);
     });
     if (!result) return;
     if (result.error) toast.error("Listening progress could not be saved.");
@@ -492,7 +502,18 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     lastSaved.current = 0;
     setPlaying(true);
   }
+  function resume() {
+    void resumeLastListening(lastSourceRef.current, () => {
+      if (stateRef.current.playing) return;
+      if (!stateRef.current.current && stateRef.current.queue[0]) play(stateRef.current.queue[0]);
+      else toggleEpisodes();
+    }).catch(() => toast.error("Music could not resume. Try My Supermix again."));
+  }
   function toggle() {
+    if (!stateRef.current.playing && lastSourceRef.current === "music") { resume(); return; }
+    toggleEpisodes();
+  }
+  function toggleEpisodes() {
     if (!stateRef.current.playing) {
       const pending = beforeSpokenPlayback();
       if (pending) { void pending.then(toggleSpoken).catch(() => toast.error("Pause Spotify before starting spoken audio.")); return; }
@@ -607,6 +628,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     saved,
     theme,
     ready,
+    lastSource,
+    lastSourceAt,
+    resume,
     play,
     playAt,
     clip,
@@ -706,7 +730,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
             pendingSeek.current = null;
           }
         }}
-        onPlay={() => { setPlaying(true); stateRef.current.playing = true; if (!ownsPlayback.current) { ownsPlayback.current = true; void persist(true); } }}
+        onPlay={() => { setPlaying(true); stateRef.current.playing = true; lastSourceRef.current = "episodes"; setLastSource("episodes"); ownsPlayback.current = true; void persist(true); }}
         onPause={() => {
           setPlaying(false);
           stateRef.current.playing = false;

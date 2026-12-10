@@ -26,3 +26,5 @@
 
 - Technology Watch uses the shared claimed station-edition pipeline with bounded fixed-feed descriptions and a substantive script-length check; Daily Mix keeps its separate short news formatter. Why: daily/hourly/manual preparation must produce a full show without enlarging the morning briefing or modifying the queue.
 - Automatic music discovery lives in music-discovery.server.ts: hourly job seeds from explicit favorite artists via MusicBrainz + ListenBrainz lb-radio, skips library artists/dismissed recordings, keeps only exact Spotify matches, caps 8 per run and 60 undecided. Why: Supermix's discovery share needs songs without Spotify recommendation endpoints or AI.
+
+- Last listening source is stored in listening_states: successful shared music controls stamp music without replacing queue/current progress; playing web saves use playback_save_state and listener progress stamps episodes under the existing writer lock. Resume uses the root music registration, not a second player. Why: cross-device resume must select the last mode without paused saves stealing it.

@@ -86,6 +86,19 @@ Only the device owner's `listening_states.queue_ids` episodes are fetched, in qu
 
 Both `/queue` and `/episodes` sign required private storage audio links in one batched `createSignedUrls` call per request, with six-hour expiry. Only paths beginning with the authenticated user's `${user_id}/` prefix may be signed. Existing HTTPS publisher audio is returned unchanged; no signing call is made when none is needed. A failed/incomplete batch returns the same generic 503 audio error, never a partial success.
 
+### GET /queue/state
+
+Owner-authenticated alias of `/queue`; returns the same saved-state fallback and episode DTOs. Both this endpoint and the existing `/queue` and `/episodes` responses include:
+
+- `last_source`: `"episodes"`, `"music"`, or `null` when no listening mode has been recorded.
+- `last_source_at`: ISO-8601 timestamp of that source selection, or `null` when never recorded. It is independent of `playback_updated_at`, which also changes for queue edits.
+
+`POST /music/radio`, `/music/play`, `/music/next`, and `/music/previous` accept the same JSON options as `POST /music/playback` with the command supplied by the path. The existing `/music/playback` command form remains supported.
+
+Confirmed music `radio`, `play`, `next` and `previous` commands (and transfers with `play: true`) select music. Episode progress selects episodes after a successful owner/device handoff save. Web sends whether an episode is actually playing, so paused saves and queue-only edits do not switch the mode. Android may send optional `playing: false` to `/progress` for paused/seek/background saves; send `playing: true` while playing. Omitted `playing` retains the legacy episode-playback behavior, including final transition checkpoints. A rejected/stale progress save does not change either field. Reads never select a mode; source changes preserve the manual queue and episode positions.
+
+On explicit Resume, use `last_source === "music"` to start My Supermix with the music `radio` command; otherwise resume the saved episode/queue position. Do not auto-play merely because state was fetched. The web uses this same rule. With no state, both fields are `null` and the existing empty queue fallback remains intact.
+
 ### POST /drive
 
 Same `rml_` bearer authentication, error format and `Cache-Control: private, no-store` as `/queue`. Send JSON:

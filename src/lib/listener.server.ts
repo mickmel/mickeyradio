@@ -110,13 +110,13 @@ export async function handleListener(request: Request, action: ListenerAction, e
       let query = db.from("episodes").select("id,title,description,station_id,publisher,artwork_url,duration_seconds,created_at,audio_status,audio_url,audio_path").eq("user_id", u).eq("is_sample", false);
       if (station_id === "podcasts") query = query.or("publisher.not.is.null,station_id.eq.podcasts");
       else if (station_id !== undefined) query = query.eq("station_id", station_id).is("publisher", null);
-      const queueState = isQueue ? await db.from("listening_states").select("episode_id,queue_ids,updated_at").eq("user_id", u).maybeSingle() : null;
+      const queueState = isQueue ? await db.from("listening_states").select("episode_id,queue_ids,updated_at,last_source,last_source_at").eq("user_id", u).maybeSingle() : null;
       if (queueState?.error) throw new ListenerError(503, "Episodes unavailable.");
       const queueOrder = [...new Set([...(queueState?.data?.queue_ids ?? []), ...(queueState?.data?.episode_id ? [queueState.data.episode_id] : [])])];
       const rows = isQueue
         ? queueOrder.length ? await query.in("id", queueOrder) : { data: [], error: null }
         : await (offset === 0 ? query.order("created_at", { ascending: false }).limit(limit) : query.order("created_at", { ascending: false }).range(offset, offset + limit - 1));
-      const state = queueState ?? await db.from("listening_states").select("episode_id,queue_ids,updated_at").eq("user_id", u).maybeSingle();
+      const state = queueState ?? await db.from("listening_states").select("episode_id,queue_ids,updated_at,last_source,last_source_at").eq("user_id", u).maybeSingle();
       if (rows.error || state.error) throw new ListenerError(503, "Episodes unavailable.");
       if (isQueue) {
         const byId = new Map(rows.data.map(e => [e.id, e]));
@@ -153,12 +153,15 @@ export async function handleListener(request: Request, action: ListenerAction, e
       if (profile.error) throw new ListenerError(503, "Preferences unavailable.");
       const currentId = state.data?.episode_id && allowedIds.has(state.data.episode_id) ? state.data.episode_id : null;
       const queueIds = (state.data?.queue_ids ?? []).filter(id => allowedIds.has(id));
-      return Response.json({ ok: true, ...savedPlaybackSpeed(profile.data), current_episode_id: currentId, queue_ids: queueIds, current_queue_index: queueCursor(queueIds, currentId), playback_updated_at: state.data?.updated_at ?? null, episodes, ...(drive ?? {}) }, { headers });
+      return Response.json({ ok: true, ...savedPlaybackSpeed(profile.data), current_episode_id: currentId, queue_ids: queueIds, current_queue_index: queueCursor(queueIds, currentId), playback_updated_at: state.data?.updated_at ?? null, last_source: state.data?.last_source ?? null, last_source_at: state.data?.last_source_at ?? null, episodes, ...(drive ?? {}) }, { headers });
     }
     if (action === "progress") {
       const data = listenerProgressInput.parse(await jsonBody(request));
-      if (data.takeover !== undefined) {
-        const saved = await db.rpc("listener_progress_handoff", { p_device: device.id, p_episode: data.episode_id, p_position: data.position_seconds, p_completed: data.completed, p_takeover: data.takeover });
+      if (data.takeover !== undefined || data.playing !== undefined) {
+        const args = { p_device: device.id, p_episode: data.episode_id, p_position: data.position_seconds, p_completed: data.completed, p_takeover: data.takeover ?? true };
+        const saved = data.playing !== undefined
+          ? await db.rpc("listener_progress_state", { ...args, p_playing: data.playing })
+          : await db.rpc("listener_progress_handoff", args);
         if (saved.error) throw new ListenerError(503, "Progress not saved.");
         if (saved.data === "conflict") throw new ListenerError(409, "Playback moved to another device. Refresh the queue before resuming.");
         if (saved.data !== "saved") throw new ListenerError(404, "Episode not available.");

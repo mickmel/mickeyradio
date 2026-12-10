@@ -13,7 +13,7 @@ import {
   refreshMusicRadio,
   submitMusicFeedback,
 } from "@/lib/music.functions";
-import { registerMusicStop } from "@/lib/music-playback-coordination";
+import { registerMusicResume, registerMusicStop } from "@/lib/music-playback-coordination";
 import { z } from "zod";
 import { commandInput, MUSIC_CALLBACK } from "@/lib/music";
 import { toast } from "sonner";
@@ -128,6 +128,7 @@ function useMusicController() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["music-playback"] });
       void qc.invalidateQueries({ queryKey: ["music"] });
+      void qc.invalidateQueries({ queryKey: ["radio-account"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Spotify action failed."),
     retry: false,
@@ -165,6 +166,8 @@ function useMusicController() {
     () => registerMusicStop(() => (latest.current.active ? stop() : null)),
     [connection.data?.connected, control],
   );
+  useEffect(() => registerMusicResume(() => mutation.mutateAsync({ command: "radio" })), [mutation.mutateAsync]);
+  useEffect(() => { if (r.lastSource === "music" && r.user) setActive(true); }, [r.lastSource, r.user?.id]);
   useEffect(() => {
     if (!r.user) {
       sdk.current?.disconnect();
@@ -360,7 +363,7 @@ export function MusicMiniPlayer() {
         disabled={m.pending}
         onClick={() =>
           void m
-            .command({ command: m.playback?.state?.is_playing ? "pause" : "play" })
+            .command({ command: m.playback?.state?.is_playing ? "pause" : "radio" })
             .catch(() => {})
         }
       >
