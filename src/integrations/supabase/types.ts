@@ -1078,6 +1078,7 @@ export type Database = {
       podcast_refresh_tasks: {
         Row: {
           day: string
+          dispatch_attempts: number
           expires_at: string
           finished_at: string | null
           id: string
@@ -1090,6 +1091,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           day: string
+          dispatch_attempts?: number
           expires_at?: string
           finished_at?: string | null
           id?: string
@@ -1101,6 +1103,7 @@ export type Database = {
         }
         Update: {
           day?: string
+          dispatch_attempts?: number
           expires_at?: string
           finished_at?: string | null
           id?: string

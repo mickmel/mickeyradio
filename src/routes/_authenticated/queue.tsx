@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ListMusic, Play, Trash2, ArrowUp, ArrowDown, GripVertical, CheckCircle2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { ListMusic, Play, Trash2, ArrowUp, ArrowDown, GripVertical, CheckCircle2, Download, LoaderCircle } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { reconcileQueueDrop } from "@/lib/queue-drag";
 import { reorderQueue } from "@/lib/podcast-player";
 import { useRadio } from "@/components/radio-context";
 import { radioHead, stationFor, timeLabel } from "@/lib/radio";
@@ -12,9 +13,32 @@ export const Route = createFileRoute("/_authenticated/queue")({
 function Queue() {
   const r = useRadio();
   const [dragging, setDragging] = useState<string | null>(null);
-  const [target, setTarget] = useState<string | null>(null);
+  const [preview, setPreview] = useState<typeof r.queue | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const positions = useRef(new Map<string, number>());
   const [announcement, setAnnouncement] = useState("");
-  const drag = useRef<{ source: string; target: string } | null>(null);
+  const drag = useRef<{ source: string; queue: typeof r.queue; ghost: HTMLElement; offsetX: number; offsetY: number } | null>(null);
+  const shownQueue = preview ?? r.queue;
+  function clearDrag() {
+    drag.current?.ghost.remove();
+    drag.current = null;
+    setDragging(null);
+    setPreview(null);
+  }
+  useEffect(() => () => { drag.current?.ghost.remove(); }, []);
+  useLayoutEffect(() => {
+    const prior = positions.current;
+    positions.current = new Map();
+    list.current?.querySelectorAll<HTMLElement>("[data-queue-id]").forEach(row => {
+      const id = row.dataset["queueId"]!;
+      const top = row.getBoundingClientRect().top;
+      const old = prior.get(id);
+      positions.current.set(id, top);
+      if (old !== undefined && old !== top && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        row.animate?.([{ transform: `translateY(${old - top}px)` }, { transform: "translateY(0)" }], { duration: 160, easing: "ease-out" });
+      }
+    });
+  }, [shownQueue]);
   function move(source: string, destination: string) {
     const q = reorderQueue(r.queue, source, destination);
     if (q !== r.queue) { r.setQueue(q); setAnnouncement(`Moved ${q.find(e => e.id === source)?.title} to position ${q.findIndex(e => e.id === source) + 1}.`); }
@@ -43,37 +67,83 @@ function Queue() {
           <p className="queue-drag-hint">Drag the grip to reorder, or use the up and down buttons. Your order is saved.</p>
           <p className="queue-drag-hint">Queued audio downloads automatically while this app is open. Played downloads expire after 7 days; clipped episodes are kept. Downloads stay on this browser and are cleared when you sign out.</p>
           <p className="sr-only" role="status">{announcement}</p>
-          <div className="queue-list">
-            {r.queue.map((e, i) => (
+          <div className="queue-list" ref={list}
+                  onPointerMove={event => {
+                    const active = drag.current; if (!active) return;
+                    active.ghost.style.left = `${event.clientX - active.offsetX}px`;
+                    active.ghost.style.top = `${event.clientY - active.offsetY}px`;
+                    // The floating card never participates in hit testing.
+                    const rows = [...(list.current?.querySelectorAll<HTMLElement>("[data-queue-id]") ?? [])];
+                    const destination = rows.find(row => {
+                      const box = row.getBoundingClientRect();
+                      const transform = getComputedStyle(row).transform;
+                      const shift = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
+                      return event.clientY >= box.top - shift && event.clientY <= box.bottom - shift;
+                    })?.dataset["queueId"];
+                    if (destination && destination !== active.source) {
+                      active.queue = reorderQueue(active.queue, active.source, destination);
+                      setPreview(active.queue);
+                    }
+                    if (event.clientY < 90) window.scrollBy(0, -18);
+                    else if (event.clientY > window.innerHeight - 140) window.scrollBy(0, 18);
+                  }}
+                  onPointerUp={event => {
+                    const active = drag.current;
+                    if (active) {
+                      // Apply the chosen position to the latest queue, retaining external changes.
+                      const position = active.queue.findIndex(item => item.id === active.source);
+                      const q = reconcileQueueDrop(r.queue, active.source, position);
+                      if (q !== r.queue) { r.setQueue(q); setAnnouncement(`Moved ${q.find(item => item.id === active.source)?.title} to position ${q.findIndex(item => item.id === active.source) + 1}.`); }
+                    }
+                    clearDrag();
+                    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+                  }}
+                  onPointerCancel={clearDrag} onLostPointerCapture={clearDrag}>
+            {shownQueue.map((e, i) => (
               <article
                 className={r.current?.id === e.id ? "queue-row is-current" : "queue-row"}
                 key={e.id}
                 data-queue-id={e.id}
                 data-dragging={dragging === e.id || undefined}
-                data-drop-target={target === e.id || undefined}
               >
-                <button className="queue-drag-handle" aria-label={`Drag to reorder ${e.title}`} onPointerDown={event => { if (event.button !== 0) return; drag.current = { source: e.id, target: e.id }; setDragging(e.id); event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={event => { if (!drag.current) return; const row = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-queue-id]"); const id = row?.getAttribute("data-queue-id"); if (id) { drag.current.target = id; setTarget(id); } }} onPointerUp={event => { if (drag.current) move(drag.current.source, drag.current.target); drag.current = null; setDragging(null); setTarget(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={() => { drag.current = null; setDragging(null); setTarget(null); }}><GripVertical size={20} /></button>
+                <button className="queue-drag-handle" aria-label={`Drag to reorder ${e.title}`}
+                  onKeyDown={event => { if (event.key === "Escape") clearDrag(); }}
+                  onPointerDown={event => {
+                    if (event.button !== 0 || drag.current) return;
+                    const row = event.currentTarget.closest<HTMLElement>("[data-queue-id]");
+                    if (!row) return;
+                    const box = row.getBoundingClientRect(), ghost = row.cloneNode(true) as HTMLElement;
+                    ghost.removeAttribute("data-queue-id"); ghost.removeAttribute("data-dragging");
+                    ghost.classList.add("queue-drag-ghost"); ghost.setAttribute("aria-hidden", "true");
+                    ghost.inert = true;
+                    Object.assign(ghost.style, { width: `${box.width}px`, left: `${box.left}px`, top: `${box.top}px` });
+                    document.body.append(ghost);
+                    drag.current = { source: e.id, queue: [...r.queue], ghost, offsetX: event.clientX - box.left, offsetY: event.clientY - box.top };
+                    setPreview([...r.queue]); setDragging(e.id);
+                    list.current?.setPointerCapture(event.pointerId);
+                  }}
+><GripVertical size={20} /></button>
                 <span className="queue-number">{i + 1}</span>
-                <img src={e.artwork ?? stationFor(e.stationId).art} width={64} height={64} alt="" loading="lazy" />
+                <img src={e.artwork ?? stationFor(e.stationId).art} width={48} height={48} alt="" loading="lazy" />
                 <div>
                   <span className={`eyebrow tone-${stationFor(e.stationId).accent}`}>
                     {e.publisher ?? stationFor(e.stationId).name}
                   </span>
                   <h3>{e.title}</h3>
-                  <EpisodeAudioStatus episode={e} />
-                  {e.audio && <p aria-live="polite">{r.downloads[e.id] === "saved" ? "Downloaded on this device" : r.downloads[e.id] === "downloading" ? "Downloading audio…" : r.downloads[e.id] === "streaming" ? "Streaming only · download unavailable or storage full" : r.downloads[e.id] === "expired" ? "Played download removed · streaming available" : "Waiting to download"}</p>}
-                  <p>
-                    {e.publisher ? "Publisher audio" : e.sample ? "Sample edition" : "Original audio"} · {e.duration ? timeLabel(e.duration) : "Duration on playback"}
-                  </p>
-                  <p>
-                    {(() => {
+                  {e.audioStatus !== "ready" && <EpisodeAudioStatus episode={e} />}
+                  <div className="queue-metadata">
+                    <span className="queue-duration">{e.duration ? timeLabel(e.duration) : "—"}</span>
+                    <span>{(() => {
                       const value = e.publishedAt ?? (e.publisher ? undefined : e.createdAt);
                       const date = value ? new Date(value) : null;
                       return date && Number.isFinite(date.getTime())
-                        ? <>{e.publishedAt ? "Released" : "Created"} <time dateTime={value}>{date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time></>
-                        : e.publisher ? "Release date unavailable" : "Date unavailable";
-                    })()}
-                  </p>
+                        ? <time dateTime={value}>{date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time>
+                        : "Date unavailable";
+                    })()}</span>
+                    {e.audio && <span className={`queue-download ${r.downloads[e.id] === "saved" ? "is-downloaded" : ""}`} role="img" aria-label={downloadLabel(r.downloads[e.id])} title={downloadLabel(r.downloads[e.id])}>
+                      {r.downloads[e.id] === "downloading" ? <LoaderCircle className="download-spinning" size={17} /> : <Download size={17} fill={r.downloads[e.id] === "saved" ? "currentColor" : "none"} />}
+                    </span>}
+                  </div>
                 </div>
                 <div className="queue-row-actions">
                   <button
@@ -129,7 +199,7 @@ function Queue() {
               <article className="queue-row" key={e.id}>
                 <span />
                 <span />
-                <img src={e.artwork ?? stationFor(e.stationId).art} width={64} height={64} alt="" loading="lazy" />
+                <img src={e.artwork ?? stationFor(e.stationId).art} width={48} height={48} alt="" loading="lazy" />
                 <div>
                   <span className={`eyebrow tone-${stationFor(e.stationId).accent}`}>{e.publisher ?? stationFor(e.stationId).name}</span>
                   <h3>{e.title}</h3>
@@ -146,4 +216,8 @@ function Queue() {
       )}
     </main>
   );
+}
+
+function downloadLabel(status: string | undefined) {
+  return status === "saved" ? "Downloaded on this device" : status === "downloading" ? "Downloading audio" : status === "streaming" ? "Streaming only — download unavailable or storage full" : status === "expired" ? "Played download removed — streaming available" : "Not downloaded on this device";
 }

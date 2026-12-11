@@ -64,3 +64,10 @@
 - [x] Make web Resume choose My Supermix without changing the manual queue.
 - [x] 85 tests passed; live Cloud playing/paused/stale/legacy/web assertions passed with rolled-back fixtures; app checks passed and running endpoints deny anonymous access.
 - [ ] Real cross-device Spotify resume awaits owner Google sign-in; sandbox remains at the private sign-in page.
+
+## Podcast refresh and compact queue
+- [x] Verified live dispatch reaches feeds; re-bound schedule, added one 6:20 Eastern retry and tested atomic recovery. Current reader refreshed real Planet Money successfully.
+- [x] Show per-feed manual refresh progress and collapse RSS entry behind (+).
+- [x] Compact queue metadata and add moving-card drag previews with live placement.
+- [x] 37 focused tests, rollback-only Cloud retry checks and desktop/mobile fixture interactions passed.
+- [ ] First overnight run of published current reader awaits publishing and the next 6 a.m. Eastern check; private owner-page interactions require Google sign-in.

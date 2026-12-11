@@ -38,3 +38,35 @@ BEGIN
  END IF;
  DELETE FROM public.podcast_refresh_tasks WHERE id IN (task,other_task) AND day=test_day;
 END $$;
+-- Execute the real dispatcher body in a rollback-only block. pg_net sends only
+-- after commit, so no external requests or account state escape these fixtures.
+DO $check$
+DECLARE body text; owner_id uuid; n integer; test_day date := '1900-01-02';
+BEGIN
+ SELECT p.prosrc INTO body FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='launch_daily_podcast_refresh';
+ body := replace(body, 'IF extract(hour FROM now() AT TIME ZONE ''America/New_York'') <> 6 THEN RETURN 0; END IF;', '');
+ body := replace(body, 'today := (now() AT TIME ZONE ''America/New_York'')::date;', 'today := ''1900-01-02''::date;');
+ body := replace(body, 'RETURN total;', 'RETURN;');
+ SELECT user_id INTO owner_id FROM public.user_roles WHERE role='source_owner';
+ BEGIN
+  EXECUTE 'DO $probe$ ' || body || ' $probe$';
+  SELECT count(*) INTO n FROM public.podcast_refresh_tasks WHERE user_id=owner_id AND day=test_day;
+  IF n=0 OR n<>(SELECT count(*) FROM public.podcast_feeds WHERE user_id=owner_id) THEN RAISE EXCEPTION 'Dispatcher did not create one task per subscription'; END IF;
+  EXECUTE 'DO $probe$ ' || body || ' $probe$';
+  IF EXISTS(SELECT 1 FROM public.podcast_refresh_tasks WHERE user_id=owner_id AND day=test_day AND dispatch_attempts<>1) THEN RAISE EXCEPTION 'Unexpired task replayed'; END IF;
+  UPDATE public.podcast_refresh_tasks SET state='failed' WHERE user_id=owner_id AND day=test_day;
+  EXECUTE 'DO $probe$ ' || body || ' $probe$';
+  IF EXISTS(SELECT 1 FROM public.podcast_refresh_tasks WHERE user_id=owner_id AND day=test_day AND (dispatch_attempts<>2 OR state<>'pending')) THEN RAISE EXCEPTION 'Failed dispatch did not retry'; END IF;
+  UPDATE public.podcast_refresh_tasks SET state='failed' WHERE user_id=owner_id AND day=test_day;
+  EXECUTE 'DO $probe$ ' || body || ' $probe$';
+  IF EXISTS(SELECT 1 FROM public.podcast_refresh_tasks WHERE user_id=owner_id AND day=test_day AND state<>'failed') THEN RAISE EXCEPTION 'Dispatch exceeded retry limit'; END IF;
+  UPDATE public.podcast_refresh_tasks SET state='done',dispatch_attempts=1 WHERE user_id=owner_id AND day=test_day;
+  EXECUTE 'DO $probe$ ' || body || ' $probe$';
+  IF EXISTS(SELECT 1 FROM public.podcast_refresh_tasks WHERE user_id=owner_id AND day=test_day AND (state<>'done' OR dispatch_attempts<>1)) THEN RAISE EXCEPTION 'Completed feed replayed'; END IF;
+  UPDATE public.podcast_refresh_tasks SET state='working',expires_at=now()-interval '1 second' WHERE user_id=owner_id AND day=test_day;
+  EXECUTE 'DO $probe$ ' || body || ' $probe$';
+  IF EXISTS(SELECT 1 FROM public.podcast_refresh_tasks WHERE user_id=owner_id AND day=test_day AND (state<>'pending' OR dispatch_attempts<>2)) THEN RAISE EXCEPTION 'Expired claim did not recover'; END IF;
+  RAISE EXCEPTION 'refresh_test_rollback';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'refresh_test_rollback' THEN RAISE; END IF;
+ END;
+END $check$;

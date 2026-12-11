@@ -25,9 +25,13 @@ export async function finishPodcastRefresh(db: SupabaseClient<Database>, task: N
   try {
     await syncPodcastFeed(db, task.owner_id, { id: task.feed_id, url: task.feed_url });
     ok = true;
-  } catch {
-    // Never log provider bodies, credentials, feed URLs or episode contents.
-    console.warn("Daily podcast feed check unavailable");
+  } catch (error) {
+    // Only log known internal stages, never provider bodies, URLs or content.
+    const message = error instanceof Error ? error.message : "";
+    const stage = /reader|retrieve|feed was returned|supported audio/i.test(message) ? "reader" :
+      /Existing|existing episode|linked/i.test(message) ? "lookup" :
+      /saved|refresh time/i.test(message) ? "save" : "unknown";
+    console.warn("Daily podcast feed check unavailable", { stage });
   }
   const result = await db.rpc("finish_podcast_refresh", { p_id: task.id, p_lease: task.lease, p_ok: ok });
   if (result.error || !result.data) throw new Error("The podcast check result could not be saved.");
