@@ -13,9 +13,15 @@ function database(pool: ReturnType<typeof song>[]) {
 }
 describe("playable organic selection", () => {
   it("starts from confirmed recordings rather than letting one unmatched song block Play", async () => {
-    const valid = song(2); const db = database([song(1,{ spotify_id: null, resolution_status: "unavailable" }), valid, song(3,{ resolved_at: new Date(Date.now()-8*86400000).toISOString() })]);
+    const valid = song(2); const db = database([song(1,{ spotify_id: null, resolution_status: "unavailable" }), valid]);
     const mix = await generateMusic(db as never, owner, { ready_only: true });
     expect(mix.tracks.map((t) => t.id)).toEqual([valid.id]);
+  });
+  it("keeps liked songs imported long ago in the mix", async () => {
+    const old = new Date(Date.now() - 60 * 86400000).toISOString();
+    const db = database(Array.from({ length: 10 }, (_, i) => song(i + 1, { resolved_at: old })));
+    const mix = await generateMusic(db as never, owner, { ready_only: true });
+    expect(mix.tracks).toHaveLength(10);
   });
   it("keeps a permitted current recording first with no duplicates", async () => {
     const current = song(2); const db = database([song(1), current, song(3)]);

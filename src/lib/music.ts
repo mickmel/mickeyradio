@@ -199,6 +199,11 @@ export type SelectedMusic = {
   duration_ms: number | null;
   duration_source: "independent" | "spotify" | "unknown";
 };
+const isNewMusic = (c: MusicCategory) => c === "discovery" || c === "wildcard";
+/** A confirmed Spotify recording stays playable; its age never removes it from a mix. */
+export function playableRecording(c: { spotify_id: string | null; resolution_status: string | null }) {
+  return !!c.spotify_id && c.resolution_status === "matched";
+}
 export function selectMusic(
   pool: MusicCandidate[],
   config: MusicConfig,
@@ -271,8 +276,9 @@ export function selectMusic(
       categorySizes.set(categoryFor(c), (categorySizes.get(categoryFor(c)) ?? 0) + 1);
     const weights = candidates.map((c) => {
       const cat = categoryFor(c);
+      // New music never exceeds its requested share while known music is available; known categories absorb unfilled shares.
       const deficit = Math.max(
-        0.05,
+        isNewMusic(cat) ? 0 : 0.05,
         (config.distribution[cat] / 100) * (selected.length + 1) - counts[cat],
       );
       let weight =
@@ -289,6 +295,7 @@ export function selectMusic(
       if (last?.decade && last.decade === c.decade && config.variety !== "similar") weight *= 0.6;
       return weight;
     });
+    if (!weights.some((w) => w > 0)) weights.fill(1); // only new music is left
     let needle =
       Math.min(0.999999, Math.max(0, options.random())) * weights.reduce((a, b) => a + b, 0);
     let chosen = candidates.at(-1);

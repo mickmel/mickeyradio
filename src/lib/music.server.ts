@@ -7,6 +7,7 @@ import {
   presetConfigs,
   selectMusic,
   excludedReason,
+  playableRecording,
   normalizeMusic,
   type MusicCandidate,
   type MusicConfig,
@@ -176,7 +177,7 @@ export async function generateMusic(
     .limit(1000);
   if (pool.error)
     throw new MusicError(503, "storage_failed", "Music candidates could not be loaded.");
-  const candidates = (pool.data ?? []).filter((c) => !input.ready_only || (c.spotify_id && c.resolution_status === "matched" && c.resolved_at && Date.now() - Date.parse(c.resolved_at) < 7 * 86400000)).map((c) => ({
+  const candidates = (pool.data ?? []).filter((c) => !input.ready_only || playableRecording(c)).map((c) => ({
     ...c,
     duration_ms: c.duration_ms ?? c.spotify_duration_ms,
     duration_source: c.duration_ms ? "independent" : c.spotify_duration_ms ? "spotify" : "unknown",
@@ -269,16 +270,11 @@ async function currentMixTracks(db: MusicDB, owner: string, mixId: string) {
         "changed_preferences",
         "This mix includes music you have since excluded or snoozed. Generate a new mix.",
       );
-    if (
-      !c.spotify_id ||
-      c.resolution_status !== "matched" ||
-      !c.resolved_at ||
-      Date.now() - Date.parse(c.resolved_at) > 7 * 86400000
-    )
+    if (!playableRecording(c))
       throw new MusicError(
         409,
         "unresolved_tracks",
-        "Match every song to Spotify before publishing or playing. Refresh recording matches older than seven days.",
+        "Match every song to Spotify before publishing or playing.",
       );
     uris.push(`spotify:track:${c.spotify_id}`);
   }
