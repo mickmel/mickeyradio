@@ -235,3 +235,13 @@ Tests exercise malformed/revoked/worker tokens, expired/reused/concurrent code e
 
 ### Drive programs (single recording)
 `POST /drive` also returns `segment_ids`, `program_episode_id` and `program_status` (`ready` | `preparing` | `unavailable`). When `ready`, `drive_ids` is exactly `[program_episode_id]`, one continuous recording narrated by the home PC; otherwise `drive_ids` lists the playable segments. Podcasts are never merged into the program. Never enqueue these IDs automatically.
+
+## Spotify upcoming songs and shuffle
+
+`GET /api/public/listener/v1/music/playback` returns `{ "ok": true, "data": { "state": ..., "radio": ..., "devices": ..., "up_next": [...] } }`. The owner-authenticated web playback function returns the same inner fields.
+
+`data.up_next` contains only the first three upcoming songs from Spotify's `GET /me/player/queue`, in Spotify order (including duplicates), not the saved Supermix playlist order. Each song is `{ spotify_id, candidate_id, title, artist, duration_ms, artwork_url }`: `candidate_id` matches an owner-owned `music_candidates` row by Spotify ID, or is `null`; artists are joined with `", "`; `artwork_url` is the album's first image URL if HTTPS, otherwise `null`. Candidate lookup is batched and read-only. A missing/unreadable queue returns `[]` without failing playback; a candidate lookup failure retains songs with null candidate IDs.
+
+`data.state.shuffle_state` passes through Spotify's boolean when provided; a missing value is unknown, not `false`. `state` remains `null` when there is no active playback. Players should prefer `up_next` to predict the next song; an empty array does not imply that playback has ended. When shuffle is on and no actual queue is available, display “Next song…” rather than guessing from playlist order.
+
+The `radio` command disables shuffle using `PUT /me/player/shuffle?state=false` with the selected `device_id`, when specified, before starting My Supermix or transferring an already-playing Supermix. A shuffle-setting failure does not prevent playback. Ordinary Play/Next/Previous commands do not change shuffle.

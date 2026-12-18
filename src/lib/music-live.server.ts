@@ -9,6 +9,12 @@ export async function deliverAutomaticMix(db: MusicDB, owner: string, mixId: str
   return syncMusic(db, owner, { mix_id: mixId, separate: false, auto_delivery: true });
 }
 
+async function disableRadioShuffle(owner: string, deviceId?: string) {
+  const query = new URLSearchParams({ state: "false", ...(deviceId ? { device_id: deviceId } : {}) });
+  try { await spotifyCall(owner, `/me/player/shuffle?${query}`, { method: "PUT" }); }
+  catch { /* Supermix playback must continue if Spotify cannot change shuffle */ }
+}
+
 export async function startLiveMusic(db: MusicDB, owner: string, input: { station_id?: string | undefined; device_id?: string | undefined }) {
   let station = input.station_id;
   if (!station) {
@@ -23,6 +29,7 @@ export async function startLiveMusic(db: MusicDB, owner: string, input: { statio
     const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), device: z.object({ id: z.string().nullable() }).optional() }).nullable()
       .parse(await spotifyCall(owner, "/me/player").catch(() => null));
     if (current.data?.spotify_playlist_id && current.data.mix_id && state?.context?.uri === `spotify:playlist:${current.data.spotify_playlist_id}`) {
+      await disableRadioShuffle(owner, input.device_id);
       await spotifyCall(owner, "/me/player", { method: "PUT", body: JSON.stringify({ device_ids: [input.device_id], play: true }) });
       await rememberMusicSource(db, owner);
       return { ok: true, mix_id: current.data.mix_id };
@@ -30,6 +37,7 @@ export async function startLiveMusic(db: MusicDB, owner: string, input: { statio
   }
   const mix = await generateMusic(db, owner, { station_id: station, ready_only: true });
   await syncMusic(db, owner, { mix_id: mix.id, separate: false });
+  await disableRadioShuffle(owner, input.device_id);
   await controlMusic(db, owner, { command: "play", mix_id: mix.id, ...(input.device_id ? { device_id: input.device_id } : {}) });
   const active = await db.rpc("music_radio_activate", { p_user: owner, p_mix: mix.id });
   if (active.error) throw new MusicError(503, "live_status_unconfirmed", "Spotify started, but the live lineup status could not be confirmed. Check playback before trying again.");

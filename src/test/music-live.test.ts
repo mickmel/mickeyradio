@@ -49,12 +49,37 @@ describe("one-step evolving music", () => {
     expect(vi.mocked(syncMusic).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(controlMusic).mock.invocationCallOrder[0]!);
     expect(f.rpc).toHaveBeenCalledWith("music_radio_activate", { p_user: owner, p_mix: mixId });
   });
+  it("disables shuffle before starting a freshly prepared radio mix", async () => {
+    const f = fixture(); mocks.admin = f.db;
+    await startLiveMusic(f.db as never, owner, {});
+    expect(spotifyCall).toHaveBeenCalledWith(owner, "/me/player/shuffle?state=false", { method: "PUT" });
+    expect(vi.mocked(spotifyCall).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(controlMusic).mock.invocationCallOrder[0]!);
+  });
+  it("targets the chosen device before fresh radio playback", async () => {
+    const f = fixture(); mocks.admin = f.db;
+    vi.mocked(spotifyCall).mockResolvedValue({ context: null });
+    await startLiveMusic(f.db as never, owner, { station_id: station, device_id: "new-device" });
+    expect(spotifyCall).toHaveBeenCalledWith(owner, "/me/player/shuffle?state=false&device_id=new-device", { method: "PUT" });
+    expect(vi.mocked(spotifyCall).mock.invocationCallOrder.at(-1)).toBeLessThan(vi.mocked(controlMusic).mock.invocationCallOrder[0]!);
+  });
+  it.each([false, true])("continues radio playback after shuffle fails (handoff: %s)", async handoff => {
+    const f = fixture(); mocks.admin = f.db;
+    vi.mocked(spotifyCall).mockImplementation(async (_owner, path) => {
+      if (path.startsWith("/me/player/shuffle?")) throw new MusicError(503, "unavailable", "Shuffle unavailable");
+      return { context: { uri: "spotify:playlist:fixture-playlist" } };
+    });
+    expect(await startLiveMusic(f.db as never, owner, { station_id: station, ...(handoff ? { device_id: "new-device" } : {}) })).toEqual({ ok: true, mix_id: mixId });
+    if (handoff) expect(spotifyCall).toHaveBeenCalledWith(owner, "/me/player", { method: "PUT", body: JSON.stringify({ device_ids: ["new-device"], play: true }) });
+    else expect(controlMusic).toHaveBeenCalled();
+  });
   it("records music after handing an already-playing Supermix to another device", async () => {
     const f = fixture(); mocks.admin = f.db;
     await startLiveMusic(f.db as never, owner, { station_id: station, device_id: "new-device" });
     expect(rememberMusicSource).toHaveBeenCalledWith(f.db, owner);
     expect(vi.mocked(spotifyCall).mock.invocationCallOrder.at(-1)).toBeLessThan(vi.mocked(rememberMusicSource).mock.invocationCallOrder[0]!);
     expect(generateMusic).not.toHaveBeenCalled();
+    expect(spotifyCall).toHaveBeenNthCalledWith(2, owner, "/me/player/shuffle?state=false&device_id=new-device", { method: "PUT" });
+    expect(spotifyCall).toHaveBeenNthCalledWith(3, owner, "/me/player", { method: "PUT", body: JSON.stringify({ device_ids: ["new-device"], play: true }) });
   });
   it("likes rebuild future choices without any Play, Seek or Next command", async () => {
     const f = fixture(); mocks.admin = f.db;

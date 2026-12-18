@@ -1,5 +1,12 @@
 # MickeyRadio current work
 
+## Spotify upcoming-song contract
+- [x] Add actual first-three Spotify queue songs and pass-through shuffle status to shared Android/web playback.
+- [x] Disable shuffle best-effort before radio starts or transfers, without changing ordinary playback commands.
+- [x] Document Android response fields and fallbacks.
+- [x] All 89 music tests passed; build checks passed and the running playback endpoint rejects anonymous access.
+- [ ] Real Spotify and Android Auto checks require publication and the owner's device.
+
 ## Interrupted Technology Watch preparation
 - [x] Allow explicit retry of expired, interrupted missing-script preparation without automatic replay or overlapping claims.
 - [x] Recover today's Technology Watch: script saved and home-worker recording leased.

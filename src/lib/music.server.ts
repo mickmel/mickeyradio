@@ -423,10 +423,45 @@ export async function syncMusic(
     throw error;
   }
 }
+const upcomingTrackSchema = z.object({
+  id: z.string(), name: z.string(), duration_ms: z.number(),
+  artists: z.array(z.object({ name: z.string() })),
+  album: z.object({ images: z.array(z.object({ url: z.string() })).default([]) }),
+});
+async function spotifyUpNext(owner: string) {
+  try {
+    const response = z.object({ queue: z.array(z.unknown()) }).parse(await spotifyCall(owner, "/me/player/queue"));
+    const tracks = response.queue.slice(0, 3).flatMap((item) => {
+      const parsed = upcomingTrackSchema.safeParse(item);
+      return parsed.success ? [parsed.data] : [];
+    });
+    const candidates = new Map<string, string>();
+    if (tracks.length) {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const rows = await supabaseAdmin.from("music_candidates").select("id,spotify_id")
+          .eq("user_id", owner).in("spotify_id", [...new Set(tracks.map((t) => t.id))]).order("id").limit(200);
+        if (!rows.error) for (const row of rows.data ?? []) {
+          if (row.spotify_id && !candidates.has(row.spotify_id)) candidates.set(row.spotify_id, row.id);
+        }
+      } catch { /* candidate matching is optional */ }
+    }
+    return tracks.map((track) => ({
+      spotify_id: track.id, candidate_id: candidates.get(track.id) ?? null,
+      title: track.name, artist: track.artists.map((a) => a.name).join(", "),
+      duration_ms: track.duration_ms,
+      artwork_url: (() => {
+        try { const url = new URL(track.album.images[0]?.url ?? ""); return url.protocol === "https:" ? url.href : null; }
+        catch { return null; }
+      })(),
+    }));
+  } catch { return []; /* Spotify's queue must never fail playback reads */ }
+}
 export async function musicPlayback(owner: string) {
-  const [state, devices] = await Promise.all([
+  const [state, devices, up_next] = await Promise.all([
     spotifyCall(owner, "/me/player"),
     spotifyCall(owner, "/me/player/devices"),
+    spotifyUpNext(owner),
   ]);
   const deviceSchema = z.object({
     id: z.string().nullable(),
@@ -437,6 +472,7 @@ export async function musicPlayback(owner: string) {
   const parsed = z
     .object({
       is_playing: z.boolean(),
+      shuffle_state: z.boolean().optional(),
       progress_ms: z.number().nullable(),
       context: z.object({ uri: z.string() }).nullable().optional(),
       device: deviceSchema.optional(),
@@ -448,6 +484,7 @@ export async function musicPlayback(owner: string) {
   const radio = await (await import("./music-live.server")).readLiveMusic(owner, parsed?.item?.id ?? null, parsed?.context?.uri ?? null, parsed?.is_playing ?? false, parsed?.item ? { name: parsed.item.name, artist: parsed.item.artists[0]?.name ?? "", album: parsed.item.album.name } : null);
   return {
     radio,
+    up_next,
     state: parsed
       ? {
           ...parsed,
