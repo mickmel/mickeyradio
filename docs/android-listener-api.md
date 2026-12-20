@@ -453,3 +453,66 @@ Request: `{ "mode": "normal" | "deep" }`. Saves the existing recording to the ow
 - **Preparing The Morning Brief or Chapter Walk Radio** through `/stations/{id}/prepare`: they have no written edition; use `POST /daily-mix` and the Chapter Walk imports.
 
 Web changes made for sharing only (no behaviour change): feedback, remake and the remembered Chapter Walk chapter now save through the same server helpers the phone uses.
+
+## Create, Settings and recent voice notes
+
+Same contract as above: `Authorization: Bearer rml_…`, the owner always comes from the linked device, every response is `private, no-store`, and errors are `{ "ok": false, "error": "…" }` with 400 (invalid input), 401 (not linked), 404 (not yours or missing), 409 (busy or duplicate) or 503 (safe to retry). Unknown body fields are rejected with 400. Each write goes through the same server helper or database rule as the web.
+
+### GET /create/options
+```json
+{ "ok": true,
+  "stations": [{ "id": "morning", "name": "The Morning Brief" }, { "id": "curiosity", "name": "…" }],
+  "privacy": [{ "value": "general", "label": "General" }, { "value": "personal", "label": "Personal — only for me" }, { "value": "confidential", "label": "Confidential — sensitive information" }],
+  "limits": { "title": { "min": 1, "max": 120 }, "script": { "min": 20, "max": 1800 } } }
+```
+Stations are the seven the web's Create page offers, in its order. The web preselects `curiosity` and `personal`. Limits count characters after trimming.
+
+### POST /create
+Body: `{ "title": "1–120", "script": "20–1800", "station_id": "<id from options>", "privacy": "general"|"personal"|"confidential", "request_id": "<uuid, optional>" }`.
+
+Does what the web's "Send to home PC" does: saves the final script as a private episode and queues it for the home PC as a preload. No cloud narration.
+```json
+{ "ok": true, "message": "Your script is saved and waiting for your home PC. Open your library to Play now.", "episode_id": "<uuid>" }
+```
+- `request_id`: reuse the same value when retrying. The same ID with the same title, script, station and privacy returns the first `episode_id` and creates nothing new. The same ID with different content is 409. Without `request_id`, every call creates a new episode, as on the web.
+- 400 `{ "ok": false, "error": "Add at least 20 characters of spoken text to your script.", "message": "<same>", "episode_id": null }` when the script has nothing to speak after stage directions and markup are removed (the web shows this message).
+- 400 for any other invalid field, 415 unless `application/json`, 503 if it could not be queued (retry with the same `request_id`).
+
+### GET /profile, PATCH /profile
+```json
+{ "ok": true, "display_name": "Mickey", "interests": "…", "spanish_level": "elementary",
+  "spanish_levels": [{ "value": "beginner", "label": "Beginner (A1)" }, { "value": "elementary", "label": "Elementary (A2)" }, { "value": "intermediate", "label": "Intermediate (B1)" }, { "value": "upper_intermediate", "label": "Upper intermediate (B2)" }, { "value": "advanced", "label": "Advanced (C1)" }] }
+```
+`PATCH` takes any of `display_name` (0–120 characters), `interests` (0–4000) and `spanish_level` (one of the values above); at least one is required. Only the fields sent change. Text is saved as sent, not trimmed, as on the web. Returns the same body as `GET`.
+
+### GET /worker, PATCH /worker
+```json
+{ "ok": true, "paused": false, "preload_count": 3, "preload_choices": [0,1,2,3,4,5,6,7,8,9,10],
+  "last_seen_at": "2026-12-20T09:00:00+00:00", "status_message": "Worker token active", "heartbeat_message": null }
+```
+- `status_message`: `"Worker token active"` or `"No worker token yet"`, the web's heading.
+- `heartbeat_message`: `"Home PC has not checked in yet."` when `last_seen_at` is null. Otherwise null: the web prints `Last heartbeat: <date in the device's own format>`, so format `last_seen_at` on the phone.
+- `PATCH` takes `{ "paused"?: boolean, "preload_count"?: <one of preload_choices> }`, at least one. It saves the setting and then refreshes upcoming preloads, as the web's Pause / Resume worker and "Upcoming episodes to preload" do. Returns the same body as `GET`. Pausing stops new claims; audio already being made can finish.
+- Worker tokens are never returned, created, replaced or revoked here. Those stay on the web.
+
+### GET /voice-notes?limit=20
+`limit` 1–50, default 20 (the web lists 20). Newest first.
+```json
+{ "ok": true, "notes": [{ "id": "<capture uuid>", "created_at": "…", "transcript": "…", "delivery": "sent"|"pending"|"failed", "error": "…"|null, "can_retry": true }] }
+```
+- `can_retry` is true for every note that is not `sent`, as on the web (its button reads "Retry" for `failed` and "Send or retry this note" for `pending`).
+- `error` is a plain sentence when delivery failed or was refused (for example "MickeyNotes refused the key. Replace the separate voice-note key, then retry."), otherwise null. Raw provider errors are never returned.
+
+### POST /voice-notes/{id}/retry
+No body needed. Does what the web's Retry does: one manual delivery attempt for the same capture ID, so MickeyNotes never receives a second copy.
+```json
+{ "ok": true, "note": { "id": "…", "created_at": "…", "transcript": "…", "delivery": "sent", "error": null, "can_retry": false }, "message": "Saved as a private note in MickeyNotes." }
+```
+- A note that is already `sent` is returned unchanged and is not sent again.
+- A retry that does not get through is still 200, with `delivery` `pending` or `failed` and the reason in `message`.
+- 404 when the note is not yours or does not exist, 409 while a delivery of the same note is in progress (about two minutes), 503 when delivery could not be attempted.
+
+### Not exposed
+- Creating, replacing or revoking the home PC worker token, and the token itself: web only, by design.
+- Linking or unlinking phones, appearance, sign-out: web only. Playback speeds are already in `/preferences`.
+- Recording and keeping a new voice note is the existing `POST /voice-notes`.

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { deliverVoiceNote } from "./mickeynotes-capture.server";
 import { deliveryBackoff } from "./listener";
+import { voiceDeliveryMessage } from "./voice-notes";
 const claimed = z.object({ id: z.string().uuid(), transcript: z.string(), created_at: z.string(), captured_at: z.string(), delivery_attempts: z.number(), delivery_started_at: z.string(), delivery_lease_id: z.string().uuid() });
 export async function deliverStoredVoiceNote(db: SupabaseClient<Database>, userId: string, id: string, manual = false) {
   const claim = await db.rpc("voice_note_delivery_claim", { p_id: id, p_user: userId, p_manual: manual });
@@ -17,8 +18,7 @@ export async function deliverStoredVoiceNote(db: SupabaseClient<Database>, userI
   const stored = await db.from("voice_note_drafts").select("transcript,delivery_status,last_delivery_error").eq("id", id).eq("user_id", userId).single();
   if (stored.error || !stored.data) throw new Error("Your captured note is unavailable.");
   const delivery = z.enum(["sent", "pending", "failed"]).parse(stored.data.delivery_status);
-  const code = stored.data.last_delivery_error;
-  const message = delivery === "sent" ? "Saved as a private note in MickeyNotes." : code === "key_not_set" ? "MickeyNotes key not set. Your note is kept privately." : code === "http_401" ? "MickeyNotes refused the key. Replace the separate voice-note key, then retry." : code === "http_409" ? "This capture has different text in MickeyNotes. The original note is unchanged." : delivery === "failed" ? "Delivery failed. Your note is kept privately; review and retry it." : "Your note is kept privately. Delivery is pending and will retry automatically.";
+  const message = voiceDeliveryMessage(delivery, stored.data.last_delivery_error);
   return { transcript: stored.data.transcript, delivery, delivered: delivery === "sent", message };
 }
 export async function retryPendingVoiceNotes() {

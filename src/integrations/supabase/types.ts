@@ -1781,11 +1781,23 @@ export type Database = {
         }
         Returns: string
       }
+      worker_finalize_script_internal: {
+        Args: {
+          p_privacy: string
+          p_request?: string
+          p_script: string
+          p_station: string
+          p_title: string
+          u: string
+        }
+        Returns: string
+      }
       worker_operate: {
         Args: { p_action: string; p_data: Json; p_token: string }
         Returns: Json
       }
       worker_preload: { Args: Record<PropertyKey, never>; Returns: undefined }
+      worker_preload_internal: { Args: { u: string }; Returns: undefined }
       worker_sweep: { Args: { u: string }; Returns: undefined }
       worker_token_manage: {
         Args: { p_action: string; p_hash?: string }

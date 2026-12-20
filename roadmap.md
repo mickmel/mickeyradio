@@ -91,3 +91,9 @@
 - [x] Compact queue metadata and add moving-card drag previews with live placement.
 - [x] 37 focused tests, rollback-only Cloud retry checks and desktop/mobile fixture interactions passed.
 - [ ] First overnight run of published current reader awaits publishing and the next 6 a.m. Eastern check; private owner-page interactions require Google sign-in.
+
+## Android Create, Settings and voice notes
+- [x] Shared Create, profile, home PC and voice-note rules for web and phone; new phone endpoints documented.
+- [x] 78 endpoint tests, a rollback-only Cloud check of create retries and preload refresh, and 401 on every running route.
+- [ ] Web Save preferences, Pause worker and preload count now save through the shared helpers; a signed-in browser check awaits owner Google sign-in.
+- [ ] Nothing was created, saved or retried from a real phone.

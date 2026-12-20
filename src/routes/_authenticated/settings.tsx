@@ -2,6 +2,9 @@ import { spanishLevels } from "@/lib/station-programs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { saveProfile } from "@/lib/profile.functions";
+import { profileLimits } from "@/lib/profile";
 import { supabase } from "@/integrations/supabase/client";
 import { useRadio } from "@/components/radio-context";
 import { radioHead } from "@/lib/radio";
@@ -17,7 +20,8 @@ function Settings() {
   const r = useRadio();
   const [name, setName] = useState("");
   const [interests, setInterests] = useState("");
-  const [spanishLevel, setSpanishLevel] = useState("beginner");
+  const [spanishLevel, setSpanishLevel] = useState<(typeof spanishLevels)[number]["id"]>("beginner");
+  const saveProfilePreferences = useServerFn(saveProfile);
   useEffect(() => {
     if (r.user)
       supabase
@@ -28,17 +32,13 @@ function Settings() {
         .then(({ data }) => {
           setName(data?.display_name ?? "");
           setInterests(data?.interests ?? "");
-          setSpanishLevel(data?.spanish_level ?? "beginner");
+          setSpanishLevel(spanishLevels.find(l => l.id === data?.spanish_level)?.id ?? "beginner");
         });
   }, [r.user]);
   const save = useMutation({
     mutationFn: async () => {
       if (!r.user) throw new Error("Sign in to save your preferences.");
-      const { error } = await supabase
-        .from("profiles")
-        .update({ display_name: name, interests, spanish_level: spanishLevel })
-        .eq("id", r.user.id);
-      if (error) throw error;
+      await saveProfilePreferences({ data: { display_name: name, interests, spanish_level: spanishLevel } });
     },
     onSuccess: () => {
       r.refresh();
@@ -71,6 +71,7 @@ function Settings() {
               <label>
                 Display name
                 <input
+                  maxLength={profileLimits.displayName}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
@@ -79,6 +80,7 @@ function Settings() {
               <label>
                 Your interests
                 <textarea
+                  maxLength={profileLimits.interests}
                   value={interests}
                   onChange={(e) => setInterests(e.target.value)}
                   placeholder="What would you like to explore?"
@@ -87,7 +89,7 @@ function Settings() {
               </label>
               <label>
                 Your Spanish level
-                <select value={spanishLevel} onChange={(e) => setSpanishLevel(e.target.value)}>
+                <select value={spanishLevel} onChange={(e) => setSpanishLevel(spanishLevels.find(l => l.id === e.target.value)?.id ?? "beginner")}>
                   {spanishLevels.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
                 </select>
               </label>

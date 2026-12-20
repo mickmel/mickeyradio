@@ -4,14 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Monitor, KeyRound, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { createWorkerToken, revokeWorkerToken } from "@/lib/worker.functions";
+import { createWorkerToken, revokeWorkerToken, saveWorkerSettings } from "@/lib/worker.functions";
+import { workerPreloadChoices, workerStatusText } from "@/lib/worker-settings";
 import { useRadio } from "./radio-context";
 
 export function HomeWorkerPanel() {
   const r = useRadio();
   const qc = useQueryClient();
   const [shownToken, setShownToken] = useState<string | null>(null);
-  const create = useServerFn(createWorkerToken), revoke = useServerFn(revokeWorkerToken);
+  const create = useServerFn(createWorkerToken), revoke = useServerFn(revokeWorkerToken), savePreference = useServerFn(saveWorkerSettings);
   const status = useQuery({
     queryKey: ["home-worker", r.user?.id], enabled: !!r.user, refetchInterval: 15000,
     queryFn: async () => {
@@ -34,10 +35,7 @@ export function HomeWorkerPanel() {
   const preference = useMutation({
     mutationFn: async (value: { worker_preload_count?: number; worker_paused?: boolean }) => {
       if (!r.user) throw new Error("Sign in first.");
-      const saved = await supabase.from("profiles").update(value).eq("id", r.user.id);
-      if (saved.error) throw saved.error;
-      const preload = await supabase.rpc("worker_preload");
-      if (preload.error) throw preload.error;
+      await savePreference({ data: value });
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["home-worker"] }); r.refresh(); },
     onError: () => toast.error("Your worker preference could not be saved."),
@@ -52,11 +50,8 @@ export function HomeWorkerPanel() {
         {status.data && <>
           <div className="worker-connection">
             <ShieldCheck size={18} />
-            <div><strong>{status.data.token ? "Worker token active" : "No worker token yet"}</strong>
-              <p>{status.data.token?.last_seen_at
-                ? `Last heartbeat: ${new Date(status.data.token.last_seen_at).toLocaleString()}`
-                : "Home PC has not checked in yet."}</p>
-            </div>
+            {(() => { const text = workerStatusText(!!status.data.token, status.data.token?.last_seen_at ? new Date(status.data.token.last_seen_at).toLocaleString() : null);
+              return <div><strong>{text.title}</strong><p>{text.detail}</p></div>; })()}
           </div>
           <div className="worker-actions">
             <button className="button-primary" disabled={created.isPending || revoked.isPending} onClick={() => { setShownToken(null); created.mutate({}); }}>
@@ -72,7 +67,7 @@ export function HomeWorkerPanel() {
           <div className="setting-row">
             <div><strong>Upcoming episodes to preload</strong><p>Final scripts in the next queue slots, after the current episode.</p></div>
             <select aria-label="Upcoming episodes to preload" value={status.data.profile.worker_preload_count} disabled={preference.isPending} onChange={e => preference.mutate({ worker_preload_count: Number(e.target.value) })}>
-              {Array.from({ length: 11 }, (_, n) => <option key={n} value={n}>{n}</option>)}
+              {workerPreloadChoices.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
           <div className="setting-row">

@@ -2,9 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { radioHead, stations } from "@/lib/radio";
+import { radioHead } from "@/lib/radio";
 import { useRadio } from "@/components/radio-context";
 import { generateEpisode } from "@/lib/generation.functions";
+import { createLimits, createPrivacyChoices, createStations } from "@/lib/generation";
 import { Sparkles, ShieldCheck, AudioLines } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/create")({
   head: () => radioHead("Create an episode"),
@@ -14,7 +15,7 @@ function Create() {
   const r = useRadio();
   const [title, setTitle] = useState("");
   const [script, setScript] = useState("");
-  const [stationId, setStationId] = useState<(typeof stations)[number]["id"]>("curiosity");
+  const [stationId, setStationId] = useState<ReturnType<typeof createStations>[number]["id"]>("curiosity");
   const [privacy, setPrivacy] = useState<"general" | "personal" | "confidential">("personal");
   const generate = useServerFn(generateEpisode);
   const mutation = useMutation({ mutationFn: generate, onSuccess: () => r.refresh() });
@@ -38,7 +39,7 @@ function Create() {
               Episode title
               <input
                 required
-                maxLength={120}
+                maxLength={createLimits.title.max}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="An idea for my next walk"
@@ -49,10 +50,10 @@ function Create() {
               <select
                 value={stationId}
                 onChange={(e) =>
-                  setStationId(stations.find((s) => s.id === e.target.value)?.id ?? "curiosity")
+                  setStationId(createStations().find((s) => s.id === e.target.value)?.id ?? "curiosity")
                 }
               >
-                {stations.map((s) => (
+                {createStations().map((s) => (
                   <option value={s.id} key={s.id}>
                     {s.name}
                   </option>
@@ -64,8 +65,8 @@ function Create() {
             Your script
             <textarea
               required
-              minLength={20}
-              maxLength={1800}
+              minLength={createLimits.script.min}
+              maxLength={createLimits.script.max}
               rows={9}
               value={script}
               onChange={(e) => setScript(e.target.value)}
@@ -76,9 +77,11 @@ function Create() {
           <label>
             Privacy
             <select value={privacy} onChange={(e) => setPrivacy(e.target.value as typeof privacy)}>
-              <option value="general">General</option>
-              <option value="personal">Personal — only for me</option>
-              <option value="confidential">Confidential — sensitive information</option>
+              {createPrivacyChoices.map((c) => (
+                <option value={c.value} key={c.value}>
+                  {c.label}
+                </option>
+              ))}
             </select>
           </label>
           <div className="notice-panel">

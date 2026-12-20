@@ -35,7 +35,6 @@ export const saveVoiceNoteToMickeyNotes = createServerFn({ method: "POST" })
 
 export const listVoiceNotes = createServerFn({ method: "GET" })
   .middleware([requireRadioOwner]).handler(async ({ context }) => {
-    const result = await context.supabase.from("voice_note_drafts").select("id,transcript,created_at,delivery_status,last_delivery_error,delivery_attempts,delivered_at").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(20);
-    if (result.error) throw new Error("Your kept notes could not be loaded.");
-    return result.data;
+    const { listVoiceNoteDrafts } = await import("./voice-notes.server");
+    return listVoiceNoteDrafts(context.supabase, context.userId);
   });

@@ -32,3 +32,9 @@ export async function transcribeVoiceRecording(file: File) {
       : "Transcription could not finish. Your recording remains here; you can retry or type your note." };
   }
 }
+/** The owner's most recently kept notes, newest first, as the web's capture panel lists them. */
+export async function listVoiceNoteDrafts(db: SupabaseClient<Database>, userId: string, limit = 20) {
+  const result = await db.from("voice_note_drafts").select("id,transcript,created_at,delivery_status,last_delivery_error,delivery_attempts,delivered_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(limit);
+  if (result.error) throw new Error("Your kept notes could not be loaded.");
+  return result.data;
+}

@@ -8,3 +8,8 @@ export function validateVoiceRecording(value: unknown): File {
   }
   return value;
 }
+export type VoiceDelivery = "sent" | "pending" | "failed";
+/** The delivery wording shown after a send or retry, from the stored status-only code. */
+export function voiceDeliveryMessage(delivery: VoiceDelivery, code: string | null) {
+  return delivery === "sent" ? "Saved as a private note in MickeyNotes." : code === "key_not_set" ? "MickeyNotes key not set. Your note is kept privately." : code === "http_401" ? "MickeyNotes refused the key. Replace the separate voice-note key, then retry." : code === "http_409" ? "This capture has different text in MickeyNotes. The original note is unchanged." : delivery === "failed" ? "Delivery failed. Your note is kept privately; review and retry it." : "Your note is kept privately. Delivery is pending and will retry automatically.";
+}

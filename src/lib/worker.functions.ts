@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireRadioOwner } from "./radio-access-middleware";
+import { workerPreferenceInput } from "./worker-settings";
 
 export const createWorkerToken = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).handler(async ({ context }) => {
   const { mintWorkerToken, tokenHash } = await import("./worker.server");
@@ -22,4 +23,11 @@ export const enqueueWorkerEpisode = createServerFn({ method: "POST" }).middlewar
     const result = await context.supabase.rpc("worker_enqueue", { p_episode: data.episodeId, p_priority: data.priority, p_remake: data.remake || (episode.data.audio_status === "failed" && !episode.data.audio_path) });
     if (result.error) throw new Error("This episode could not be queued for your home PC.");
     return { ok: true, jobId: result.data };
+  });
+export const saveWorkerSettings = createServerFn({ method: "POST" }).middleware([requireRadioOwner])
+  .inputValidator(workerPreferenceInput)
+  .handler(async ({ data, context }) => {
+    const { saveWorkerPreference } = await import("./worker-settings.server");
+    await saveWorkerPreference(context.supabase, context.userId, data);
+    return { ok: true };
   });
