@@ -516,3 +516,111 @@ No body needed. Does what the web's Retry does: one manual delivery attempt for 
 - Creating, replacing or revoking the home PC worker token, and the token itself: web only, by design.
 - Linking or unlinking phones, appearance, sign-out: web only. Playback speeds are already in `/preferences`.
 - Recording and keeping a new voice note is the existing `POST /voice-notes`.
+
+## Music management (the web's Music screen)
+
+All under `/api/public/listener/v1/music/`, same `rml_` bearer; the owner is always the linked device's owner. Every write calls the helper the web's Music screen calls (`music-manage.server.ts`, `music.server.ts`, `music-library.server.ts`, `music-spotify.server.ts`). Playback, feedback (like, dislike, exclude, snooze, restore) and the older `/music/status|preferences|stations|favorites|exclusions|mixes|generate|sync|resolve|discovery` routes are unchanged.
+
+Envelope, as on the other music routes: success `{ "ok": true, "data": … }`, failure `{ "ok": false, "error": { "code": "…", "message": "plain sentence" } }`.
+
+| Status | Meaning |
+| --- | --- |
+| 400 `invalid_input` | Bad or unknown field, bad ID, bad query. Unknown fields are refused, not ignored. |
+| 401 `unauthorized` | This phone is not linked. Never used for Spotify problems. |
+| 403 `library_permission_required` / `capability_unavailable` | Spotify refused (reconnect on the web to allow Liked Songs; or Spotify does not allow the action). |
+| 404 `not_found` | Not yours or does not exist. |
+| 409 | `not_connected` ("Connect Spotify first."), `reconnect_required`, `duplicate`, `station_not_published`, `empty_pool`, `library_changed`, `changed_collection`. Fix the cause, do not blindly retry. |
+| 415 `content_type` | Body sent without `application/json`. |
+| 429 `spotify_rate_limited` | Wait as the message says. |
+| 503 | `storage_failed`, `provider_uncertain`, `music_unavailable`: safe to retry (see each route). |
+
+Shared shapes:
+```json
+// track
+{ "id": "<candidate uuid>", "title": "…", "artist": "…", "album": "…", "artwork_url": "https://i.scdn.co/…"|null, "spotify_uri": "spotify:track:…"|null }
+// candidate = track plus
+{ "genres": [], "decade": 1990|null, "moods": [], "category": "favorite"|"familiar"|"forgotten"|"discovery"|"wildcard", "category_label": "Established favorites",
+  "explicit_content": true|false|null, "duration_ms": 200000|null, "source": "user_input"|"csv_import"|"musicbrainz"|"spotify_library", "source_label": "Explicit user input",
+  "source_id": "…"|null, "created_at": "…",
+  "state": { "liked": true, "loved": false, "excluded": false, "snoozed_until": "…"|null },
+  "spotify_status": "matched"|"unresolved"|"review"|"unavailable", "artist_preference": "favorite"|"blocked"|null }
+// selection (a saved mix)
+{ "id": "<mix uuid>", "name": "My Supermix", "created_at": "…", "duration_ms": 0, "station_id": "…"|null,
+  "tracks": [ <track> + { "category", "category_label", "reason", "relaxed": [], "duration_ms" } ] }
+// station
+{ "id", "name", "description", "preset": "supermix"|…|null, "favorite": false, "track_count": 150, "refresh_days": 7|null, "refresh_status": "manual"|"scheduled"|…, "next_refresh_at": "…"|null, "config": <preferences config> }
+```
+`artwork_url` is best effort (null when Spotify is not connected or the song has no recording). `spotify_uri` is null until the song has its exact recording. `state.liked` is what the web's thumb shows.
+
+### GET /music/overview[?mix_id=]
+```json
+{ "connection": { "connected": true, "needs_reconnect": false, "liked_songs_allowed": true },
+  "initialized": true,
+  "counts": { "total": 240, "favorites": 228, "excluded": 4, "discovery": 8 },
+  "preferences": { "config": { "distribution": { "favorite": 40, "familiar": 25, "forgotten": 15, "discovery": 15, "wildcard": 5 }, "track_count": 150, "artist_gap": 8,
+      "variety": "balanced", "allow_explicit": false, "skip_disliked": true, "favorite_artists": [], "blocked_artists": [], "genres": [], "blocked_genres": [], "decades": [], "moods": [] },
+    "options": { "labels": { "<config field>": "<web label>" }, "categories": [{ "id", "label" }], "variety": [{ "id", "label" }],
+      "presets": [{ "label": "Balanced", "distribution": {…} }], "limits": { "track_count": {"min":1,"max":300}, "artist_gap": {"min":0,"max":30}, "percent": {"min":0,"max":100,"total":100}, "decade": {"min":1900,"max":2030,"max_items":14}, "names": {"max_items":100,"max_length":100} }, "note": "…" } },
+  "stations": [ <station> ], "upcoming": <selection>|null,
+  "history": [{ "id", "name", "created_at", "duration_ms" }] }
+```
+- `upcoming` is the newest saved selection (what the web previews under My Supermix), or the one named by `mix_id` (404 if not yours). `history` is the web's Selection history: the 10 newest, not Spotify listening history.
+- `initialized` is true once the starter stations exist. `counts` use the same filters as the sections below.
+- The web's "Discovery %" slider sets `distribution` to: favorite 50%, familiar 31.25%, forgotten 18.75% of the familiar share; discovery 75%, wildcard 25% of the discovery share.
+
+### PATCH /music/preferences
+Send only the `config` fields that changed (at least one). They are merged over the saved preferences, validated as a whole (percentages must total 100) and saved with the web's save, which also refreshes a live Supermix. Returns `{ "preferences": { "config", "options" }, "radio_status": "updated"|"inactive_or_busy"|"needs_attention" }`. Safe to retry. (The older `POST /music/preferences` replaces the whole config and does not refresh the lineup.)
+
+### GET /music/candidates?section=favorites|excluded|discovery|all&page=1[&q=]
+`{ "section", "page", "page_size": 50, "total", "has_more", "candidates": [ <candidate> ] }`, newest first, as the web's sections. `all` is the web's "Your independent collection"; `q` is its search box.
+
+### PATCH /music/candidates/{id}
+One of three bodies:
+- Song details, any of `title, artist, album, genres, decade, moods, category, explicit_content, duration_ms`: the web's Edit song. Unsent details keep their value. **As on the web, any edit clears the Spotify match** (`spotify_uri` null, `spotify_status: "unresolved"`), so match again afterwards. 409 `duplicate` if it would equal another song.
+- `{ "match": true }`: the web's Match Spotify / Refresh match. Saves the recording only when exactly one exact match exists.
+- `{ "spotify_id": "<22 chars>" }`: the web's Choose recording. 400 `recording_mismatch` unless title and artist match exactly.
+
+Returns `{ "candidate": <candidate>, "match": null | { "status": "matched"|"review"|"unavailable", "matches": [{ "spotify_id", "title", "artist", "album", "artwork_url", "spotify_uri", "duration_ms", "explicit" }] } }`. On `review`/`unavailable`, show `matches` and send the chosen `spotify_id`.
+
+### PATCH /music/artists
+`{ "id": "<candidate uuid>", "action": "block"|"prefer" }`: the web's "Never include this artist" / "More from this artist" for that song's artist. Returns `{ "saved": true, "artist": "…", "artist_preference": "blocked"|"favorite", "radio_status" }`. Safe to retry. To undo, remove the name with `PATCH /music/preferences` (as the web does in its form).
+
+### POST /music/discovery/{id}/dismiss
+`{id}` is a discovery song's `source_id` (MusicBrainz recording UUID). Body optional: `{ "restore": true }` undoes it. Returns `{ "saved": true, "dismissed": true|false }`. Dismissed recordings are not suggested again; a song already in the collection stays (exclude it with `POST /music/feedback`). Safe to retry.
+
+### GET /music/search?q=[&type=track|artist|album]
+`q` 2–200 characters. `{ "type", "results": [{ "id": "<spotify id>", "name", "artist": "A & B", "artists": ["A","B"], "url", "artwork": "https://…"|null }] }`: the web's Spotify catalog search.
+
+### POST /music/candidates
+`{ "title", "artist", "album"?, "genres"?, "decade"?, "moods"?, "category"? (default "familiar"), "explicit_content"?, "duration_ms"?, "spotify_id"? }`. Saved with the web's add (always as the owner's own entry). For a search result send `name` as `title`, **one** name from `artists` as `artist`, and its `id` as `spotify_id`. Returns `{ "added": 1|0, "candidate": <candidate>, "match_error": null|{ "code", "message" } }`.
+- Same artist and title (ignoring case, accents and punctuation) is the same song: repeating returns `added: 0` and the existing song, unchanged. It is a 200, not a 409.
+- `spotify_id` sets the exact recording through the web's Choose recording, only when the song has none yet. If it does not match exactly the song is still saved and `match_error` says why.
+
+### POST /music/stations, PUT /music/stations/{id}, DELETE /music/stations/{id}
+Body `{ "name" (1–100), "description"? (≤500), "config": <full preferences config>, "favorite"?, "refresh_days"?: 1–30|null }`. `config` is the whole station setup, as the web saves it (omitted config fields take the defaults). `POST` also takes optional `request_id` (a UUID the phone makes up): it becomes the station's ID, and repeating the same `request_id` returns the station already made (`created: false`) without changing it. Without it a repeated POST makes a second station.
+- Returns `{ "station": <station> }` (`POST` adds `"created"`); `DELETE` returns `{ "deleted": true }`.
+- `refresh_days` needs a station whose private Spotify playlist is published, else 409 `station_not_published`.
+- 404 when the station is not yours.
+
+### POST /music/initialize
+No body. Creates the web's starter stations that do not exist yet; never overwrites. Returns `{ "created": true, "stations": [ <station> ] }`. Safe to retry.
+
+### POST /music/radio/refresh
+No body. The web's live-lineup refresh. `{ "status": "updated"|"inactive_or_busy"|"needs_attention", "upcoming": <selection>|null }`. `inactive_or_busy` (My Supermix is not live, or another update is running) is a 200, as on the web; `upcoming` is then the newest saved selection.
+
+### POST /music/mix
+`{ "station_id"?, "minutes"?: 1–600, "publish"?: false, "separate"?: false }`, body optional. Builds and saves a new selection as the web's Generate does. Returns `{ "upcoming": <selection>, "diagnostics": {…}, "playlist": null|{ "url", "tracks" }, "publish_error": null|{ "code", "message" } }`.
+- Spotify is only written when `publish: true` (the web's Publish private playlist; `separate: true` is Save separate playlist). If publishing fails the selection is still saved and returned with `publish_error`; with `sync_uncertain` or `provider_uncertain`, check Spotify before publishing again (existing `POST /music/sync` with the selection's `id`).
+- 409 `empty_pool` when nothing is eligible, 404 for a station that is not yours. Each call makes a new selection.
+
+### GET /music/liked?offset=0
+`{ "offset", "total", "skipped", "next_offset": 50|null, "tracks": [{ "id": "<spotify id>", "title", "artist", "album", "duration_ms", "explicit", "spotify_uri", "imported": true|false }] }`. One Spotify page of 50; `skipped` counts local or unplayable songs left out. `imported` means a song with the same artist and title is already in the collection.
+
+### POST /music/liked/import
+`{ "ids": ["<spotify id>", …] (1–50), "offset": <the page's offset, default 0> }`. The page is re-read from Spotify, so the IDs must be on that page (409 `library_changed` otherwise: reload and reselect). Returns `{ "imported": n, "preserved": n }`; `preserved` songs already existed and keep their category, exclusion and snooze. Safe to retry.
+
+### Not exposed
+- Connecting, reconnecting and disconnecting Spotify: web only (browser sign-in with Spotify).
+- The independent collection's CSV/JSON import and export: web only.
+- MusicBrainz search and "Add to discovery pool": web only. Discovery songs found automatically still appear in the `discovery` section.
+- The Spotify player token for in-browser playback: web only.

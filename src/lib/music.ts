@@ -50,6 +50,39 @@ export const musicConfigSchema = z.object({
   moods: names,
 });
 export type MusicConfig = z.infer<typeof musicConfigSchema>;
+// Shown by the web's "Shape my music" form and sent to the phone, so both offer the same choices.
+export const mixPresets: Record<string, MusicConfig["distribution"]> = {
+  "All Favorites": { favorite: 100, familiar: 0, forgotten: 0, discovery: 0, wildcard: 0 },
+  "Mostly Familiar": { favorite: 50, familiar: 30, forgotten: 15, discovery: 5, wildcard: 0 },
+  Balanced: balanced,
+  Adventurous: { favorite: 20, familiar: 20, forgotten: 10, discovery: 40, wildcard: 10 },
+  "Surprise Me": { favorite: 15, familiar: 15, forgotten: 10, discovery: 40, wildcard: 20 },
+};
+export const varietyNames: Record<MusicConfig["variety"], string> = {
+  similar: "Similar music together",
+  balanced: "Balanced variety",
+  maximum: "Maximum variety",
+};
+export const musicPreferenceLabels = {
+  distribution: "Fine-tune category percentages (must total 100)",
+  track_count: "Tracks per mix",
+  artist_gap: "Artist spacing (tracks)",
+  variety: "Genre variety",
+  allow_explicit: "Allow explicit songs",
+  skip_disliked: "Skip a disliked song immediately",
+  favorite_artists: "Favorite artists",
+  blocked_artists: "Blocked artists (collaborators are blocked too)",
+  genres: "Include these genres (blank means any genre)",
+  blocked_genres: "Never include these genres",
+  moods: "Include these moods (blank means any mood)",
+  decades: "Decades (blank means any decade)",
+} satisfies Record<keyof MusicConfig, string>;
+export const musicSourceNames: Record<string, string> = {
+  musicbrainz: "MusicBrainz (CC0)",
+  csv_import: "Independent import",
+  spotify_library: "Reviewed Spotify Liked Song",
+  user_input: "Explicit user input",
+};
 export const candidateInput = z.object({
   title: z.string().trim().min(1).max(300),
   artist: z.string().trim().min(1).max(300),

@@ -111,6 +111,19 @@ export async function readMusic(
     connection,
   };
 }
+// Same filters as readMusic's sections; keep the two together.
+export async function musicSectionCounts(db: MusicDB, owner: string) {
+  const count = () => db.from("music_candidates").select("id", { count: "exact", head: true }).eq("user_id", owner);
+  const [total, favorites, excluded, discovery] = await Promise.all([
+    count(),
+    count().eq("category", "favorite").eq("excluded", false),
+    count().or("excluded.eq.true,snoozed_until.not.is.null"),
+    count().in("category", ["discovery", "wildcard"]).eq("excluded", false),
+  ]);
+  if (total.error || favorites.error || excluded.error || discovery.error)
+    throw new MusicError(503, "storage_failed", "Music totals could not be loaded.");
+  return { total: total.count ?? 0, favorites: favorites.count ?? 0, excluded: excluded.count ?? 0, discovery: discovery.count ?? 0 };
+}
 export async function initializeMusic(db: MusicDB, owner: string) {
   const prefs = await readMusicPreferences(db, owner);
   const result = await db.from("music_stations").upsert(

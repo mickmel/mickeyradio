@@ -97,3 +97,9 @@
 - [x] 78 endpoint tests, a rollback-only Cloud check of create retries and preload refresh, and 401 on every running route.
 - [ ] Web Save preferences, Pause worker and preload count now save through the shared helpers; a signed-in browser check awaits owner Google sign-in.
 - [ ] Nothing was created, saved or retried from a real phone.
+
+## Android music management
+- [x] Phone endpoints for the Music screen (overview, preferences, library sections, adding, stations, mix, Liked Songs) sharing the web's save rules; documented.
+- [x] 72 endpoint tests (401 on every route, owner isolation, validation, retry safety).
+- [ ] Web Music saves now go through the shared helpers; a signed-in browser check awaits owner Google sign-in.
+- [ ] Nothing was saved or imported from a real phone or against live Spotify.

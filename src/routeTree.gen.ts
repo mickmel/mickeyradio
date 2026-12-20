@@ -74,11 +74,16 @@ import { Route as ApiPublicListenerV1EpisodesIdListenedRouteImport } from './rou
 import { Route as ApiPublicListenerV1EpisodesIdMakeAudioRouteImport } from './routes/api/public/listener/v1/episodes/$id.make-audio'
 import { Route as ApiPublicListenerV1EpisodesIdRemakeRouteImport } from './routes/api/public/listener/v1/episodes/$id.remake'
 import { Route as ApiPublicListenerV1EpisodesIdSavedRouteImport } from './routes/api/public/listener/v1/episodes/$id.saved'
+import { Route as ApiPublicListenerV1MusicCandidatesIdRouteImport } from './routes/api/public/listener/v1/music/candidates.$id'
+import { Route as ApiPublicListenerV1MusicLikedImportRouteImport } from './routes/api/public/listener/v1/music/liked.import'
+import { Route as ApiPublicListenerV1MusicRadioRefreshRouteImport } from './routes/api/public/listener/v1/music/radio.refresh'
+import { Route as ApiPublicListenerV1MusicStationsIdRouteImport } from './routes/api/public/listener/v1/music/stations.$id'
 import { Route as ApiPublicListenerV1PodcastsFeedsIdRouteImport } from './routes/api/public/listener/v1/podcasts/feeds/$id'
 import { Route as ApiPublicListenerV1StationsIdPrepareRouteImport } from './routes/api/public/listener/v1/stations/$id.prepare'
 import { Route as ApiPublicListenerV1VoiceNotesIdRetryRouteImport } from './routes/api/public/listener/v1/voice-notes/$id.retry'
 import { Route as ApiPublicListenerV1ChapterWalkBooksSlugStartRouteImport } from './routes/api/public/listener/v1/chapter-walk/books/$slug.start'
 import { Route as ApiPublicListenerV1ChapterWalkChaptersIdImportRouteImport } from './routes/api/public/listener/v1/chapter-walk/chapters/$id.import'
+import { Route as ApiPublicListenerV1MusicDiscoveryIdDismissRouteImport } from './routes/api/public/listener/v1/music/discovery.$id.dismiss'
 import { Route as ApiPublicListenerV1PodcastsEpisodesIdCurateRouteImport } from './routes/api/public/listener/v1/podcasts/episodes/$id.curate'
 import { Route as ApiPublicListenerV1PodcastsFeedsIdRefreshRouteImport } from './routes/api/public/listener/v1/podcasts/feeds/$id.refresh'
 
@@ -452,6 +457,30 @@ const ApiPublicListenerV1EpisodesIdSavedRoute =
     path: '/$id/saved',
     getParentRoute: () => ApiPublicListenerV1EpisodesRoute,
   } as any)
+const ApiPublicListenerV1MusicCandidatesIdRoute =
+  ApiPublicListenerV1MusicCandidatesIdRouteImport.update({
+    id: '/api/public/listener/v1/music/candidates/$id',
+    path: '/api/public/listener/v1/music/candidates/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicListenerV1MusicLikedImportRoute =
+  ApiPublicListenerV1MusicLikedImportRouteImport.update({
+    id: '/api/public/listener/v1/music/liked/import',
+    path: '/api/public/listener/v1/music/liked/import',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicListenerV1MusicRadioRefreshRoute =
+  ApiPublicListenerV1MusicRadioRefreshRouteImport.update({
+    id: '/api/public/listener/v1/music/radio/refresh',
+    path: '/api/public/listener/v1/music/radio/refresh',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicListenerV1MusicStationsIdRoute =
+  ApiPublicListenerV1MusicStationsIdRouteImport.update({
+    id: '/api/public/listener/v1/music/stations/$id',
+    path: '/api/public/listener/v1/music/stations/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicListenerV1PodcastsFeedsIdRoute =
   ApiPublicListenerV1PodcastsFeedsIdRouteImport.update({
     id: '/$id',
@@ -481,6 +510,12 @@ const ApiPublicListenerV1ChapterWalkChaptersIdImportRoute =
     id: '/import',
     path: '/import',
     getParentRoute: () => ApiPublicListenerV1ChapterWalkChaptersIdRoute,
+  } as any)
+const ApiPublicListenerV1MusicDiscoveryIdDismissRoute =
+  ApiPublicListenerV1MusicDiscoveryIdDismissRouteImport.update({
+    id: '/api/public/listener/v1/music/discovery/$id/dismiss',
+    path: '/api/public/listener/v1/music/discovery/$id/dismiss',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicListenerV1PodcastsEpisodesIdCurateRoute =
   ApiPublicListenerV1PodcastsEpisodesIdCurateRouteImport.update({
@@ -560,11 +595,16 @@ export interface FileRoutesByFullPath {
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
   '/api/public/listener/v1/episodes/$id/remake': typeof ApiPublicListenerV1EpisodesIdRemakeRoute
   '/api/public/listener/v1/episodes/$id/saved': typeof ApiPublicListenerV1EpisodesIdSavedRoute
+  '/api/public/listener/v1/music/candidates/$id': typeof ApiPublicListenerV1MusicCandidatesIdRoute
+  '/api/public/listener/v1/music/liked/import': typeof ApiPublicListenerV1MusicLikedImportRoute
+  '/api/public/listener/v1/music/radio/refresh': typeof ApiPublicListenerV1MusicRadioRefreshRoute
+  '/api/public/listener/v1/music/stations/$id': typeof ApiPublicListenerV1MusicStationsIdRoute
   '/api/public/listener/v1/podcasts/feeds/$id': typeof ApiPublicListenerV1PodcastsFeedsIdRouteWithChildren
   '/api/public/listener/v1/stations/$id/prepare': typeof ApiPublicListenerV1StationsIdPrepareRoute
   '/api/public/listener/v1/voice-notes/$id/retry': typeof ApiPublicListenerV1VoiceNotesIdRetryRoute
   '/api/public/listener/v1/chapter-walk/books/$slug/start': typeof ApiPublicListenerV1ChapterWalkBooksSlugStartRoute
   '/api/public/listener/v1/chapter-walk/chapters/$id/import': typeof ApiPublicListenerV1ChapterWalkChaptersIdImportRoute
+  '/api/public/listener/v1/music/discovery/$id/dismiss': typeof ApiPublicListenerV1MusicDiscoveryIdDismissRoute
   '/api/public/listener/v1/podcasts/episodes/$id/curate': typeof ApiPublicListenerV1PodcastsEpisodesIdCurateRoute
   '/api/public/listener/v1/podcasts/feeds/$id/refresh': typeof ApiPublicListenerV1PodcastsFeedsIdRefreshRoute
 }
@@ -632,11 +672,16 @@ export interface FileRoutesByTo {
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
   '/api/public/listener/v1/episodes/$id/remake': typeof ApiPublicListenerV1EpisodesIdRemakeRoute
   '/api/public/listener/v1/episodes/$id/saved': typeof ApiPublicListenerV1EpisodesIdSavedRoute
+  '/api/public/listener/v1/music/candidates/$id': typeof ApiPublicListenerV1MusicCandidatesIdRoute
+  '/api/public/listener/v1/music/liked/import': typeof ApiPublicListenerV1MusicLikedImportRoute
+  '/api/public/listener/v1/music/radio/refresh': typeof ApiPublicListenerV1MusicRadioRefreshRoute
+  '/api/public/listener/v1/music/stations/$id': typeof ApiPublicListenerV1MusicStationsIdRoute
   '/api/public/listener/v1/podcasts/feeds/$id': typeof ApiPublicListenerV1PodcastsFeedsIdRouteWithChildren
   '/api/public/listener/v1/stations/$id/prepare': typeof ApiPublicListenerV1StationsIdPrepareRoute
   '/api/public/listener/v1/voice-notes/$id/retry': typeof ApiPublicListenerV1VoiceNotesIdRetryRoute
   '/api/public/listener/v1/chapter-walk/books/$slug/start': typeof ApiPublicListenerV1ChapterWalkBooksSlugStartRoute
   '/api/public/listener/v1/chapter-walk/chapters/$id/import': typeof ApiPublicListenerV1ChapterWalkChaptersIdImportRoute
+  '/api/public/listener/v1/music/discovery/$id/dismiss': typeof ApiPublicListenerV1MusicDiscoveryIdDismissRoute
   '/api/public/listener/v1/podcasts/episodes/$id/curate': typeof ApiPublicListenerV1PodcastsEpisodesIdCurateRoute
   '/api/public/listener/v1/podcasts/feeds/$id/refresh': typeof ApiPublicListenerV1PodcastsFeedsIdRefreshRoute
 }
@@ -707,11 +752,16 @@ export interface FileRoutesById {
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
   '/api/public/listener/v1/episodes/$id/remake': typeof ApiPublicListenerV1EpisodesIdRemakeRoute
   '/api/public/listener/v1/episodes/$id/saved': typeof ApiPublicListenerV1EpisodesIdSavedRoute
+  '/api/public/listener/v1/music/candidates/$id': typeof ApiPublicListenerV1MusicCandidatesIdRoute
+  '/api/public/listener/v1/music/liked/import': typeof ApiPublicListenerV1MusicLikedImportRoute
+  '/api/public/listener/v1/music/radio/refresh': typeof ApiPublicListenerV1MusicRadioRefreshRoute
+  '/api/public/listener/v1/music/stations/$id': typeof ApiPublicListenerV1MusicStationsIdRoute
   '/api/public/listener/v1/podcasts/feeds/$id': typeof ApiPublicListenerV1PodcastsFeedsIdRouteWithChildren
   '/api/public/listener/v1/stations/$id/prepare': typeof ApiPublicListenerV1StationsIdPrepareRoute
   '/api/public/listener/v1/voice-notes/$id/retry': typeof ApiPublicListenerV1VoiceNotesIdRetryRoute
   '/api/public/listener/v1/chapter-walk/books/$slug/start': typeof ApiPublicListenerV1ChapterWalkBooksSlugStartRoute
   '/api/public/listener/v1/chapter-walk/chapters/$id/import': typeof ApiPublicListenerV1ChapterWalkChaptersIdImportRoute
+  '/api/public/listener/v1/music/discovery/$id/dismiss': typeof ApiPublicListenerV1MusicDiscoveryIdDismissRoute
   '/api/public/listener/v1/podcasts/episodes/$id/curate': typeof ApiPublicListenerV1PodcastsEpisodesIdCurateRoute
   '/api/public/listener/v1/podcasts/feeds/$id/refresh': typeof ApiPublicListenerV1PodcastsFeedsIdRefreshRoute
 }
@@ -782,11 +832,16 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/episodes/$id/make-audio'
     | '/api/public/listener/v1/episodes/$id/remake'
     | '/api/public/listener/v1/episodes/$id/saved'
+    | '/api/public/listener/v1/music/candidates/$id'
+    | '/api/public/listener/v1/music/liked/import'
+    | '/api/public/listener/v1/music/radio/refresh'
+    | '/api/public/listener/v1/music/stations/$id'
     | '/api/public/listener/v1/podcasts/feeds/$id'
     | '/api/public/listener/v1/stations/$id/prepare'
     | '/api/public/listener/v1/voice-notes/$id/retry'
     | '/api/public/listener/v1/chapter-walk/books/$slug/start'
     | '/api/public/listener/v1/chapter-walk/chapters/$id/import'
+    | '/api/public/listener/v1/music/discovery/$id/dismiss'
     | '/api/public/listener/v1/podcasts/episodes/$id/curate'
     | '/api/public/listener/v1/podcasts/feeds/$id/refresh'
   fileRoutesByTo: FileRoutesByTo
@@ -854,11 +909,16 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/episodes/$id/make-audio'
     | '/api/public/listener/v1/episodes/$id/remake'
     | '/api/public/listener/v1/episodes/$id/saved'
+    | '/api/public/listener/v1/music/candidates/$id'
+    | '/api/public/listener/v1/music/liked/import'
+    | '/api/public/listener/v1/music/radio/refresh'
+    | '/api/public/listener/v1/music/stations/$id'
     | '/api/public/listener/v1/podcasts/feeds/$id'
     | '/api/public/listener/v1/stations/$id/prepare'
     | '/api/public/listener/v1/voice-notes/$id/retry'
     | '/api/public/listener/v1/chapter-walk/books/$slug/start'
     | '/api/public/listener/v1/chapter-walk/chapters/$id/import'
+    | '/api/public/listener/v1/music/discovery/$id/dismiss'
     | '/api/public/listener/v1/podcasts/episodes/$id/curate'
     | '/api/public/listener/v1/podcasts/feeds/$id/refresh'
   id:
@@ -928,11 +988,16 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/episodes/$id/make-audio'
     | '/api/public/listener/v1/episodes/$id/remake'
     | '/api/public/listener/v1/episodes/$id/saved'
+    | '/api/public/listener/v1/music/candidates/$id'
+    | '/api/public/listener/v1/music/liked/import'
+    | '/api/public/listener/v1/music/radio/refresh'
+    | '/api/public/listener/v1/music/stations/$id'
     | '/api/public/listener/v1/podcasts/feeds/$id'
     | '/api/public/listener/v1/stations/$id/prepare'
     | '/api/public/listener/v1/voice-notes/$id/retry'
     | '/api/public/listener/v1/chapter-walk/books/$slug/start'
     | '/api/public/listener/v1/chapter-walk/chapters/$id/import'
+    | '/api/public/listener/v1/music/discovery/$id/dismiss'
     | '/api/public/listener/v1/podcasts/episodes/$id/curate'
     | '/api/public/listener/v1/podcasts/feeds/$id/refresh'
   fileRoutesById: FileRoutesById
@@ -979,6 +1044,11 @@ export interface RootRouteChildren {
   ApiPublicListenerV1PodcastsInboxRoute: typeof ApiPublicListenerV1PodcastsInboxRoute
   ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute: typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
   ApiPublicListenerV1ChapterWalkChaptersIdRoute: typeof ApiPublicListenerV1ChapterWalkChaptersIdRouteWithChildren
+  ApiPublicListenerV1MusicCandidatesIdRoute: typeof ApiPublicListenerV1MusicCandidatesIdRoute
+  ApiPublicListenerV1MusicLikedImportRoute: typeof ApiPublicListenerV1MusicLikedImportRoute
+  ApiPublicListenerV1MusicRadioRefreshRoute: typeof ApiPublicListenerV1MusicRadioRefreshRoute
+  ApiPublicListenerV1MusicStationsIdRoute: typeof ApiPublicListenerV1MusicStationsIdRoute
+  ApiPublicListenerV1MusicDiscoveryIdDismissRoute: typeof ApiPublicListenerV1MusicDiscoveryIdDismissRoute
   ApiPublicListenerV1PodcastsEpisodesIdCurateRoute: typeof ApiPublicListenerV1PodcastsEpisodesIdCurateRoute
 }
 
@@ -1439,6 +1509,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicListenerV1EpisodesIdSavedRouteImport
       parentRoute: typeof ApiPublicListenerV1EpisodesRoute
     }
+    '/api/public/listener/v1/music/candidates/$id': {
+      id: '/api/public/listener/v1/music/candidates/$id'
+      path: '/api/public/listener/v1/music/candidates/$id'
+      fullPath: '/api/public/listener/v1/music/candidates/$id'
+      preLoaderRoute: typeof ApiPublicListenerV1MusicCandidatesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/listener/v1/music/liked/import': {
+      id: '/api/public/listener/v1/music/liked/import'
+      path: '/api/public/listener/v1/music/liked/import'
+      fullPath: '/api/public/listener/v1/music/liked/import'
+      preLoaderRoute: typeof ApiPublicListenerV1MusicLikedImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/listener/v1/music/radio/refresh': {
+      id: '/api/public/listener/v1/music/radio/refresh'
+      path: '/api/public/listener/v1/music/radio/refresh'
+      fullPath: '/api/public/listener/v1/music/radio/refresh'
+      preLoaderRoute: typeof ApiPublicListenerV1MusicRadioRefreshRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/listener/v1/music/stations/$id': {
+      id: '/api/public/listener/v1/music/stations/$id'
+      path: '/api/public/listener/v1/music/stations/$id'
+      fullPath: '/api/public/listener/v1/music/stations/$id'
+      preLoaderRoute: typeof ApiPublicListenerV1MusicStationsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/listener/v1/podcasts/feeds/$id': {
       id: '/api/public/listener/v1/podcasts/feeds/$id'
       path: '/$id'
@@ -1473,6 +1571,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/listener/v1/chapter-walk/chapters/$id/import'
       preLoaderRoute: typeof ApiPublicListenerV1ChapterWalkChaptersIdImportRouteImport
       parentRoute: typeof ApiPublicListenerV1ChapterWalkChaptersIdRoute
+    }
+    '/api/public/listener/v1/music/discovery/$id/dismiss': {
+      id: '/api/public/listener/v1/music/discovery/$id/dismiss'
+      path: '/api/public/listener/v1/music/discovery/$id/dismiss'
+      fullPath: '/api/public/listener/v1/music/discovery/$id/dismiss'
+      preLoaderRoute: typeof ApiPublicListenerV1MusicDiscoveryIdDismissRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/listener/v1/podcasts/episodes/$id/curate': {
       id: '/api/public/listener/v1/podcasts/episodes/$id/curate'
@@ -1775,6 +1880,16 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute,
   ApiPublicListenerV1ChapterWalkChaptersIdRoute:
     ApiPublicListenerV1ChapterWalkChaptersIdRouteWithChildren,
+  ApiPublicListenerV1MusicCandidatesIdRoute:
+    ApiPublicListenerV1MusicCandidatesIdRoute,
+  ApiPublicListenerV1MusicLikedImportRoute:
+    ApiPublicListenerV1MusicLikedImportRoute,
+  ApiPublicListenerV1MusicRadioRefreshRoute:
+    ApiPublicListenerV1MusicRadioRefreshRoute,
+  ApiPublicListenerV1MusicStationsIdRoute:
+    ApiPublicListenerV1MusicStationsIdRoute,
+  ApiPublicListenerV1MusicDiscoveryIdDismissRoute:
+    ApiPublicListenerV1MusicDiscoveryIdDismissRoute,
   ApiPublicListenerV1PodcastsEpisodesIdCurateRoute:
     ApiPublicListenerV1PodcastsEpisodesIdCurateRoute,
 }

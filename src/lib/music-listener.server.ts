@@ -24,13 +24,27 @@ async function body(request: Request) {
     throw e;
   }
 }
-export async function handleMusicListener(request: Request, action: string) {
+// Routes with no required fields may arrive without a body.
+async function optionalBody(request: Request) {
+  if (request.headers.get("Content-Type")?.startsWith("application/json")) return body(request);
+  if (!request.body) return {};
+  if ((await boundedListenerBody(request, 40000)).byteLength) throw new MusicError(415, "content_type", "Send application/json.");
+  return {};
+}
+const bodyless = ["initialize", "radio/refresh", "discovery/id/dismiss", "mix"];
+export async function handleMusicListener(request: Request, action: string, id?: string) {
   try {
     const { db, device } = await authenticateListener(request);
     const owner = device.user_id;
     const url = new URL(request.url);
     let result: unknown;
-    if (request.method === "GET") {
+    const managed = await (await import("./music-manage-listener.server")).manageMusic({
+      db, owner, method: request.method, action, id, url,
+      body: () => (bodyless.includes(action) ? optionalBody(request) : body(request)),
+    });
+    if (managed.handled) result = managed.data;
+    else if (action.includes("/")) throw new MusicError(404, "not_found", "Unknown music endpoint.");
+    else if (request.method === "GET") {
       if (action === "status") result = await musicConnection(owner);
       else if (action === "preferences") result = await readMusicPreferences(db, owner);
       else if (action === "playback" || action === "destinations")
@@ -89,12 +103,13 @@ export async function handleMusicListener(request: Request, action: string) {
         const d = z.object({ id: z.string().uuid() }).parse(input);
         result = await resolveCandidate(db, owner, d.id);
       } else throw new MusicError(404, "not_found", "Unknown music endpoint.");
-    } else throw new MusicError(405, "method_not_allowed", "Use GET or POST.");
+    } else throw new MusicError(405, "method_not_allowed", "That method is not available here.");
     return Response.json({ ok: true, data: result }, { headers });
   } catch (e) {
     const known = e instanceof MusicError;
+    // 401 always means "this phone is no longer linked"; a Spotify sign-in problem is a 409 the owner fixes on the web.
     const status = known
-      ? e.status
+      ? e.status === 401 ? 409 : e.status
       : e instanceof z.ZodError
         ? 400
         : ((e as { status?: number })?.status ?? 503);

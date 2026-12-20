@@ -31,6 +31,8 @@ import {
   musicConfigSchema,
   candidateInput,
   balanced,
+  mixPresets,
+  musicSourceNames,
   type MusicConfig,
   type MusicCandidate,
 } from "@/lib/music";
@@ -454,13 +456,7 @@ function Collection({
                 </span>
                 <small>
                   {categoryNames[c.category as keyof typeof categoryNames]} ·{" "}
-                  {c.source === "musicbrainz"
-                    ? "MusicBrainz (CC0)"
-                    : c.source === "csv_import"
-                      ? "Independent import"
-                      : c.source === "spotify_library"
-                        ? "Reviewed Spotify Liked Song"
-                        : "Explicit user input"}
+                  {musicSourceNames[c.source] ?? "Explicit user input"}
                   {c.excluded ? " · Excluded" : ""}
                   {c.snoozed_until
                     ? ` · Snoozed until ${new Date(c.snoozed_until).toLocaleDateString()}`
@@ -599,41 +595,10 @@ function ConfigEditor({
         <select
           defaultValue="Balanced"
           onChange={(e) => {
-            const options: Record<string, MusicConfig["distribution"]> = {
-              "All Favorites": {
-                favorite: 100,
-                familiar: 0,
-                forgotten: 0,
-                discovery: 0,
-                wildcard: 0,
-              },
-              "Mostly Familiar": {
-                favorite: 50,
-                familiar: 30,
-                forgotten: 15,
-                discovery: 5,
-                wildcard: 0,
-              },
-              Balanced: balanced,
-              Adventurous: {
-                favorite: 20,
-                familiar: 20,
-                forgotten: 10,
-                discovery: 40,
-                wildcard: 10,
-              },
-              "Surprise Me": {
-                favorite: 15,
-                familiar: 15,
-                forgotten: 10,
-                discovery: 40,
-                wildcard: 20,
-              },
-            };
-            onChange({ ...config, distribution: options[e.target.value] ?? balanced });
+            onChange({ ...config, distribution: mixPresets[e.target.value] ?? balanced });
           }}
         >
-          {["All Favorites", "Mostly Familiar", "Balanced", "Adventurous", "Surprise Me"].map(
+          {Object.keys(mixPresets).map(
             (v) => (
               <option key={v}>{v}</option>
             ),

@@ -507,6 +507,7 @@ export async function spotifyCatalogSearch(
       id: t.id,
       name: t.name,
       artist: t.artists.map((a) => a.name).join(" & "),
+      artists: t.artists.map((a) => a.name),
       url: t.external_urls?.spotify ?? `https://open.spotify.com/track/${t.id}`,
       artwork: musicArtwork(t.album.images[0]?.url),
     }));
@@ -525,6 +526,7 @@ export async function spotifyCatalogSearch(
     id: t.id,
     name: t.name,
     artist: t.artists?.map((a) => a.name).join(" & ") ?? "",
+    artists: t.artists?.map((a) => a.name) ?? [],
     url: `https://open.spotify.com/${type}/${t.id}`,
     artwork: musicArtwork(t.images[0]?.url),
   }));

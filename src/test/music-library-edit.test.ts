@@ -16,7 +16,7 @@ describe("edited music provenance", () => {
       const owner = "00000000-0000-4000-8000-000000000001";
       const id = "00000000-0000-4000-8000-000000000002";
       const update = vi.fn(); const eq = vi.fn();
-      const q = { select: () => q, update: (fields: unknown) => { update(fields); return q; }, eq: (...args: unknown[]) => { eq(...args); return q; }, single: async () => ({ data: { id, source: origin, source_id: "original-provider-id" }, error: null }) };
+      const q = { select: () => q, update: (fields: unknown) => { update(fields); return q; }, eq: (...args: unknown[]) => { eq(...args); return q; }, single: async () => ({ data: { id, source: origin, source_id: "original-provider-id" }, error: null }), maybeSingle: async () => ({ data: { id, source: origin, source_id: "original-provider-id" }, error: null }) };
       const data = { ...candidateInput.parse({ title: "Edited fixture song", artist: "Fixture artist", source: "user_input" }), id };
       const handle = editMusicCandidate as unknown as (input: unknown) => Promise<unknown>;
       await handle({ context: { supabase: { from: () => q }, userId: owner }, data });

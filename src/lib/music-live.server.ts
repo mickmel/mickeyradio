@@ -49,7 +49,7 @@ const baseTitle = (t: string) => t.toLowerCase().replace(/\s+-\s+.*$/, "").repla
 // Album art per Spotify track ID; best-effort per worker instance so repeated playback reads skip Spotify.
 const artworkCache = new Map<string, string | null>();
 const artworkTrackSchema = z.object({ tracks: z.array(z.object({ id: z.string(), album: z.object({ images: z.array(z.object({ url: z.string() })) }) }).nullable()) });
-export async function withArtwork(db: MusicDB, owner: string, tracks: z.infer<typeof selectedMusicSchema>[]) {
+export async function withArtwork<T extends { id: string }>(db: MusicDB, owner: string, tracks: T[]) {
   const ids = new Map<string, string>();
   try {
     if (tracks.length) {
