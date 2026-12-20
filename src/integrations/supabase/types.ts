@@ -525,6 +525,7 @@ export type Database = {
           last_source_at: string | null
           playback_writer: string | null
           queue_ids: string[]
+          queue_updated_at: string
           updated_at: string
           user_id: string
         }
@@ -535,6 +536,7 @@ export type Database = {
           last_source_at?: string | null
           playback_writer?: string | null
           queue_ids?: string[]
+          queue_updated_at?: string
           updated_at?: string
           user_id: string
         }
@@ -544,6 +546,7 @@ export type Database = {
           last_source_at?: string | null
           playback_writer?: string | null
           queue_ids?: string[]
+          queue_updated_at?: string
           updated_at?: string
           user_id?: string
         }
@@ -1551,6 +1554,10 @@ export type Database = {
         Args: { _action: string; _episode_id: string }
         Returns: string
       }
+      curate_podcast_episode_internal: {
+        Args: { _action: string; _episode_id: string; _owner: string }
+        Returns: string
+      }
       drive_queue_prepend: {
         Args: { p_ids: string[]; p_owner: string }
         Returns: string[]
@@ -1568,6 +1575,10 @@ export type Database = {
       listener_claim_capture: {
         Args: { p_id: string; p_lease: string; p_user: string }
         Returns: boolean
+      }
+      listener_curate_podcast: {
+        Args: { p_action: string; p_device: string; p_episode: string }
+        Returns: string
       }
       listener_enqueue: {
         Args: { p_device: string; p_episode: string }
@@ -1607,6 +1618,10 @@ export type Database = {
           p_position: number
           p_takeover: boolean
         }
+        Returns: string
+      }
+      listener_queue_save: {
+        Args: { p_base?: string; p_device: string; p_queue: string[] }
         Returns: string
       }
       listener_station_counts: {

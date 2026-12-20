@@ -245,3 +245,103 @@ Tests exercise malformed/revoked/worker tokens, expired/reused/concurrent code e
 `data.state.shuffle_state` passes through Spotify's boolean when provided; a missing value is unknown, not `false`. `state` remains `null` when there is no active playback. Players should prefer `up_next` to predict the next song; an empty array does not imply that playback has ended. When shuffle is on and no actual queue is available, display “Next song…” rather than guessing from playlist order.
 
 The `radio` command disables shuffle using `PUT /me/player/shuffle?state=false` with the selected `device_id`, when specified, before starting My Supermix or transferring an already-playing Supermix. A shuffle-setting failure does not prevent playback. Ordinary Play/Next/Previous commands do not change shuffle.
+
+## Full native client: queue, library, clips and podcasts
+
+Everything below follows the common authenticated contract: `rml_` bearer, owner derived only from the linked device, `{ "ok": true, ... }` / `{ "ok": false, "error": "..." }`, `Cache-Control: private, no-store`, JSON bodies up to 40,000 bytes, unknown fields rejected with 400. Path IDs must be UUIDs (400 otherwise). Each endpoint calls the same server helper or database rule as the web app.
+
+**Episode object.** Every `episode` / `episodes` entry is the `/queue` DTO, with audio links signed in one batch. It now also carries two additive fields everywhere: `published_at` (feed release time, or null) and `inbox_state` (`new` | `queued` | `archived` for podcasts, null otherwise).
+
+### Queue
+
+#### PUT /queue
+
+Request: `{ "queue_ids": ["<uuid>", ...], "base_updated_at": "<ISO time>" }` — at most 500 IDs; `base_updated_at` optional.
+
+Response 200: exactly the `GET /queue` body, read after the save.
+
+- Saves only the order. The current episode, saved positions and the active playback device are untouched, so this covers add, remove, reorder, play next and clear (`[]`) without taking playback over.
+- IDs that are samples, belong to someone else, or are unknown are dropped silently; repeats keep their first position.
+- `GET /queue` now returns `queue_updated_at`, the time the queue order last changed. Send that value as `base_updated_at`. **409** `{ "ok": false, "error": "The queue changed on another device. Refresh the queue and try again." }` means the queue changed after your base; re-read `/queue`, reapply the edit, retry. Nothing is written on 409.
+- The base is compared with the last *queue* change, at millisecond precision. Progress saves move `playback_updated_at` every few seconds but never cause a 409. A `playback_updated_at` value is also accepted as a base (it is never older than `queue_updated_at` from the same read). Omit the base to save unconditionally.
+- Podcast inbox states follow the queue automatically, as on the web.
+
+#### POST /episodes/{id}/listened
+
+No body. Response 200: `{ "ok": true, "episode_id": "<uuid>", "completed": true }`. Saves progress as completed at the episode's full length and removes it from the queue (the web's "Mark as listened"). 404 `Episode not available.` for sample, foreign or unknown IDs.
+
+#### GET /recent?limit=20
+
+`limit` 1–50, default 20. Response 200: `{ "ok": true, "episodes": [<episode>, ...] }` — completed episodes that are not in the queue, most recently finished first (the web's "Recently listened").
+
+### Library
+
+#### POST /episodes/{id}/saved
+
+Request: `{ "saved": true }`. Response 200: `{ "ok": true, "saved": true }`. Idempotent in both directions. 404 for sample, foreign or unknown IDs.
+
+#### GET /episodes — new optional `q` and `view`
+
+- `q`: 1–100 characters, matched case-insensitively against title and description in the database. `%` and `_` are literal.
+- `view`: `all` (default) | `saved` | `unfinished`. `unfinished` is the web's "Continue listening": started, not completed, under 95% of the real duration.
+- Both combine with `limit`, `offset` and `station_id`. Order stays newest `created_at` first. `saved` and `unfinished` consider the 1,000 most recent bookmarks / started episodes.
+- Absent parameters leave the existing response unchanged. Invalid values answer 400.
+
+#### POST /episodes/{id}/make-audio — optional `{ "remake": true }`
+
+No body keeps the existing behaviour. `{ "remake": true }` queues a new recording at background priority, replacing the current one when it finishes (the web's "Remake audio"). Response unchanged: `{ "ok": true, "audio_status": "..." }`.
+
+### Clips
+
+#### GET /clips?page=1&archived=false
+
+`page` starts at 1, 30 per page, newest first; `archived` is `true` or `false` (default). Response 200:
+
+```json
+{ "ok": true, "count": 31, "clips": [{
+  "id": "<uuid>", "episode_id": "<uuid>", "position_seconds": 123.456,
+  "note": "", "context_text": "…", "phrases": [{ "text": "…", "start": 118.2, "end": 123.1 }],
+  "created_at": "2026-12-10T00:00:00Z", "archived": false, "episode": { /* episode object, or null */ }
+}] }
+```
+
+`count` is the total for the chosen `archived` value. `phrases` are the measured follow-along phrases in source seconds, empty until prepared. `context_text` is empty until the web has prepared it; this API does not start transcription.
+
+#### PATCH /clips/{id}
+
+Request: `{ "note": "up to 4000 characters", "archived": true }` — either or both. Response 200: `{ "ok": true, "clip": { "id": "<uuid>", "note": "…", "archived": true } }`. 404 `Clip not found.` when the clip is not the owner's.
+
+#### DELETE /clips/{id}
+
+Response 200: `{ "ok": true }`, also when the clip was already gone.
+
+### Podcasts
+
+#### GET /podcasts/inbox?state=new&page=1
+
+`state`: `new` (default) | `queued` | `archived`; `page` starts at 1, 30 per page, newest release first. Response 200: `{ "ok": true, "episodes": [<episode>, ...], "count": 42 }`.
+
+#### POST /podcasts/episodes/{id}/curate
+
+Request: `{ "action": "new" | "queued" | "archived" }`. Response 200: `{ "ok": true, "id": "<uuid>", "state": "queued" }`. `queued` also appends the episode to the queue; `new` and `archived` remove it, exactly as on the web. 404 `Podcast episode not available.` for non-podcast, foreign or unknown IDs; 409 `The queue is full.` at 500 items.
+
+#### GET /podcasts/feeds
+
+Response 200: `{ "ok": true, "feeds": [{ "id": "<uuid>", "title": "…", "url": "https://…", "artwork_url": "https://… or null", "last_checked_at": "<ISO time or null>" }] }`, newest subscription first.
+
+#### POST /podcasts/feeds
+
+Request: `{ "url": "https://example.com/feed.xml" }`. Response 200: `{ "ok": true, "feed": { ...as above }, "added": 4 }`. Subscribing again to the same address refreshes it instead of duplicating.
+
+- The server reads and parses the feed itself; no reader snapshot is accepted from the phone. For safety it reads through MickeyRadio's fixed public feed reader and never contacts the feed's own host.
+- 400 `Use a public HTTPS podcast feed address.` for non-HTTPS, credentialed, IP-literal or private addresses.
+- 422 with a plain reason when the feed was read but has nothing playable.
+- 503 when the reader or storage is temporarily unavailable. Retrying is safe and never duplicates episodes.
+
+#### POST /podcasts/feeds/{id}/refresh
+
+No body. Response 200: `{ "ok": true, "added": 2 }`. 404 `Subscription not found.`; 422 / 503 as above.
+
+#### DELETE /podcasts/feeds/{id}
+
+Response 200: `{ "ok": true }`. Existing episodes and clips are kept.

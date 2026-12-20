@@ -32,3 +32,4 @@
 - Manual feed refresh runs through podcast-refresh-progress.ts and reports each feed before/after its bounded read. Why: the owner needs truthful progress and identifiable failures, not a single indefinite spinner.
 - Queue drag uses an inert pointer-following clone and local live order, persisting only on drop with cancel and keyboard controls. Why: pointer moves must not produce repeated queue writes.
 - Supermix selection: a matched Spotify recording never ages out (playableRecording), and discovery/wildcard are hard-capped at their share while known music remains. Why: stale-match filtering once left only new songs.
+- Android library/clip/podcast routes (listener-library.server.ts) call the same *.server.ts helpers as the web functions and return listenerEpisodeDtos; device queue saves use listener_queue_save (order only, queue_updated_at base). Why: web and phone must behave identically without the phone taking over playback or overwriting newer queues.

@@ -10,35 +10,25 @@ export const saveListeningClip = createServerFn({ method: "POST" }).middleware([
 });
 export const listListeningClips = createServerFn({ method: "GET" }).middleware([requireRadioOwner]).inputValidator(clipListInput).handler(async ({ data, context }) => {
   setResponseHeader("Cache-Control", "private, no-store");
-  const result = await context.supabase.from("listening_clips").select("id,episode_id,position_seconds,note,context_text,created_at,archived_at", { count: "exact" }).eq("user_id", context.userId).order("created_at", { ascending: false }).filter("archived_at", data.archived ? "not.is" : "is", null).range(data.page * 30, data.page * 30 + 29);
-  if (result.error) throw new Error("Your clips could not be loaded.");
-  const ids = [...new Set(result.data.map(e => e.episode_id))];
-  const episodes = ids.length ? await context.supabase.from("episodes").select("*").eq("user_id", context.userId).in("id", ids) : { data: [], error: null };
-  if (episodes.error) throw new Error("Clipped episodes could not be loaded.");
+  const { readClipPage } = await import("./listening-clips.server");
+  const page = await readClipPage(context.supabase, context.userId, data);
   const { episodeForPlayback } = await import("./episode-mapping.server");
-  const mapped: Episode[] = []; for (const e of episodes.data ?? []) mapped.push(await episodeForPlayback(context.supabase, e));
-  const { clipAudioVersion } = await import("./clip-timing");
-  const versions = new Map(await Promise.all(mapped.map(async e => [e.id, await clipAudioVersion(e.audioVersion ?? "")] as const)));
-  const timings = result.data.length && versions.size ? await context.supabase.from("listening_clip_segments").select("clip_id,audio_version,segment_index,text,start_seconds,end_seconds,state").eq("user_id", context.userId).in("clip_id", result.data.map(c => c.id)).in("audio_version", [...new Set(versions.values())]).order("segment_index").limit(360) : { data: [], error: null };
-  if (timings.error) throw new Error("Your clip timing could not be loaded.");
-  const clips = await Promise.all(result.data.map(async c => {
-    const episode = mapped.find(e => e.id === c.episode_id) ?? null;
-    const version = episode ? versions.get(episode.id) : null;
-    return { ...c, position_seconds: Number(c.position_seconds), episode, phrases: (timings.data ?? []).filter(t => t.clip_id === c.id && t.audio_version === version && t.state === "ready").map(t => ({ text: t.text, start: t.start_seconds, end: t.end_seconds })) };
-  }));
-  return { clips, count: result.count ?? 0 };
+  const mapped: Episode[] = []; for (const e of page.episodes) mapped.push(await episodeForPlayback(context.supabase, e));
+  const clips = page.clips.map(c => ({ ...c, episode: mapped.find(e => e.id === c.episode_id) ?? null }));
+  return { clips, count: page.count };
 });
 export const editListeningClip = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(clipEditInput).handler(async ({ data, context }) => {
-  const result = await context.supabase.from("listening_clips").update({ note: data.note }).eq("id", data.id).eq("user_id", context.userId);
-  if (result.error) throw new Error("Your clip note could not be saved."); return { ok: true };
+  const { editClip } = await import("./listening-clips.server");
+  try { await editClip(context.supabase, context.userId, data.id, { note: data.note }); } catch { throw new Error("Your clip note could not be saved."); }
+  return { ok: true };
 });
 export const deleteListeningClip = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(clipIdInput).handler(async ({ data, context }) => {
-  const result = await context.supabase.from("listening_clips").delete().eq("id", data.id).eq("user_id", context.userId);
-  if (result.error) throw new Error("The clip could not be removed."); return { ok: true };
+  const { deleteClip } = await import("./listening-clips.server");
+  await deleteClip(context.supabase, context.userId, data.id); return { ok: true };
 });
 export const archiveListeningClip = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator(clipArchiveInput).handler(async ({ data, context }) => {
-  const result = await context.supabase.from("listening_clips").update({ archived_at: data.archived ? new Date().toISOString() : null }).eq("id", data.id).eq("user_id", context.userId);
-  if (result.error) throw new Error("The clip could not be updated."); return { ok: true };
+  const { editClip } = await import("./listening-clips.server");
+  await editClip(context.supabase, context.userId, data.id, { archived: data.archived }); return { ok: true };
 });
 export const getClipContext = createServerFn({ method: "POST" }).middleware([requireRadioOwner]).inputValidator((value: unknown) => {
   if (!(value instanceof FormData)) throw new Error("Clip required.");

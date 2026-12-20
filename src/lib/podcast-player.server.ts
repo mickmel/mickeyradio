@@ -5,6 +5,47 @@ import { fetchSourceResponse } from "./source-fetch.server";
 import { parsePodcastResponse, parsePodcastReaderSnapshot, publicPodcastUrl, podcastSourceGuid } from "./podcast-player";
 
 export class PodcastReaderUnavailable extends Error {}
+/** The feed was read but holds nothing MickeyRadio can play. */
+export class PodcastFeedInvalid extends Error {}
+export class PodcastNotFound extends Error {}
+type Db = SupabaseClient<Database>;
+
+// The functions below are the single implementation behind the web podcast page and the Android listener API.
+export async function listPodcastSubscriptions(db: Db, userId: string) {
+  const result = await db.from("podcast_feeds").select("id,url,title,last_refreshed_at,episodes(artwork_url)").eq("user_id", userId).not("episodes.artwork_url", "is", null).order("created_at", { ascending: false }).limit(200).limit(1, { referencedTable: "episodes" });
+  if (result.error) throw new Error("Your subscribed feeds could not be loaded.");
+  return result.data.map(({ episodes, ...feed }) => ({ ...feed, artwork: episodes[0]?.artwork_url ?? null }));
+}
+export async function subscribePodcast(db: Db, userId: string, url: string, snapshot?: string) {
+  const content = await readPodcastForImport(url, snapshot);
+  if (!content) return { requiresBrowserRead: true as const, url };
+  if (!content.episodes.length) throw new PodcastFeedInvalid("No playable episodes were found in this feed.");
+  const existing = await db.from("podcast_feeds").select("id,url").eq("user_id", userId).eq("url", url).maybeSingle();
+  if (existing.error) throw new Error("Your subscriptions could not be checked.");
+  let feed = existing.data;
+  if (!feed) {
+    const created = await db.from("podcast_feeds").insert({ user_id: userId, url, title: content.title }).select("id,url").single();
+    if (created.error) throw new Error("This feed could not be subscribed. Try again; duplicate subscriptions are prevented."); feed = created.data;
+  }
+  return { ...await syncPodcastFeed(db, userId, feed, content), feedId: feed.id };
+}
+export async function refreshPodcastSubscription(db: Db, userId: string, id: string, snapshot?: string) {
+  const feed = await db.from("podcast_feeds").select("id,url").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (feed.error || !feed.data) throw new PodcastNotFound("This subscription could not be found.");
+  const content = await readPodcastForImport(feed.data.url, snapshot);
+  if (!content) return { requiresBrowserRead: true as const, url: feed.data.url };
+  return syncPodcastFeed(db, userId, feed.data, content);
+}
+export async function removePodcastSubscription(db: Db, userId: string, id: string) {
+  const result = await db.from("podcast_feeds").delete().eq("id", id).eq("user_id", userId);
+  if (result.error) throw new Error("The feed could not be removed.");
+}
+export async function podcastInboxRows(db: Db, userId: string, input: { state: "new" | "queued" | "archived"; page: number }) {
+  const result = await db.from("episodes").select("*", { count: "exact" }).eq("user_id", userId).not("publisher", "is", null).eq("inbox_state", input.state)
+    .order("published_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).range(input.page * 30, input.page * 30 + 29);
+  if (result.error) throw new Error("Your podcast inbox could not be loaded.");
+  return { rows: result.data, count: result.count ?? 0 };
+}
 
 export async function readPodcastForImport(url: string, snapshot?: string) {
   // Browser snapshots are untrusted public metadata: revalidate size, identity,
@@ -34,11 +75,11 @@ export async function readPublicPodcast(url: string) {
     throw new PodcastReaderUnavailable("The public feed reader could not retrieve this podcast. Try again later.");
   }
   try { return parsePodcastResponse(JSON.parse(await boundedText(response, 3000000))); }
-  catch { throw new Error("No supported public podcast feed was returned. Check the RSS address and try again."); }
+  catch { throw new PodcastFeedInvalid("No supported public podcast feed was returned. Check the RSS address and try again."); }
 }
 export async function syncPodcastFeed(db: SupabaseClient<Database>, userId: string, feed: { id: string; url: string }, parsed?: Awaited<ReturnType<typeof readPublicPodcast>>) {
   const content = parsed ?? await readPublicPodcast(feed.url);
-  if (!content.episodes.length) throw new Error("This feed has no supported audio episodes.");
+  if (!content.episodes.length) throw new PodcastFeedInvalid("This feed has no supported audio episodes.");
   let added = 0;
   for (const e of content.episodes) {
     // The first Planet Money importer used unprefixed GUIDs. Preserve those rows.

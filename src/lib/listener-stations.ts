@@ -25,4 +25,6 @@ export const listenerEpisodeQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(60),
   offset: z.coerce.number().int().min(0).max(1000).default(0),
   station_id: z.string().optional(),
+  q: z.string().trim().min(1).max(100).optional(),
+  view: z.enum(["all", "saved", "unfinished"]).default("all"),
 });

@@ -1,5 +1,12 @@
 # MickeyRadio current work
 
+## Android full native listener API
+- [x] Queue save (order only, stale-save 409), mark listened, recently listened.
+- [x] Bookmarks, episode search and views, remake audio.
+- [x] Clip list/edit/delete and podcast inbox, curation and subscriptions through the helpers the web uses.
+- [x] Documented in docs/android-listener-api.md; unit tests, rollback-only live Cloud checks and running-endpoint 401 checks passed.
+- [ ] Real device use needs publishing and the owner's linked phone; live feed subscription from the phone is unverified.
+
 ## Spotify upcoming-song contract
 - [x] Add actual first-three Spotify queue songs and pass-through shuffle status to shared Android/web playback.
 - [x] Disable shuffle best-effort before radio starts or transfers, without changing ordinary playback commands.

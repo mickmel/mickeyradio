@@ -5,6 +5,8 @@ export const listenerProgressInput = z.object({ episode_id: z.string().uuid(), p
 const speedValue = z.number().finite().min(0.5).max(3);
 export const listenerPreferencesInput = z.object({ playback_speed: speedValue.optional(), podcast_playback_speed: speedValue.optional() }).strict().refine(v => v.playback_speed !== undefined || v.podcast_playback_speed !== undefined, "Send playback_speed or podcast_playback_speed.");
 export const listenerSavedSpeeds = z.object({ playback_speed: speedValue, podcast_playback_speed: speedValue });
+export const listenerQueueInput = z.object({ queue_ids: z.array(z.string().uuid()).max(500), base_updated_at: z.string().datetime({ offset: true }).optional() }).strict();
+export const listenerMakeAudioInput = z.object({ remake: z.boolean().optional() }).strict();
 export const listenerClipInput = z.object({ clip_id: z.string().uuid(), episode_id: z.string().uuid(), position_seconds: z.number().finite().min(0).max(172800) }).strict();
 export const listenerCaptureFields = z.object({ capture_id: z.string().uuid(), captured_at: z.string().datetime({ offset: true }), source: z.enum(["car_mic", "phone_mic"]) }).strict();
 export const listenerTextInput = listenerCaptureFields.extend({ source: z.literal("voice_search"), transcript: z.string().trim().min(1).max(8000) }).strict();

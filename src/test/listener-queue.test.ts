@@ -52,7 +52,7 @@ describe("Listener queue and batched audio signing", () => {
   });
   it("returns empty data for missing state", async () => {
     state = null; const body = await (await handleListener(request("queue"), "queue")).json();
-    expect(body).toEqual({ ok: true, playback_speed: 1.3, podcast_playback_speed: 1.5, current_episode_id: null, queue_ids: [], current_queue_index: null, playback_updated_at: null, last_source: null, last_source_at: null, episodes: [] }); expect(mock.sign).not.toHaveBeenCalled();
+    expect(body).toEqual({ ok: true, playback_speed: 1.3, podcast_playback_speed: 1.5, current_episode_id: null, queue_ids: [], current_queue_index: null, playback_updated_at: null, queue_updated_at: null, last_source: null, last_source_at: null, episodes: [] }); expect(mock.sign).not.toHaveBeenCalled();
   });
   it.each(["queue/state", "queue", "episodes"])("%s returns the saved source and timestamp without mutating state", async action => {
     state = { queue_ids: ["b", "a"], episode_id: "current", last_source: "music", last_source_at: "2026-12-10T01:00:00Z" };
