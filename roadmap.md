@@ -103,3 +103,8 @@
 - [x] 72 endpoint tests (401 on every route, owner isolation, validation, retry safety).
 - [ ] Web Music saves now go through the shared helpers; a signed-in browser check awaits owner Google sign-in.
 - [ ] Nothing was saved or imported from a real phone or against live Spotify.
+
+## Next-day preparation retries
+- [x] Limit provider-block pauses to the edition day; each next day automatically gets a fresh attempt, preserving same-day safety and explicit worker pause.
+- [x] Rollback-only Cloud tests passed across four consecutive blocked days, including same-day pause, single-flight, interrupted-work preservation and owner protections.
+- [x] All 22 existing preparation tests passed, including live Cloud single-flight and anonymous denial checks.

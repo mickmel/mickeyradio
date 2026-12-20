@@ -68,7 +68,7 @@ use the editor.
 - Daily Mix is one owner/day-stable combined episode filling all three morning slots. Why: no schema change.
 - Spanish Radio: Sofia level/reviews via read-only gateway (hola-sofia.server.ts), else profiles.spanish_level.
 
-- Editorial generation claims atomically before Gateway calls; expired uncertain runs without episodes allow bounded manual retries, never automatic replay; denial/refusal pauses inference. Why: safe recovery without duplicate costs.
+- Editorial claims are atomic; expired uncertain runs without episodes permit bounded manual retries, never automatic replay. Denial/refusal blocks only that day; retry each next day. Why: avoid duplicate costs and permanent stalls.
 - Feedback is owner/episode/dimension-scoped; immutable remakes use owner/original/request-derived IDs and never replace audio or queues. Why: preserve working recordings and retry identity.
 - Preferred drives share radio-preparation.server.ts across scheduled entry points, use preload jobs, and exclude generated drives and Chapter Walk/publisher audio from narration sources. Why: avoid recursive shows and preserve existing recordings.
 
