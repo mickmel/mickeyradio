@@ -5,6 +5,11 @@ export const chapterWalkBookStart = z.object({
   mode: z.enum(["normal", "deep"]),
   chapter: z.number().int().min(1).max(150).optional(),
 }).strict();
+export const chapterWalkBookPosition = z.object({
+  slug: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  mode: z.enum(["normal", "deep"]),
+  chapter: z.number().int().min(1).max(150),
+}).strict();
 export type ChapterWalkBookInput = z.infer<typeof chapterWalkBookStart>;
 export type ChapterWalkBookSession = {
   slug: string; name: string; mode: "normal" | "deep";

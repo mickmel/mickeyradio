@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireRadioOwner } from "./radio-access-middleware";
 import { chapterWalkRequest, chapterWalkSave } from "./chapter-walk";
-import { chapterWalkBookStart } from "./chapter-walk-book";
+import { chapterWalkBookStart, chapterWalkBookPosition } from "./chapter-walk-book";
 export const getChapterWalkBookPositions = createServerFn({ method: "GET" })
   .middleware([requireRadioOwner])
   .handler(async ({ context }) => {
@@ -16,6 +16,13 @@ export const playChapterWalkBook = createServerFn({ method: "POST" })
     setResponseHeader("Cache-Control", "private, no-store");
     const { startChapterWalkBook } = await import("./chapter-walk.server");
     return startChapterWalkBook(context.supabase, context.userId, data);
+  });
+export const rememberChapterWalkBook = createServerFn({ method: "POST" })
+  .middleware([requireRadioOwner]).inputValidator(chapterWalkBookPosition)
+  .handler(async ({ data, context }) => {
+    const { saveChapterWalkBookPosition } = await import("./chapter-walk.server");
+    await saveChapterWalkBookPosition(context.supabase, context.userId, data);
+    return { ok: true };
   });
 export const retrieveChapterWalk = createServerFn({ method: "GET" })
   .middleware([requireRadioOwner]).inputValidator(chapterWalkRequest)

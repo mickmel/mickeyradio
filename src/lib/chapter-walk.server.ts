@@ -5,8 +5,10 @@ import type { Episode } from "./radio";
 import { chapterWalkRequest, chapterWalkBooks, chapterWalkBook, chapterWalkChapter, chapterWalkAudio, chapterWalkSave, chapterWalkEpisodeId, chapterWalkLineup } from "./chapter-walk";
 import { boundedText } from "./content-sources.server";
 import { fetchSourceResponse } from "./source-fetch.server";
-import { bookChapter, type ChapterWalkBookInput, type ChapterWalkBookSession } from "./chapter-walk-book";
+import { bookChapter, chapterWalkBookPosition, type ChapterWalkBookInput, type ChapterWalkBookSession } from "./chapter-walk-book";
 const base = "https://chapterwalk.com/api/public/mickeyradio";
+/** status 404: the item is not shared or gone; anything else is a temporary read problem. */
+export class ChapterWalkError extends Error { constructor(public status: number, message: string) { super(message); } }
 export async function readChapterWalk(input: z.infer<typeof chapterWalkRequest>) {
   const data = chapterWalkRequest.parse(input);
   const key = process.env["CHAPTER_WALK_SHARE_KEY"];
@@ -15,7 +17,7 @@ export async function readChapterWalk(input: z.infer<typeof chapterWalkRequest>)
   const response = await fetchSourceResponse(`${base}/${path}`, { method: "GET", headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error(response.status === 401 ? "Chapter Walk did not accept the saved sharing key." : response.status === 404 ? "This Chapter Walk item is not shared or no longer exists." : `Chapter Walk could not complete this read (${response.status}). Try again.`);
+    throw new ChapterWalkError(response.status, response.status === 401 ? "Chapter Walk did not accept the saved sharing key." : response.status === 404 ? "This Chapter Walk item is not shared or no longer exists." : `Chapter Walk could not complete this read (${response.status}). Try again.`);
   }
   const value: unknown = JSON.parse(await boundedText(response, 750000));
   if (data.kind === "lineup") return { kind: "lineup" as const, lineup: chapterWalkLineup.parse(value) };
@@ -34,6 +36,12 @@ export async function readChapterWalkBookPositions(db: SupabaseClient<Database>,
   const result = await db.from("chapter_walk_book_positions").select("book_slug,chapter_number,mode").eq("user_id", owner);
   if (result.error) throw new Error("Your remembered chapters could not be read. Try again.");
   return result.data;
+}
+/** The book bookmark both players save after an accepted chapter start. */
+export async function saveChapterWalkBookPosition(db: SupabaseClient<Database>, owner: string, input: z.infer<typeof chapterWalkBookPosition>) {
+  const data = chapterWalkBookPosition.parse(input);
+  const saved = await db.from("chapter_walk_book_positions").upsert({ user_id: owner, book_slug: data.slug, chapter_number: data.chapter, mode: data.mode, updated_at: new Date().toISOString() }, { onConflict: "user_id,book_slug" });
+  if (saved.error) throw new Error("Your chapter could not be remembered.");
 }
 
 /** Prepare only an existing full recording; the accepted client start saves its book bookmark. */

@@ -345,3 +345,111 @@ No body. Response 200: `{ "ok": true, "added": 2 }`. 404 `Subscription not found
 #### DELETE /podcasts/feeds/{id}
 
 Response 200: `{ "ok": true }`. Existing episodes and clips are kept.
+
+## Home, station preparation, feedback, remake and Chapter Walk
+
+Same contract as above: `Authorization: Bearer rml_…`, the owner always comes from the linked device, every response is `private, no-store`, and errors are `{ "ok": false, "error": "plain message" }` with 400 bad input, 401 unlinked, 404 not yours or missing, 409 busy, 503 safe to retry. `<episode>` is the `/queue` episode object. Each write below calls the helper the web uses.
+
+Two shared objects:
+
+- `<preparation>`: `{ "status": "preparing" | "ready" | "failed" | "paused", "message": "short plain text" }` or `null` when nothing is prepared or expected for that item today. Messages are the web's own labels, for example `Writing your program`, `Waiting for home PC`, `Home PC is recording`, `Ready to listen`, `Recording failed · retry available`, `Preparation paused · check AI access or credits`.
+- Every `<episode>` now also has `"rating": "up" | "down" | null` and `"difficulty": "too_easy" | "too_hard" | null`.
+
+### GET /home
+
+No parameters. Response 200:
+
+```json
+{
+  "ok": true,
+  "day": "2026-12-20",
+  "listen_now": { "source": "episode" | "music" | null, "episode": <episode> | null, "reason": "Your prepared 20-minute drive is ready." },
+  "automatic_preparation": { "paused": false, "message": null },
+  "home_pc": { "paused": false, "last_seen_at": "<ISO time or null>" },
+  "stations": [{ "station_id": "brain", "station_name": "Brain Gym", "preparation": <preparation> }],
+  "drives": [{ "minutes": 20, "preparation": <preparation>, "duration_seconds": 1180, "episode": <episode> | null }],
+  "chapter_walk": [{ "book_slug": "luke", "chapter": 6, "mode": "normal" | "deep" }],
+  "queue": { "count": 3, "first": <episode> | null },
+  "fresh": [<episode>, ...],
+  "daily_mix": { "title": "Daily Mix · 2026-12-20", "total_seconds": 412, "preparation": <preparation>, "episodes": [<episode>] } | null
+}
+```
+
+- `day` is the owner's Eastern date; everything is for that day.
+- `listen_now` is the first playable thing in the web's Listen now order: `source: "music"` with no episode when My Supermix was last (`Resume My Supermix.`); otherwise the unfinished current episode (`Pick up where you left off.`), a ready prepared drive, the first queued recording (`First in your queue.`), then today's newest finished station recording (`Fresh today from <station>.`). `source: null` with `Nothing is ready yet. …` when none applies. The web shows these as cards rather than one pick; this is the same order.
+- `automatic_preparation.paused` is true when the home PC is paused in Settings, or when an edition was stopped by an AI access or credit problem; `message` says which and names the station and day. Preparing that station again resumes it.
+- `stations` lists every registry station in order. Chapter Walk Radio is always `null` (it only plays existing recordings). The Morning Brief reports the Daily Mix.
+- `drives` has one entry per automatic drive length; `duration_seconds` is the recording's real length (0 until recorded). Playing one never changes the queue.
+- `chapter_walk` holds up to three most recently played books for the Continue cards; start one with `POST /chapter-walk/books/{slug}/start`.
+- `fresh` holds up to four of today's finished station recordings (no drives, no podcasts).
+- `daily_mix` is `null` until today's mix exists. It is one combined recording; `total_seconds` is 0 until recorded.
+
+503 `Preparation status unavailable.` or `Home unavailable.`
+
+### POST /daily-mix
+
+No body. Builds today's mix exactly as the web's Build My Daily Mix does (an existing mix is reused, a failed recording is requested again). Response 200: `{ "ok": true, "daily_mix": { ...as in /home }, "warnings": ["Weather was left out."] }`. 409 `Today's Daily Mix is already being prepared.` while its recording is waiting or being made. 503 with a plain reason when nothing could be prepared; retrying is safe and never duplicates the mix.
+
+### GET /stations — new `preparation`
+
+Each station gains `"preparation": <preparation>` (the same object as `/home`), `null` for Chapter Walk Radio, Podcasts and unregistered stations, and `null` for every station if preparation could not be read.
+
+### POST /stations/{id}/prepare
+
+`{id}`: `brain`, `curiosity`, `spanish`, `people` or `technology`. No body. Does what the web's Prepare today's edition does: one edition per station per day, so a second call the same day returns the existing one (and requests its recording again if that failed) rather than writing another. The call waits while the script is written, which can take a minute or two.
+
+Response 200: `{ "ok": true, "status": "preparing" | "ready" | "failed" | "paused", "message": "…", "episode_id": "<uuid or null>" }`. A failed or paused attempt is a 200 with that status and the reason, for example `Add interests in Settings or send a curiosity question.` 409 `This station's edition is already being written.` 404 `This station has no edition to prepare.` for any other station (use `POST /daily-mix` for The Morning Brief). 503 when nothing was recorded; retrying is safe.
+
+### POST /episodes/{id}/feedback
+
+Request: `{ "rating": "up" | "down" | null, "difficulty": "too_easy" | "too_hard" | null }` — either or both; `null` clears that answer. `up` and `down` are the web's More like this and Less like this; they and the difficulty answers steer future editions of that station in the same way. Response 200: `{ "ok": true, "rating": "up" | "down" | null, "difficulty": "too_easy" | "too_hard" | null }` (both current answers). 404 `This recording cannot receive feedback.` for samples, podcasts, unknown and foreign episodes. 400 for anything else, including `reason` (see below).
+
+### POST /episodes/{id}/remake
+
+Optional request: `{ "request_id": "<uuid>" }`. Does what the web's Remake content does: writes a separate new edition and sends it to the home PC; the original recording and the queue are untouched. Send your own `request_id` and reuse it when retrying so a retry continues the same remake instead of starting (and paying for) another; without one the server makes one up and returns it. The call waits while the script is written.
+
+Response 200: `{ "ok": true, "status": "preparing" | "ready" | "failed" | "paused", "message": "…", "episode_id": "<uuid of the new edition, or null>", "request_id": "<uuid>" }`. 404 `Only generated station editions can be remade.` for samples, podcasts, foreign and unknown episodes, and for stations whose episodes are not written by MickeyRadio (Chapter Walk Radio, The Morning Brief). 409 `This remake is already being written.` 400 for `instructions` (see below).
+
+### Chapter Walk
+
+The phone only talks to MickeyRadio; the server reads Chapter Walk with its own key. Nothing here changes Chapter Walk, counts as a review, or generates audio. A recording becomes playable by importing it, which returns an `<episode>`; the phone then plays it or adds it to the queue with `PUT /queue`. 404 `This Chapter Walk item is not shared or no longer exists.`; 503 `Chapter Walk is temporarily unavailable. Try again.`
+
+#### GET /chapter-walk/books
+
+Response 200: `{ "ok": true, "books": [{ "slug": "luke", "name": "Luke", "chapter_count": 24, "palace": { "name": "…", "description": "…" } | null, "position": { "chapter": 6, "mode": "normal" | "deep" } | null }] }`. `position` is the remembered chapter for whole-book listening.
+
+#### GET /chapter-walk/books/{slug}
+
+Response 200: `{ "ok": true, "book": { "id": 3, "slug": "luke", "name": "Luke", "chapter_count": 24 }, "palace": { "name": "…", "description": "…", "sensory_signature": "… or null" } | null, "chapters": [{ "id": 412, "number": 6, "anchor": "…", "summary": "…" }], "position": { "chapter": 6, "mode": "deep" } | null }`.
+
+#### POST /chapter-walk/books/{slug}/start
+
+Request: `{ "mode": "normal" | "deep", "chapter": 7 }`. `chapter` is optional: leave it out to continue the remembered chapter (or chapter 1), send the next or previous number to advance, send `1` to restart the book. Response 200:
+
+```json
+{ "ok": true, "episode": <episode>, "session": { "slug": "luke", "name": "Luke", "mode": "deep", "chapter": 6, "chapter_count": 24, "previous_chapter": 5, "next_chapter": 7 } }
+```
+
+Play `episode` from the beginning (the chapter always restarts) at the podcast speed. The remembered chapter moves to this one only on a 200. `previous_chapter` / `next_chapter` are `null` at the ends. 404 with the plain reason, for example `Luke 7: the Normal recording is missing. Nothing was skipped or generated.` — stop and show it; do not skip ahead. The queue is not changed.
+
+#### GET /chapter-walk/lineup
+
+Today's due reviews first, then new chapters. Response 200: `{ "ok": true, "generated_at": "<ISO time>", "items": [{ "kind": "review" | "new", "book": { "slug": "luke", "title": "Luke" }, "chapter": { "id": 412, "number": 6, "title": "…" }, "due_at": "<ISO time or null>", "recordings": { "normal": true, "deep": false } }] }`. To play the lineup as the web does, import each item with a recording (Normal when it exists, otherwise Deep), in order, and put the returned episodes at the front of the queue.
+
+#### GET /chapter-walk/chapters/{id}
+
+`{id}` is the chapter's numeric `id`. Response 200: `{ "ok": true, "chapter": { "id": 412, "number": 6, "book": { "slug": "luke", "name": "Luke" }, "anchor": "…", "summary": "…", "quick_summary": "…", "key_verse": "…", "number_person": "…", "locus": { "name": "…", "description": "…" } | null, "scene": "…", "number_tie": "…" }, "recordings": { "normal": true, "deep": false } }`.
+
+#### POST /chapter-walk/chapters/{id}/import
+
+Request: `{ "mode": "normal" | "deep" }`. Saves the existing recording to the owner's Chapter Walk Radio station (the same episode every time for a chapter and mode) and returns `{ "ok": true, "episode": <episode> }`. The server measures the length itself. 404 `No existing chapter walk recording is available. …` when there is no recording in that mode.
+
+### Not exposed, and why
+
+- **Feedback `reason`**: the web keeps no reason with feedback and nothing reads one when writing future editions, so it is rejected with 400 rather than accepted and dropped.
+- **Remake `instructions`**: the web's Remake content takes no instructions and the script writers have no input for them, so it is rejected with 400.
+- **Build a different drive** on Home is already `POST /drive`; **choosing automatic drive lengths** is not exposed (it was not requested).
+- **Chapter Walk recording addresses** are never returned before import, so the phone plays only owner episodes.
+- **Preparing The Morning Brief or Chapter Walk Radio** through `/stations/{id}/prepare`: they have no written edition; use `POST /daily-mix` and the Chapter Walk imports.
+
+Web changes made for sharing only (no behaviour change): feedback, remake and the remembered Chapter Walk chapter now save through the same server helpers the phone uses.

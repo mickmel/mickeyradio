@@ -43,8 +43,10 @@ import { Route as ApiPublicAiWorkerV1HeartbeatRouteImport } from './routes/api/p
 import { Route as ApiPublicAiWorkerV1ReleaseRouteImport } from './routes/api/public/ai-worker/v1/release'
 import { Route as ApiPublicAiWorkerV1RenewRouteImport } from './routes/api/public/ai-worker/v1/renew'
 import { Route as ApiPublicListenerV1ClipsRouteImport } from './routes/api/public/listener/v1/clips'
+import { Route as ApiPublicListenerV1DailyMixRouteImport } from './routes/api/public/listener/v1/daily-mix'
 import { Route as ApiPublicListenerV1DriveRouteImport } from './routes/api/public/listener/v1/drive'
 import { Route as ApiPublicListenerV1EpisodesRouteImport } from './routes/api/public/listener/v1/episodes'
+import { Route as ApiPublicListenerV1HomeRouteImport } from './routes/api/public/listener/v1/home'
 import { Route as ApiPublicListenerV1LinkRouteImport } from './routes/api/public/listener/v1/link'
 import { Route as ApiPublicListenerV1PreferencesRouteImport } from './routes/api/public/listener/v1/preferences'
 import { Route as ApiPublicListenerV1ProgressRouteImport } from './routes/api/public/listener/v1/progress'
@@ -53,16 +55,25 @@ import { Route as ApiPublicListenerV1RecentRouteImport } from './routes/api/publ
 import { Route as ApiPublicListenerV1StationsRouteImport } from './routes/api/public/listener/v1/stations'
 import { Route as ApiPublicListenerV1VoiceNotesRouteImport } from './routes/api/public/listener/v1/voice-notes'
 import { Route as ApiPublicListenerV1WhoamiRouteImport } from './routes/api/public/listener/v1/whoami'
+import { Route as ApiPublicListenerV1ChapterWalkBooksRouteImport } from './routes/api/public/listener/v1/chapter-walk/books'
+import { Route as ApiPublicListenerV1ChapterWalkLineupRouteImport } from './routes/api/public/listener/v1/chapter-walk/lineup'
 import { Route as ApiPublicListenerV1ClipsIdRouteImport } from './routes/api/public/listener/v1/clips/$id'
 import { Route as ApiPublicListenerV1MusicActionRouteImport } from './routes/api/public/listener/v1/music/$action'
 import { Route as ApiPublicListenerV1PodcastsFeedsRouteImport } from './routes/api/public/listener/v1/podcasts/feeds'
 import { Route as ApiPublicListenerV1PodcastsInboxRouteImport } from './routes/api/public/listener/v1/podcasts/inbox'
 import { Route as ApiPublicListenerV1QueueStateRouteImport } from './routes/api/public/listener/v1/queue/state'
 import { Route as ApiPublicAiWorkerV1UploadJobIdAttemptIdRouteImport } from './routes/api/public/ai-worker/v1/upload/$jobId/$attemptId'
+import { Route as ApiPublicListenerV1ChapterWalkBooksSlugRouteImport } from './routes/api/public/listener/v1/chapter-walk/books/$slug'
+import { Route as ApiPublicListenerV1ChapterWalkChaptersIdRouteImport } from './routes/api/public/listener/v1/chapter-walk/chapters/$id'
+import { Route as ApiPublicListenerV1EpisodesIdFeedbackRouteImport } from './routes/api/public/listener/v1/episodes/$id.feedback'
 import { Route as ApiPublicListenerV1EpisodesIdListenedRouteImport } from './routes/api/public/listener/v1/episodes/$id.listened'
 import { Route as ApiPublicListenerV1EpisodesIdMakeAudioRouteImport } from './routes/api/public/listener/v1/episodes/$id.make-audio'
+import { Route as ApiPublicListenerV1EpisodesIdRemakeRouteImport } from './routes/api/public/listener/v1/episodes/$id.remake'
 import { Route as ApiPublicListenerV1EpisodesIdSavedRouteImport } from './routes/api/public/listener/v1/episodes/$id.saved'
 import { Route as ApiPublicListenerV1PodcastsFeedsIdRouteImport } from './routes/api/public/listener/v1/podcasts/feeds/$id'
+import { Route as ApiPublicListenerV1StationsIdPrepareRouteImport } from './routes/api/public/listener/v1/stations/$id.prepare'
+import { Route as ApiPublicListenerV1ChapterWalkBooksSlugStartRouteImport } from './routes/api/public/listener/v1/chapter-walk/books/$slug.start'
+import { Route as ApiPublicListenerV1ChapterWalkChaptersIdImportRouteImport } from './routes/api/public/listener/v1/chapter-walk/chapters/$id.import'
 import { Route as ApiPublicListenerV1PodcastsEpisodesIdCurateRouteImport } from './routes/api/public/listener/v1/podcasts/episodes/$id.curate'
 import { Route as ApiPublicListenerV1PodcastsFeedsIdRefreshRouteImport } from './routes/api/public/listener/v1/podcasts/feeds/$id.refresh'
 
@@ -252,6 +263,12 @@ const ApiPublicListenerV1ClipsRoute =
     path: '/api/public/listener/v1/clips',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicListenerV1DailyMixRoute =
+  ApiPublicListenerV1DailyMixRouteImport.update({
+    id: '/api/public/listener/v1/daily-mix',
+    path: '/api/public/listener/v1/daily-mix',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicListenerV1DriveRoute =
   ApiPublicListenerV1DriveRouteImport.update({
     id: '/api/public/listener/v1/drive',
@@ -264,6 +281,11 @@ const ApiPublicListenerV1EpisodesRoute =
     path: '/api/public/listener/v1/episodes',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicListenerV1HomeRoute = ApiPublicListenerV1HomeRouteImport.update({
+  id: '/api/public/listener/v1/home',
+  path: '/api/public/listener/v1/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicListenerV1LinkRoute = ApiPublicListenerV1LinkRouteImport.update({
   id: '/api/public/listener/v1/link',
   path: '/api/public/listener/v1/link',
@@ -311,6 +333,18 @@ const ApiPublicListenerV1WhoamiRoute =
     path: '/api/public/listener/v1/whoami',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicListenerV1ChapterWalkBooksRoute =
+  ApiPublicListenerV1ChapterWalkBooksRouteImport.update({
+    id: '/api/public/listener/v1/chapter-walk/books',
+    path: '/api/public/listener/v1/chapter-walk/books',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicListenerV1ChapterWalkLineupRoute =
+  ApiPublicListenerV1ChapterWalkLineupRouteImport.update({
+    id: '/api/public/listener/v1/chapter-walk/lineup',
+    path: '/api/public/listener/v1/chapter-walk/lineup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicListenerV1ClipsIdRoute =
   ApiPublicListenerV1ClipsIdRouteImport.update({
     id: '/$id',
@@ -347,6 +381,24 @@ const ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute =
     path: '/api/public/ai-worker/v1/upload/$jobId/$attemptId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicListenerV1ChapterWalkBooksSlugRoute =
+  ApiPublicListenerV1ChapterWalkBooksSlugRouteImport.update({
+    id: '/$slug',
+    path: '/$slug',
+    getParentRoute: () => ApiPublicListenerV1ChapterWalkBooksRoute,
+  } as any)
+const ApiPublicListenerV1ChapterWalkChaptersIdRoute =
+  ApiPublicListenerV1ChapterWalkChaptersIdRouteImport.update({
+    id: '/api/public/listener/v1/chapter-walk/chapters/$id',
+    path: '/api/public/listener/v1/chapter-walk/chapters/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicListenerV1EpisodesIdFeedbackRoute =
+  ApiPublicListenerV1EpisodesIdFeedbackRouteImport.update({
+    id: '/$id/feedback',
+    path: '/$id/feedback',
+    getParentRoute: () => ApiPublicListenerV1EpisodesRoute,
+  } as any)
 const ApiPublicListenerV1EpisodesIdListenedRoute =
   ApiPublicListenerV1EpisodesIdListenedRouteImport.update({
     id: '/$id/listened',
@@ -357,6 +409,12 @@ const ApiPublicListenerV1EpisodesIdMakeAudioRoute =
   ApiPublicListenerV1EpisodesIdMakeAudioRouteImport.update({
     id: '/$id/make-audio',
     path: '/$id/make-audio',
+    getParentRoute: () => ApiPublicListenerV1EpisodesRoute,
+  } as any)
+const ApiPublicListenerV1EpisodesIdRemakeRoute =
+  ApiPublicListenerV1EpisodesIdRemakeRouteImport.update({
+    id: '/$id/remake',
+    path: '/$id/remake',
     getParentRoute: () => ApiPublicListenerV1EpisodesRoute,
   } as any)
 const ApiPublicListenerV1EpisodesIdSavedRoute =
@@ -370,6 +428,24 @@ const ApiPublicListenerV1PodcastsFeedsIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicListenerV1PodcastsFeedsRoute,
+  } as any)
+const ApiPublicListenerV1StationsIdPrepareRoute =
+  ApiPublicListenerV1StationsIdPrepareRouteImport.update({
+    id: '/$id/prepare',
+    path: '/$id/prepare',
+    getParentRoute: () => ApiPublicListenerV1StationsRoute,
+  } as any)
+const ApiPublicListenerV1ChapterWalkBooksSlugStartRoute =
+  ApiPublicListenerV1ChapterWalkBooksSlugStartRouteImport.update({
+    id: '/start',
+    path: '/start',
+    getParentRoute: () => ApiPublicListenerV1ChapterWalkBooksSlugRoute,
+  } as any)
+const ApiPublicListenerV1ChapterWalkChaptersIdImportRoute =
+  ApiPublicListenerV1ChapterWalkChaptersIdImportRouteImport.update({
+    id: '/import',
+    path: '/import',
+    getParentRoute: () => ApiPublicListenerV1ChapterWalkChaptersIdRoute,
   } as any)
 const ApiPublicListenerV1PodcastsEpisodesIdCurateRoute =
   ApiPublicListenerV1PodcastsEpisodesIdCurateRouteImport.update({
@@ -418,26 +494,37 @@ export interface FileRoutesByFullPath {
   '/api/public/ai-worker/v1/release': typeof ApiPublicAiWorkerV1ReleaseRoute
   '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
   '/api/public/listener/v1/clips': typeof ApiPublicListenerV1ClipsRouteWithChildren
+  '/api/public/listener/v1/daily-mix': typeof ApiPublicListenerV1DailyMixRoute
   '/api/public/listener/v1/drive': typeof ApiPublicListenerV1DriveRoute
   '/api/public/listener/v1/episodes': typeof ApiPublicListenerV1EpisodesRouteWithChildren
+  '/api/public/listener/v1/home': typeof ApiPublicListenerV1HomeRoute
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
   '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
   '/api/public/listener/v1/progress': typeof ApiPublicListenerV1ProgressRoute
   '/api/public/listener/v1/queue': typeof ApiPublicListenerV1QueueRouteWithChildren
   '/api/public/listener/v1/recent': typeof ApiPublicListenerV1RecentRoute
-  '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
+  '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRouteWithChildren
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
   '/api/public/listener/v1/whoami': typeof ApiPublicListenerV1WhoamiRoute
+  '/api/public/listener/v1/chapter-walk/books': typeof ApiPublicListenerV1ChapterWalkBooksRouteWithChildren
+  '/api/public/listener/v1/chapter-walk/lineup': typeof ApiPublicListenerV1ChapterWalkLineupRoute
   '/api/public/listener/v1/clips/$id': typeof ApiPublicListenerV1ClipsIdRoute
   '/api/public/listener/v1/music/$action': typeof ApiPublicListenerV1MusicActionRoute
   '/api/public/listener/v1/podcasts/feeds': typeof ApiPublicListenerV1PodcastsFeedsRouteWithChildren
   '/api/public/listener/v1/podcasts/inbox': typeof ApiPublicListenerV1PodcastsInboxRoute
   '/api/public/listener/v1/queue/state': typeof ApiPublicListenerV1QueueStateRoute
   '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
+  '/api/public/listener/v1/chapter-walk/books/$slug': typeof ApiPublicListenerV1ChapterWalkBooksSlugRouteWithChildren
+  '/api/public/listener/v1/chapter-walk/chapters/$id': typeof ApiPublicListenerV1ChapterWalkChaptersIdRouteWithChildren
+  '/api/public/listener/v1/episodes/$id/feedback': typeof ApiPublicListenerV1EpisodesIdFeedbackRoute
   '/api/public/listener/v1/episodes/$id/listened': typeof ApiPublicListenerV1EpisodesIdListenedRoute
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
+  '/api/public/listener/v1/episodes/$id/remake': typeof ApiPublicListenerV1EpisodesIdRemakeRoute
   '/api/public/listener/v1/episodes/$id/saved': typeof ApiPublicListenerV1EpisodesIdSavedRoute
   '/api/public/listener/v1/podcasts/feeds/$id': typeof ApiPublicListenerV1PodcastsFeedsIdRouteWithChildren
+  '/api/public/listener/v1/stations/$id/prepare': typeof ApiPublicListenerV1StationsIdPrepareRoute
+  '/api/public/listener/v1/chapter-walk/books/$slug/start': typeof ApiPublicListenerV1ChapterWalkBooksSlugStartRoute
+  '/api/public/listener/v1/chapter-walk/chapters/$id/import': typeof ApiPublicListenerV1ChapterWalkChaptersIdImportRoute
   '/api/public/listener/v1/podcasts/episodes/$id/curate': typeof ApiPublicListenerV1PodcastsEpisodesIdCurateRoute
   '/api/public/listener/v1/podcasts/feeds/$id/refresh': typeof ApiPublicListenerV1PodcastsFeedsIdRefreshRoute
 }
@@ -474,26 +561,37 @@ export interface FileRoutesByTo {
   '/api/public/ai-worker/v1/release': typeof ApiPublicAiWorkerV1ReleaseRoute
   '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
   '/api/public/listener/v1/clips': typeof ApiPublicListenerV1ClipsRouteWithChildren
+  '/api/public/listener/v1/daily-mix': typeof ApiPublicListenerV1DailyMixRoute
   '/api/public/listener/v1/drive': typeof ApiPublicListenerV1DriveRoute
   '/api/public/listener/v1/episodes': typeof ApiPublicListenerV1EpisodesRouteWithChildren
+  '/api/public/listener/v1/home': typeof ApiPublicListenerV1HomeRoute
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
   '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
   '/api/public/listener/v1/progress': typeof ApiPublicListenerV1ProgressRoute
   '/api/public/listener/v1/queue': typeof ApiPublicListenerV1QueueRouteWithChildren
   '/api/public/listener/v1/recent': typeof ApiPublicListenerV1RecentRoute
-  '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
+  '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRouteWithChildren
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
   '/api/public/listener/v1/whoami': typeof ApiPublicListenerV1WhoamiRoute
+  '/api/public/listener/v1/chapter-walk/books': typeof ApiPublicListenerV1ChapterWalkBooksRouteWithChildren
+  '/api/public/listener/v1/chapter-walk/lineup': typeof ApiPublicListenerV1ChapterWalkLineupRoute
   '/api/public/listener/v1/clips/$id': typeof ApiPublicListenerV1ClipsIdRoute
   '/api/public/listener/v1/music/$action': typeof ApiPublicListenerV1MusicActionRoute
   '/api/public/listener/v1/podcasts/feeds': typeof ApiPublicListenerV1PodcastsFeedsRouteWithChildren
   '/api/public/listener/v1/podcasts/inbox': typeof ApiPublicListenerV1PodcastsInboxRoute
   '/api/public/listener/v1/queue/state': typeof ApiPublicListenerV1QueueStateRoute
   '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
+  '/api/public/listener/v1/chapter-walk/books/$slug': typeof ApiPublicListenerV1ChapterWalkBooksSlugRouteWithChildren
+  '/api/public/listener/v1/chapter-walk/chapters/$id': typeof ApiPublicListenerV1ChapterWalkChaptersIdRouteWithChildren
+  '/api/public/listener/v1/episodes/$id/feedback': typeof ApiPublicListenerV1EpisodesIdFeedbackRoute
   '/api/public/listener/v1/episodes/$id/listened': typeof ApiPublicListenerV1EpisodesIdListenedRoute
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
+  '/api/public/listener/v1/episodes/$id/remake': typeof ApiPublicListenerV1EpisodesIdRemakeRoute
   '/api/public/listener/v1/episodes/$id/saved': typeof ApiPublicListenerV1EpisodesIdSavedRoute
   '/api/public/listener/v1/podcasts/feeds/$id': typeof ApiPublicListenerV1PodcastsFeedsIdRouteWithChildren
+  '/api/public/listener/v1/stations/$id/prepare': typeof ApiPublicListenerV1StationsIdPrepareRoute
+  '/api/public/listener/v1/chapter-walk/books/$slug/start': typeof ApiPublicListenerV1ChapterWalkBooksSlugStartRoute
+  '/api/public/listener/v1/chapter-walk/chapters/$id/import': typeof ApiPublicListenerV1ChapterWalkChaptersIdImportRoute
   '/api/public/listener/v1/podcasts/episodes/$id/curate': typeof ApiPublicListenerV1PodcastsEpisodesIdCurateRoute
   '/api/public/listener/v1/podcasts/feeds/$id/refresh': typeof ApiPublicListenerV1PodcastsFeedsIdRefreshRoute
 }
@@ -533,26 +631,37 @@ export interface FileRoutesById {
   '/api/public/ai-worker/v1/release': typeof ApiPublicAiWorkerV1ReleaseRoute
   '/api/public/ai-worker/v1/renew': typeof ApiPublicAiWorkerV1RenewRoute
   '/api/public/listener/v1/clips': typeof ApiPublicListenerV1ClipsRouteWithChildren
+  '/api/public/listener/v1/daily-mix': typeof ApiPublicListenerV1DailyMixRoute
   '/api/public/listener/v1/drive': typeof ApiPublicListenerV1DriveRoute
   '/api/public/listener/v1/episodes': typeof ApiPublicListenerV1EpisodesRouteWithChildren
+  '/api/public/listener/v1/home': typeof ApiPublicListenerV1HomeRoute
   '/api/public/listener/v1/link': typeof ApiPublicListenerV1LinkRoute
   '/api/public/listener/v1/preferences': typeof ApiPublicListenerV1PreferencesRoute
   '/api/public/listener/v1/progress': typeof ApiPublicListenerV1ProgressRoute
   '/api/public/listener/v1/queue': typeof ApiPublicListenerV1QueueRouteWithChildren
   '/api/public/listener/v1/recent': typeof ApiPublicListenerV1RecentRoute
-  '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRoute
+  '/api/public/listener/v1/stations': typeof ApiPublicListenerV1StationsRouteWithChildren
   '/api/public/listener/v1/voice-notes': typeof ApiPublicListenerV1VoiceNotesRoute
   '/api/public/listener/v1/whoami': typeof ApiPublicListenerV1WhoamiRoute
+  '/api/public/listener/v1/chapter-walk/books': typeof ApiPublicListenerV1ChapterWalkBooksRouteWithChildren
+  '/api/public/listener/v1/chapter-walk/lineup': typeof ApiPublicListenerV1ChapterWalkLineupRoute
   '/api/public/listener/v1/clips/$id': typeof ApiPublicListenerV1ClipsIdRoute
   '/api/public/listener/v1/music/$action': typeof ApiPublicListenerV1MusicActionRoute
   '/api/public/listener/v1/podcasts/feeds': typeof ApiPublicListenerV1PodcastsFeedsRouteWithChildren
   '/api/public/listener/v1/podcasts/inbox': typeof ApiPublicListenerV1PodcastsInboxRoute
   '/api/public/listener/v1/queue/state': typeof ApiPublicListenerV1QueueStateRoute
   '/api/public/ai-worker/v1/upload/$jobId/$attemptId': typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
+  '/api/public/listener/v1/chapter-walk/books/$slug': typeof ApiPublicListenerV1ChapterWalkBooksSlugRouteWithChildren
+  '/api/public/listener/v1/chapter-walk/chapters/$id': typeof ApiPublicListenerV1ChapterWalkChaptersIdRouteWithChildren
+  '/api/public/listener/v1/episodes/$id/feedback': typeof ApiPublicListenerV1EpisodesIdFeedbackRoute
   '/api/public/listener/v1/episodes/$id/listened': typeof ApiPublicListenerV1EpisodesIdListenedRoute
   '/api/public/listener/v1/episodes/$id/make-audio': typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
+  '/api/public/listener/v1/episodes/$id/remake': typeof ApiPublicListenerV1EpisodesIdRemakeRoute
   '/api/public/listener/v1/episodes/$id/saved': typeof ApiPublicListenerV1EpisodesIdSavedRoute
   '/api/public/listener/v1/podcasts/feeds/$id': typeof ApiPublicListenerV1PodcastsFeedsIdRouteWithChildren
+  '/api/public/listener/v1/stations/$id/prepare': typeof ApiPublicListenerV1StationsIdPrepareRoute
+  '/api/public/listener/v1/chapter-walk/books/$slug/start': typeof ApiPublicListenerV1ChapterWalkBooksSlugStartRoute
+  '/api/public/listener/v1/chapter-walk/chapters/$id/import': typeof ApiPublicListenerV1ChapterWalkChaptersIdImportRoute
   '/api/public/listener/v1/podcasts/episodes/$id/curate': typeof ApiPublicListenerV1PodcastsEpisodesIdCurateRoute
   '/api/public/listener/v1/podcasts/feeds/$id/refresh': typeof ApiPublicListenerV1PodcastsFeedsIdRefreshRoute
 }
@@ -592,8 +701,10 @@ export interface FileRouteTypes {
     | '/api/public/ai-worker/v1/release'
     | '/api/public/ai-worker/v1/renew'
     | '/api/public/listener/v1/clips'
+    | '/api/public/listener/v1/daily-mix'
     | '/api/public/listener/v1/drive'
     | '/api/public/listener/v1/episodes'
+    | '/api/public/listener/v1/home'
     | '/api/public/listener/v1/link'
     | '/api/public/listener/v1/preferences'
     | '/api/public/listener/v1/progress'
@@ -602,16 +713,25 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/stations'
     | '/api/public/listener/v1/voice-notes'
     | '/api/public/listener/v1/whoami'
+    | '/api/public/listener/v1/chapter-walk/books'
+    | '/api/public/listener/v1/chapter-walk/lineup'
     | '/api/public/listener/v1/clips/$id'
     | '/api/public/listener/v1/music/$action'
     | '/api/public/listener/v1/podcasts/feeds'
     | '/api/public/listener/v1/podcasts/inbox'
     | '/api/public/listener/v1/queue/state'
     | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
+    | '/api/public/listener/v1/chapter-walk/books/$slug'
+    | '/api/public/listener/v1/chapter-walk/chapters/$id'
+    | '/api/public/listener/v1/episodes/$id/feedback'
     | '/api/public/listener/v1/episodes/$id/listened'
     | '/api/public/listener/v1/episodes/$id/make-audio'
+    | '/api/public/listener/v1/episodes/$id/remake'
     | '/api/public/listener/v1/episodes/$id/saved'
     | '/api/public/listener/v1/podcasts/feeds/$id'
+    | '/api/public/listener/v1/stations/$id/prepare'
+    | '/api/public/listener/v1/chapter-walk/books/$slug/start'
+    | '/api/public/listener/v1/chapter-walk/chapters/$id/import'
     | '/api/public/listener/v1/podcasts/episodes/$id/curate'
     | '/api/public/listener/v1/podcasts/feeds/$id/refresh'
   fileRoutesByTo: FileRoutesByTo
@@ -648,8 +768,10 @@ export interface FileRouteTypes {
     | '/api/public/ai-worker/v1/release'
     | '/api/public/ai-worker/v1/renew'
     | '/api/public/listener/v1/clips'
+    | '/api/public/listener/v1/daily-mix'
     | '/api/public/listener/v1/drive'
     | '/api/public/listener/v1/episodes'
+    | '/api/public/listener/v1/home'
     | '/api/public/listener/v1/link'
     | '/api/public/listener/v1/preferences'
     | '/api/public/listener/v1/progress'
@@ -658,16 +780,25 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/stations'
     | '/api/public/listener/v1/voice-notes'
     | '/api/public/listener/v1/whoami'
+    | '/api/public/listener/v1/chapter-walk/books'
+    | '/api/public/listener/v1/chapter-walk/lineup'
     | '/api/public/listener/v1/clips/$id'
     | '/api/public/listener/v1/music/$action'
     | '/api/public/listener/v1/podcasts/feeds'
     | '/api/public/listener/v1/podcasts/inbox'
     | '/api/public/listener/v1/queue/state'
     | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
+    | '/api/public/listener/v1/chapter-walk/books/$slug'
+    | '/api/public/listener/v1/chapter-walk/chapters/$id'
+    | '/api/public/listener/v1/episodes/$id/feedback'
     | '/api/public/listener/v1/episodes/$id/listened'
     | '/api/public/listener/v1/episodes/$id/make-audio'
+    | '/api/public/listener/v1/episodes/$id/remake'
     | '/api/public/listener/v1/episodes/$id/saved'
     | '/api/public/listener/v1/podcasts/feeds/$id'
+    | '/api/public/listener/v1/stations/$id/prepare'
+    | '/api/public/listener/v1/chapter-walk/books/$slug/start'
+    | '/api/public/listener/v1/chapter-walk/chapters/$id/import'
     | '/api/public/listener/v1/podcasts/episodes/$id/curate'
     | '/api/public/listener/v1/podcasts/feeds/$id/refresh'
   id:
@@ -706,8 +837,10 @@ export interface FileRouteTypes {
     | '/api/public/ai-worker/v1/release'
     | '/api/public/ai-worker/v1/renew'
     | '/api/public/listener/v1/clips'
+    | '/api/public/listener/v1/daily-mix'
     | '/api/public/listener/v1/drive'
     | '/api/public/listener/v1/episodes'
+    | '/api/public/listener/v1/home'
     | '/api/public/listener/v1/link'
     | '/api/public/listener/v1/preferences'
     | '/api/public/listener/v1/progress'
@@ -716,16 +849,25 @@ export interface FileRouteTypes {
     | '/api/public/listener/v1/stations'
     | '/api/public/listener/v1/voice-notes'
     | '/api/public/listener/v1/whoami'
+    | '/api/public/listener/v1/chapter-walk/books'
+    | '/api/public/listener/v1/chapter-walk/lineup'
     | '/api/public/listener/v1/clips/$id'
     | '/api/public/listener/v1/music/$action'
     | '/api/public/listener/v1/podcasts/feeds'
     | '/api/public/listener/v1/podcasts/inbox'
     | '/api/public/listener/v1/queue/state'
     | '/api/public/ai-worker/v1/upload/$jobId/$attemptId'
+    | '/api/public/listener/v1/chapter-walk/books/$slug'
+    | '/api/public/listener/v1/chapter-walk/chapters/$id'
+    | '/api/public/listener/v1/episodes/$id/feedback'
     | '/api/public/listener/v1/episodes/$id/listened'
     | '/api/public/listener/v1/episodes/$id/make-audio'
+    | '/api/public/listener/v1/episodes/$id/remake'
     | '/api/public/listener/v1/episodes/$id/saved'
     | '/api/public/listener/v1/podcasts/feeds/$id'
+    | '/api/public/listener/v1/stations/$id/prepare'
+    | '/api/public/listener/v1/chapter-walk/books/$slug/start'
+    | '/api/public/listener/v1/chapter-walk/chapters/$id/import'
     | '/api/public/listener/v1/podcasts/episodes/$id/curate'
     | '/api/public/listener/v1/podcasts/feeds/$id/refresh'
   fileRoutesById: FileRoutesById
@@ -750,20 +892,25 @@ export interface RootRouteChildren {
   ApiPublicAiWorkerV1ReleaseRoute: typeof ApiPublicAiWorkerV1ReleaseRoute
   ApiPublicAiWorkerV1RenewRoute: typeof ApiPublicAiWorkerV1RenewRoute
   ApiPublicListenerV1ClipsRoute: typeof ApiPublicListenerV1ClipsRouteWithChildren
+  ApiPublicListenerV1DailyMixRoute: typeof ApiPublicListenerV1DailyMixRoute
   ApiPublicListenerV1DriveRoute: typeof ApiPublicListenerV1DriveRoute
   ApiPublicListenerV1EpisodesRoute: typeof ApiPublicListenerV1EpisodesRouteWithChildren
+  ApiPublicListenerV1HomeRoute: typeof ApiPublicListenerV1HomeRoute
   ApiPublicListenerV1LinkRoute: typeof ApiPublicListenerV1LinkRoute
   ApiPublicListenerV1PreferencesRoute: typeof ApiPublicListenerV1PreferencesRoute
   ApiPublicListenerV1ProgressRoute: typeof ApiPublicListenerV1ProgressRoute
   ApiPublicListenerV1QueueRoute: typeof ApiPublicListenerV1QueueRouteWithChildren
   ApiPublicListenerV1RecentRoute: typeof ApiPublicListenerV1RecentRoute
-  ApiPublicListenerV1StationsRoute: typeof ApiPublicListenerV1StationsRoute
+  ApiPublicListenerV1StationsRoute: typeof ApiPublicListenerV1StationsRouteWithChildren
   ApiPublicListenerV1VoiceNotesRoute: typeof ApiPublicListenerV1VoiceNotesRoute
   ApiPublicListenerV1WhoamiRoute: typeof ApiPublicListenerV1WhoamiRoute
+  ApiPublicListenerV1ChapterWalkBooksRoute: typeof ApiPublicListenerV1ChapterWalkBooksRouteWithChildren
+  ApiPublicListenerV1ChapterWalkLineupRoute: typeof ApiPublicListenerV1ChapterWalkLineupRoute
   ApiPublicListenerV1MusicActionRoute: typeof ApiPublicListenerV1MusicActionRoute
   ApiPublicListenerV1PodcastsFeedsRoute: typeof ApiPublicListenerV1PodcastsFeedsRouteWithChildren
   ApiPublicListenerV1PodcastsInboxRoute: typeof ApiPublicListenerV1PodcastsInboxRoute
   ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute: typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute
+  ApiPublicListenerV1ChapterWalkChaptersIdRoute: typeof ApiPublicListenerV1ChapterWalkChaptersIdRouteWithChildren
   ApiPublicListenerV1PodcastsEpisodesIdCurateRoute: typeof ApiPublicListenerV1PodcastsEpisodesIdCurateRoute
 }
 
@@ -1007,6 +1154,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicListenerV1ClipsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/listener/v1/daily-mix': {
+      id: '/api/public/listener/v1/daily-mix'
+      path: '/api/public/listener/v1/daily-mix'
+      fullPath: '/api/public/listener/v1/daily-mix'
+      preLoaderRoute: typeof ApiPublicListenerV1DailyMixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/listener/v1/drive': {
       id: '/api/public/listener/v1/drive'
       path: '/api/public/listener/v1/drive'
@@ -1019,6 +1173,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/listener/v1/episodes'
       fullPath: '/api/public/listener/v1/episodes'
       preLoaderRoute: typeof ApiPublicListenerV1EpisodesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/listener/v1/home': {
+      id: '/api/public/listener/v1/home'
+      path: '/api/public/listener/v1/home'
+      fullPath: '/api/public/listener/v1/home'
+      preLoaderRoute: typeof ApiPublicListenerV1HomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/listener/v1/link': {
@@ -1077,6 +1238,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicListenerV1WhoamiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/listener/v1/chapter-walk/books': {
+      id: '/api/public/listener/v1/chapter-walk/books'
+      path: '/api/public/listener/v1/chapter-walk/books'
+      fullPath: '/api/public/listener/v1/chapter-walk/books'
+      preLoaderRoute: typeof ApiPublicListenerV1ChapterWalkBooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/listener/v1/chapter-walk/lineup': {
+      id: '/api/public/listener/v1/chapter-walk/lineup'
+      path: '/api/public/listener/v1/chapter-walk/lineup'
+      fullPath: '/api/public/listener/v1/chapter-walk/lineup'
+      preLoaderRoute: typeof ApiPublicListenerV1ChapterWalkLineupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/listener/v1/clips/$id': {
       id: '/api/public/listener/v1/clips/$id'
       path: '/$id'
@@ -1119,6 +1294,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAiWorkerV1UploadJobIdAttemptIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/listener/v1/chapter-walk/books/$slug': {
+      id: '/api/public/listener/v1/chapter-walk/books/$slug'
+      path: '/$slug'
+      fullPath: '/api/public/listener/v1/chapter-walk/books/$slug'
+      preLoaderRoute: typeof ApiPublicListenerV1ChapterWalkBooksSlugRouteImport
+      parentRoute: typeof ApiPublicListenerV1ChapterWalkBooksRoute
+    }
+    '/api/public/listener/v1/chapter-walk/chapters/$id': {
+      id: '/api/public/listener/v1/chapter-walk/chapters/$id'
+      path: '/api/public/listener/v1/chapter-walk/chapters/$id'
+      fullPath: '/api/public/listener/v1/chapter-walk/chapters/$id'
+      preLoaderRoute: typeof ApiPublicListenerV1ChapterWalkChaptersIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/listener/v1/episodes/$id/feedback': {
+      id: '/api/public/listener/v1/episodes/$id/feedback'
+      path: '/$id/feedback'
+      fullPath: '/api/public/listener/v1/episodes/$id/feedback'
+      preLoaderRoute: typeof ApiPublicListenerV1EpisodesIdFeedbackRouteImport
+      parentRoute: typeof ApiPublicListenerV1EpisodesRoute
+    }
     '/api/public/listener/v1/episodes/$id/listened': {
       id: '/api/public/listener/v1/episodes/$id/listened'
       path: '/$id/listened'
@@ -1131,6 +1327,13 @@ declare module '@tanstack/react-router' {
       path: '/$id/make-audio'
       fullPath: '/api/public/listener/v1/episodes/$id/make-audio'
       preLoaderRoute: typeof ApiPublicListenerV1EpisodesIdMakeAudioRouteImport
+      parentRoute: typeof ApiPublicListenerV1EpisodesRoute
+    }
+    '/api/public/listener/v1/episodes/$id/remake': {
+      id: '/api/public/listener/v1/episodes/$id/remake'
+      path: '/$id/remake'
+      fullPath: '/api/public/listener/v1/episodes/$id/remake'
+      preLoaderRoute: typeof ApiPublicListenerV1EpisodesIdRemakeRouteImport
       parentRoute: typeof ApiPublicListenerV1EpisodesRoute
     }
     '/api/public/listener/v1/episodes/$id/saved': {
@@ -1146,6 +1349,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/listener/v1/podcasts/feeds/$id'
       preLoaderRoute: typeof ApiPublicListenerV1PodcastsFeedsIdRouteImport
       parentRoute: typeof ApiPublicListenerV1PodcastsFeedsRoute
+    }
+    '/api/public/listener/v1/stations/$id/prepare': {
+      id: '/api/public/listener/v1/stations/$id/prepare'
+      path: '/$id/prepare'
+      fullPath: '/api/public/listener/v1/stations/$id/prepare'
+      preLoaderRoute: typeof ApiPublicListenerV1StationsIdPrepareRouteImport
+      parentRoute: typeof ApiPublicListenerV1StationsRoute
+    }
+    '/api/public/listener/v1/chapter-walk/books/$slug/start': {
+      id: '/api/public/listener/v1/chapter-walk/books/$slug/start'
+      path: '/start'
+      fullPath: '/api/public/listener/v1/chapter-walk/books/$slug/start'
+      preLoaderRoute: typeof ApiPublicListenerV1ChapterWalkBooksSlugStartRouteImport
+      parentRoute: typeof ApiPublicListenerV1ChapterWalkBooksSlugRoute
+    }
+    '/api/public/listener/v1/chapter-walk/chapters/$id/import': {
+      id: '/api/public/listener/v1/chapter-walk/chapters/$id/import'
+      path: '/import'
+      fullPath: '/api/public/listener/v1/chapter-walk/chapters/$id/import'
+      preLoaderRoute: typeof ApiPublicListenerV1ChapterWalkChaptersIdImportRouteImport
+      parentRoute: typeof ApiPublicListenerV1ChapterWalkChaptersIdRoute
     }
     '/api/public/listener/v1/podcasts/episodes/$id/curate': {
       id: '/api/public/listener/v1/podcasts/episodes/$id/curate'
@@ -1238,17 +1462,23 @@ const ApiPublicListenerV1ClipsRouteWithChildren =
   )
 
 interface ApiPublicListenerV1EpisodesRouteChildren {
+  ApiPublicListenerV1EpisodesIdFeedbackRoute: typeof ApiPublicListenerV1EpisodesIdFeedbackRoute
   ApiPublicListenerV1EpisodesIdListenedRoute: typeof ApiPublicListenerV1EpisodesIdListenedRoute
   ApiPublicListenerV1EpisodesIdMakeAudioRoute: typeof ApiPublicListenerV1EpisodesIdMakeAudioRoute
+  ApiPublicListenerV1EpisodesIdRemakeRoute: typeof ApiPublicListenerV1EpisodesIdRemakeRoute
   ApiPublicListenerV1EpisodesIdSavedRoute: typeof ApiPublicListenerV1EpisodesIdSavedRoute
 }
 
 const ApiPublicListenerV1EpisodesRouteChildren: ApiPublicListenerV1EpisodesRouteChildren =
   {
+    ApiPublicListenerV1EpisodesIdFeedbackRoute:
+      ApiPublicListenerV1EpisodesIdFeedbackRoute,
     ApiPublicListenerV1EpisodesIdListenedRoute:
       ApiPublicListenerV1EpisodesIdListenedRoute,
     ApiPublicListenerV1EpisodesIdMakeAudioRoute:
       ApiPublicListenerV1EpisodesIdMakeAudioRoute,
+    ApiPublicListenerV1EpisodesIdRemakeRoute:
+      ApiPublicListenerV1EpisodesIdRemakeRoute,
     ApiPublicListenerV1EpisodesIdSavedRoute:
       ApiPublicListenerV1EpisodesIdSavedRoute,
   }
@@ -1270,6 +1500,51 @@ const ApiPublicListenerV1QueueRouteChildren: ApiPublicListenerV1QueueRouteChildr
 const ApiPublicListenerV1QueueRouteWithChildren =
   ApiPublicListenerV1QueueRoute._addFileChildren(
     ApiPublicListenerV1QueueRouteChildren,
+  )
+
+interface ApiPublicListenerV1StationsRouteChildren {
+  ApiPublicListenerV1StationsIdPrepareRoute: typeof ApiPublicListenerV1StationsIdPrepareRoute
+}
+
+const ApiPublicListenerV1StationsRouteChildren: ApiPublicListenerV1StationsRouteChildren =
+  {
+    ApiPublicListenerV1StationsIdPrepareRoute:
+      ApiPublicListenerV1StationsIdPrepareRoute,
+  }
+
+const ApiPublicListenerV1StationsRouteWithChildren =
+  ApiPublicListenerV1StationsRoute._addFileChildren(
+    ApiPublicListenerV1StationsRouteChildren,
+  )
+
+interface ApiPublicListenerV1ChapterWalkBooksSlugRouteChildren {
+  ApiPublicListenerV1ChapterWalkBooksSlugStartRoute: typeof ApiPublicListenerV1ChapterWalkBooksSlugStartRoute
+}
+
+const ApiPublicListenerV1ChapterWalkBooksSlugRouteChildren: ApiPublicListenerV1ChapterWalkBooksSlugRouteChildren =
+  {
+    ApiPublicListenerV1ChapterWalkBooksSlugStartRoute:
+      ApiPublicListenerV1ChapterWalkBooksSlugStartRoute,
+  }
+
+const ApiPublicListenerV1ChapterWalkBooksSlugRouteWithChildren =
+  ApiPublicListenerV1ChapterWalkBooksSlugRoute._addFileChildren(
+    ApiPublicListenerV1ChapterWalkBooksSlugRouteChildren,
+  )
+
+interface ApiPublicListenerV1ChapterWalkBooksRouteChildren {
+  ApiPublicListenerV1ChapterWalkBooksSlugRoute: typeof ApiPublicListenerV1ChapterWalkBooksSlugRouteWithChildren
+}
+
+const ApiPublicListenerV1ChapterWalkBooksRouteChildren: ApiPublicListenerV1ChapterWalkBooksRouteChildren =
+  {
+    ApiPublicListenerV1ChapterWalkBooksSlugRoute:
+      ApiPublicListenerV1ChapterWalkBooksSlugRouteWithChildren,
+  }
+
+const ApiPublicListenerV1ChapterWalkBooksRouteWithChildren =
+  ApiPublicListenerV1ChapterWalkBooksRoute._addFileChildren(
+    ApiPublicListenerV1ChapterWalkBooksRouteChildren,
   )
 
 interface ApiPublicListenerV1PodcastsFeedsIdRouteChildren {
@@ -1302,6 +1577,21 @@ const ApiPublicListenerV1PodcastsFeedsRouteWithChildren =
     ApiPublicListenerV1PodcastsFeedsRouteChildren,
   )
 
+interface ApiPublicListenerV1ChapterWalkChaptersIdRouteChildren {
+  ApiPublicListenerV1ChapterWalkChaptersIdImportRoute: typeof ApiPublicListenerV1ChapterWalkChaptersIdImportRoute
+}
+
+const ApiPublicListenerV1ChapterWalkChaptersIdRouteChildren: ApiPublicListenerV1ChapterWalkChaptersIdRouteChildren =
+  {
+    ApiPublicListenerV1ChapterWalkChaptersIdImportRoute:
+      ApiPublicListenerV1ChapterWalkChaptersIdImportRoute,
+  }
+
+const ApiPublicListenerV1ChapterWalkChaptersIdRouteWithChildren =
+  ApiPublicListenerV1ChapterWalkChaptersIdRoute._addFileChildren(
+    ApiPublicListenerV1ChapterWalkChaptersIdRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -1322,23 +1612,32 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAiWorkerV1ReleaseRoute: ApiPublicAiWorkerV1ReleaseRoute,
   ApiPublicAiWorkerV1RenewRoute: ApiPublicAiWorkerV1RenewRoute,
   ApiPublicListenerV1ClipsRoute: ApiPublicListenerV1ClipsRouteWithChildren,
+  ApiPublicListenerV1DailyMixRoute: ApiPublicListenerV1DailyMixRoute,
   ApiPublicListenerV1DriveRoute: ApiPublicListenerV1DriveRoute,
   ApiPublicListenerV1EpisodesRoute:
     ApiPublicListenerV1EpisodesRouteWithChildren,
+  ApiPublicListenerV1HomeRoute: ApiPublicListenerV1HomeRoute,
   ApiPublicListenerV1LinkRoute: ApiPublicListenerV1LinkRoute,
   ApiPublicListenerV1PreferencesRoute: ApiPublicListenerV1PreferencesRoute,
   ApiPublicListenerV1ProgressRoute: ApiPublicListenerV1ProgressRoute,
   ApiPublicListenerV1QueueRoute: ApiPublicListenerV1QueueRouteWithChildren,
   ApiPublicListenerV1RecentRoute: ApiPublicListenerV1RecentRoute,
-  ApiPublicListenerV1StationsRoute: ApiPublicListenerV1StationsRoute,
+  ApiPublicListenerV1StationsRoute:
+    ApiPublicListenerV1StationsRouteWithChildren,
   ApiPublicListenerV1VoiceNotesRoute: ApiPublicListenerV1VoiceNotesRoute,
   ApiPublicListenerV1WhoamiRoute: ApiPublicListenerV1WhoamiRoute,
+  ApiPublicListenerV1ChapterWalkBooksRoute:
+    ApiPublicListenerV1ChapterWalkBooksRouteWithChildren,
+  ApiPublicListenerV1ChapterWalkLineupRoute:
+    ApiPublicListenerV1ChapterWalkLineupRoute,
   ApiPublicListenerV1MusicActionRoute: ApiPublicListenerV1MusicActionRoute,
   ApiPublicListenerV1PodcastsFeedsRoute:
     ApiPublicListenerV1PodcastsFeedsRouteWithChildren,
   ApiPublicListenerV1PodcastsInboxRoute: ApiPublicListenerV1PodcastsInboxRoute,
   ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute:
     ApiPublicAiWorkerV1UploadJobIdAttemptIdRoute,
+  ApiPublicListenerV1ChapterWalkChaptersIdRoute:
+    ApiPublicListenerV1ChapterWalkChaptersIdRouteWithChildren,
   ApiPublicListenerV1PodcastsEpisodesIdCurateRoute:
     ApiPublicListenerV1PodcastsEpisodesIdCurateRoute,
 }

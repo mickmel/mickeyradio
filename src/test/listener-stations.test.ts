@@ -41,7 +41,9 @@ describe("Listener station browsing", () => {
     const r = await handleListener(request("stations?user_id=other"), "stations");
     expect(r.status).toBe(200); expect(r.headers.get("Cache-Control")).toBe("private, no-store");
     expect(mock.rpc).toHaveBeenCalledWith("listener_station_counts", { p_device: device });
-    expect(mock.from).not.toHaveBeenCalled();
+    // Preparation is an extra: when it cannot be read, browsing still answers with no status.
+    const body = await r.json() as { stations: { preparation: unknown }[] };
+    expect(body.stations.length).toBeGreaterThan(0); expect(body.stations.every(s => s.preparation === null)).toBe(true);
   });
   it("denies missing, worker, revoked and non-owner credentials before reading aggregates", async () => {
     for (const auth of ["", "bad", `rmw_${"a".repeat(64)}`]) expect((await handleListener(request("stations", auth), "stations")).status).toBe(401);

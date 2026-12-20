@@ -9,9 +9,11 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { dailyMixDay } from "./daily-mix";
+import { remakeEpisodeId } from "./radio-editorial";
 import {
   interestTopics,
   pickQuestions,
+  programStation,
   recallSegment,
   spanishLevelGuide,
   stationEpisodeId,
@@ -186,6 +188,8 @@ export async function prepareStationProgram(
   scheduled = false,
   priority: "now" | "preload" = "now",
   revisionId?: string,
+  // service=true only with the service client and an already verified owner (linked phone).
+  service = false,
 ) {
   if (scheduled || priority === "preload") {
     const profile = await db.from("profiles").select("worker_paused").eq("id", userId).single();
@@ -282,17 +286,40 @@ export async function prepareStationProgram(
     if ((scheduled || priority === "preload") && existing.data?.audio_status === "failed")
       return { episodeId: id, reason: "Recording failed. Use Remake audio to explicitly retry." };
     const remake = !scheduled && priority === "now" && existing.data?.audio_status === "failed";
-    const queued = scheduled
+    const queued = scheduled || service
       ? await db.rpc("worker_enqueue_internal", {
           u: userId,
           eid: id,
-          p_priority: "preload",
+          p_priority: scheduled ? "preload" : priority,
           p_remake: remake,
         })
       : await db.rpc("worker_enqueue", { p_episode: id, p_priority: priority, p_remake: remake });
     if (queued.error) throw new Error("Narration could not be queued.");
   }
   return { episodeId: id, reason: null };
+}
+
+/** The web's and the phone's "Remake content": a separate owner/original/request-stable edition. Null when the episode cannot be rewritten. */
+export async function remakeStationEpisode(
+  db: SupabaseClient<Database>,
+  owner: string,
+  episodeId: string,
+  requestId: string,
+  service = false,
+) {
+  const episode = await db
+    .from("episodes")
+    .select("station_id")
+    .eq("id", episodeId)
+    .eq("user_id", owner)
+    .eq("is_sample", false)
+    .is("publisher", null)
+    .maybeSingle();
+  const station = programStation(episode.data?.station_id);
+  if (episode.error || !station) return null;
+  const id = await remakeEpisodeId(owner, episodeId, requestId);
+  const result = await prepareStationProgram(db, owner, station, false, "now", id, service);
+  return { id, station, result };
 }
 
 // Every station keeps at least one ready (or narrating) item so it can play immediately.

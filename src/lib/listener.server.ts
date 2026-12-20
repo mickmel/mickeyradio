@@ -6,6 +6,7 @@ import { VOICE_NOTE_MAX_BYTES } from "./voice-notes";
 import { queueCursor } from "./playback-handoff";
 import { driveInput } from "./drive";
 import { usesPodcastSpeed } from "./playback-speed";
+import { listenerDifficulty, listenerRating } from "./listener-home";
 import type { Database } from "@/integrations/supabase/types";
 const headers = { "Cache-Control": "private, no-store" };
 export const listenerHeaders = headers;
@@ -55,7 +56,8 @@ export async function listenerEpisodeDtos(db: Awaited<ReturnType<typeof authenti
   const ids = rows.map(e => e.id);
   const progress = await db.from("playback_progress").select("episode_id,position_seconds,completed").eq("user_id", u).in("episode_id", ids);
   const saved = await db.from("saved_episodes").select("episode_id").eq("user_id", u).in("episode_id", ids);
-  if (progress.error || saved.error) throw new ListenerError(503, "Listening state unavailable.");
+  const feedback = await db.from("radio_content_feedback").select("episode_id,dimension,value").eq("user_id", u).in("episode_id", ids);
+  if (progress.error || saved.error || feedback.error) throw new ListenerError(503, "Listening state unavailable.");
   // One storage request, mapped by path rather than response order.
   const paths = [...new Set(rows.flatMap(e => !absoluteHttps(e.audio_url) && e.audio_path ? [e.audio_path] : []))];
   if (paths.some(path => !path.startsWith(`${u}/`))) throw new ListenerError(503, "Audio unavailable.");
@@ -74,7 +76,8 @@ export async function listenerEpisodeDtos(db: Awaited<ReturnType<typeof authenti
     let audio = absoluteHttps(e.audio_url);
     if (!audio && e.audio_path) audio = signedUrls.get(e.audio_path) ?? null;
     const p = progress.data.find(p => p.episode_id === e.id), station = listenerStationMetadata(e.station_id);
-    return { id: e.id, title: e.title, description: e.description, station_id: e.station_id, station_name: station.name, station_artwork_url: station.artwork_url, publisher: e.publisher, playback_speed_kind: usesPodcastSpeed({ stationId: e.station_id, publisher: e.publisher }) ? "podcast" : "other", artwork_url: absoluteHttps(e.artwork_url), duration_seconds: e.duration_seconds, created_at: e.created_at, published_at: e.published_at ?? null, inbox_state: e.publisher ? e.inbox_state ?? null : null, audio_status: listenerAudioStatus(e.audio_status, !!audio), audio_url: audio, position_seconds: Number(p?.position_seconds ?? 0), completed: p?.completed ?? false, saved: saved.data.some(s => s.episode_id === e.id) };
+    const opinion = (dimension: string) => feedback.data.find(f => f.episode_id === e.id && f.dimension === dimension)?.value;
+    return { id: e.id, title: e.title, description: e.description, station_id: e.station_id, station_name: station.name, station_artwork_url: station.artwork_url, publisher: e.publisher, playback_speed_kind: usesPodcastSpeed({ stationId: e.station_id, publisher: e.publisher }) ? "podcast" : "other", artwork_url: absoluteHttps(e.artwork_url), duration_seconds: e.duration_seconds, created_at: e.created_at, published_at: e.published_at ?? null, inbox_state: e.publisher ? e.inbox_state ?? null : null, audio_status: listenerAudioStatus(e.audio_status, !!audio), audio_url: audio, position_seconds: Number(p?.position_seconds ?? 0), completed: p?.completed ?? false, saved: saved.data.some(s => s.episode_id === e.id), rating: listenerRating(opinion("preference")), difficulty: listenerDifficulty(opinion("difficulty")) };
   });
 }
 export function listenerFailure(error: unknown, action: string) {
@@ -129,7 +132,10 @@ export async function handleListener(request: Request, action: ListenerAction, e
     if (action === "stations") {
       const result = await db.rpc("listener_station_counts", { p_device: device.id });
       if (result.error) throw new ListenerError(503, "Stations unavailable.");
-      return Response.json({ ok: true, stations: buildListenerStations(listenerStationCounts.parse(result.data)) }, { headers });
+      // Preparation is extra: station browsing still answers when it cannot be read.
+      const { listenerStationPreparations } = await import("./listener-home.server");
+      const preparation = await listenerStationPreparations(db, u).catch(() => null);
+      return Response.json({ ok: true, stations: buildListenerStations(listenerStationCounts.parse(result.data)).map(s => ({ ...s, preparation: preparation?.get(s.id) ?? null })) }, { headers });
     }
     const drive = action === "drive" ? await (async () => {
       const input = driveInput.parse(await jsonBody(request));

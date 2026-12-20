@@ -52,6 +52,13 @@ describe("Real daily mix", () => {
     expect(row["privacy"]).toBe("personal");
     expect(rpc).toHaveBeenCalledWith("worker_enqueue", expect.objectContaining({ p_priority: "now", p_remake: false }));
   });
+  it("queues at the web button's priority for a verified phone owner without a browser session", async () => {
+    const { db, rpc } = database();
+    const result = await prepareDailyMix(db, "owner", undefined, true);
+    expect(result.episodeIds).toHaveLength(1);
+    expect(rpc).toHaveBeenCalledWith("worker_enqueue_internal", { u: "owner", eid: result.episodeIds[0], p_priority: "now", p_remake: false });
+    expect(rpc.mock.calls.some(([name]) => name === "worker_enqueue")).toBe(false);
+  });
   it("leaves out a failed source without inventing a substitute", async () => {
     const { db, rows } = database();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

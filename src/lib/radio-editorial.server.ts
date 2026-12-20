@@ -1,7 +1,7 @@
 import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { lessonCycle, screenScript } from "./radio-editorial";
+import { lessonCycle, screenScript, type FeedbackValue } from "./radio-editorial";
 import { dailyMixDay } from "./daily-mix";
 import { interestTopics } from "./station-programs";
 export async function learningContext(
@@ -133,4 +133,42 @@ export async function finishGeneration(
 export function requireEditorialPass(script: string, station: string, previous: string[] = []) {
   const issues = screenScript(script, station, previous);
   if (issues.length) throw new EditorialError(issues[0] ?? "editorial");
+}
+
+/** One writer for the web's feedback buttons and the phone. Generated owner editions only; false when the episode cannot take feedback. */
+export async function saveEpisodeFeedback(
+  db: SupabaseClient<Database>,
+  owner: string,
+  episodeId: string,
+  dimension: "preference" | "difficulty",
+  value: FeedbackValue | null,
+) {
+  const episode = await db
+    .from("episodes")
+    .select("id,station_id")
+    .eq("id", episodeId)
+    .eq("user_id", owner)
+    .eq("is_sample", false)
+    .is("publisher", null)
+    .maybeSingle();
+  if (episode.error) throw new Error("Feedback could not be saved.");
+  if (!episode.data) return false;
+  const result =
+    value === null
+      ? await db
+          .from("radio_content_feedback")
+          .delete()
+          .eq("user_id", owner)
+          .eq("episode_id", episode.data.id)
+          .eq("dimension", dimension)
+      : await db.from("radio_content_feedback").upsert({
+          user_id: owner,
+          episode_id: episode.data.id,
+          station_id: episode.data.station_id,
+          dimension,
+          value,
+          updated_at: new Date().toISOString(),
+        });
+  if (result.error) throw new Error("Feedback could not be saved.");
+  return true;
 }

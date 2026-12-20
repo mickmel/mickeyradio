@@ -7,6 +7,12 @@
 - [x] Documented in docs/android-listener-api.md; unit tests, rollback-only live Cloud checks and running-endpoint 401 checks passed.
 - [ ] Real device use needs publishing and the owner's linked phone; live feed subscription from the phone is unverified.
 
+## Android Home, stations and Chapter Walk API
+- [x] Home readiness, Daily Mix build, station preparation with status, feedback, remake and Chapter Walk reads/start/import through the web's helpers.
+- [x] Documented in docs/android-listener-api.md, including what was not exposed (feedback reason, remake instructions).
+- [x] Unit tests for owner isolation, validation, 401, 409 and status rules; every new route answers 401 without a credential.
+- [ ] Real device use needs publishing and the owner's linked phone; no real edition, mix or Chapter Walk import was started through the new routes.
+
 ## Spotify upcoming-song contract
 - [x] Add actual first-three Spotify queue songs and pass-through shuffle status to shared Android/web playback.
 - [x] Disable shuffle best-effort before radio starts or transfers, without changing ordinary playback commands.

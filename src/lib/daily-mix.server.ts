@@ -9,7 +9,8 @@ function errorCode(error: unknown) {
 }
 
 // One combined episode per day: calendar, weather, then news, narrated as a single file.
-export async function prepareDailyMix(db: SupabaseClient<Database>, userId: string, scheduled?: { day: string }) {
+// service=true only with the service client and an already verified owner (linked phone): same priority as the web button.
+export async function prepareDailyMix(db: SupabaseClient<Database>, userId: string, scheduled?: { day: string }, service = false) {
   const day = scheduled?.day ?? dailyMixDay();
   const warnings: string[] = [];
   await requireSourceOwner(db, userId);
@@ -48,8 +49,8 @@ export async function prepareDailyMix(db: SupabaseClient<Database>, userId: stri
     stage = "enqueue-audio";
     if (!existing.data?.audio_path && !existing.data?.audio_url) {
       const remake = existing.data?.audio_status === "failed";
-      const queued = scheduled
-        ? await db.rpc("worker_enqueue_internal", { u: userId, eid: id, p_priority: "preload", p_remake: remake })
+      const queued = scheduled || service
+        ? await db.rpc("worker_enqueue_internal", { u: userId, eid: id, p_priority: scheduled ? "preload" : "now", p_remake: remake })
         : await db.rpc("worker_enqueue", { p_episode: id, p_priority: "now", p_remake: remake });
       if (queued.error) throw queued.error;
     }

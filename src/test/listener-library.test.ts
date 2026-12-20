@@ -23,7 +23,7 @@ function respond(c: Call) {
     if (c.table === "listening_states" && c.op === "update" && state) state = { ...state, ...(c.payload as object) };
     return { data: null, error: null };
   }
-  const rows = c.table === "episodes" ? match(episodes) : c.table === "playback_progress" ? match(progress) : c.table === "saved_episodes" ? match(saved) : c.table === "listening_states" ? state : { playback_speed: 1.3, podcast_playback_speed: 1.5 };
+  const rows = c.table === "episodes" ? match(episodes) : c.table === "playback_progress" ? match(progress) : c.table === "saved_episodes" ? match(saved) : c.table === "radio_content_feedback" ? [] : c.table === "listening_states" ? state : { playback_speed: 1.3, podcast_playback_speed: 1.5 };
   return { data: c.single && Array.isArray(rows) ? rows[0] ?? null : rows, error: null };
 }
 function from(table: string) {

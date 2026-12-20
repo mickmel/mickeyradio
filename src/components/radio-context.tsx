@@ -16,7 +16,7 @@ import { localAudioUrl, type DownloadStatus } from "@/lib/audio-downloads";
 import { prependProgram } from "@/lib/listening-queue";
 import { playbackSaveLane, sourcePosition } from "@/lib/playback-handoff";
 import { usesPodcastSpeed } from "@/lib/playback-speed";
-import { playChapterWalkBook } from "@/lib/chapter-walk.functions";
+import { playChapterWalkBook, rememberChapterWalkBook } from "@/lib/chapter-walk.functions";
 import { adjacentBookChapter, type ChapterWalkBookInput, type ChapterWalkBookSession } from "@/lib/chapter-walk-book";
 import { resumeLastListening, beforeSpokenPlayback } from "@/lib/music-playback-coordination";
 
@@ -108,6 +108,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const bookRequest = useRef(0);
   const bookBusy = useRef(false);
   const bookStart = useServerFn(playChapterWalkBook);
+  const bookRemember = useServerFn(rememberChapterWalkBook);
   function clearBook() {
     bookRequest.current++; bookRef.current = null; bookBusy.current = false; setBookSession(null); setBookLoading(false); setBookError(null);
   }
@@ -125,10 +126,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       playAt(result.episode, 0);
       bookRef.current = result.session; setBookSession(result.session);
       // Only an accepted start changes the bookmark; a cancelled preload cannot move it.
-      void supabase.from("chapter_walk_book_positions").upsert({ user_id: user.id, book_slug: result.session.slug, chapter_number: result.session.chapter, mode: result.session.mode, updated_at: new Date().toISOString() }, { onConflict: "user_id,book_slug" }).then(saved => {
-        if (saved.error) toast.error("Your chapter could not be remembered. Try Continue again when connected.");
-        else void queryClient.invalidateQueries({ queryKey: ["chapter-walk-book-positions"] });
-      });
+      void bookRemember({ data: { slug: result.session.slug, chapter: result.session.chapter, mode: result.session.mode } })
+        .then(() => { void queryClient.invalidateQueries({ queryKey: ["chapter-walk-book-positions"] }); })
+        .catch(() => { toast.error("Your chapter could not be remembered. Try Continue again when connected."); });
       void queryClient.invalidateQueries({ queryKey: ["radio-account"] });
     } catch (error) {
       if (request !== bookRequest.current) return;
