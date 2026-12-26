@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { startLiveMusic, refreshLiveMusic, applyLiveFeedback, readLiveMusic, settleLiveRebuilds } from "@/lib/music-live.server";
+import { startLiveMusic, refreshLiveMusic, applyLiveFeedback, readLiveMusic } from "@/lib/music-live.server";
 import { generateMusic, syncMusic, controlMusic, rememberMusicSource, readMusicPreferences } from "@/lib/music.server";
 import { spotifyCall, MusicError } from "@/lib/music-spotify.server";
 import { musicConfigSchema } from "@/lib/music";
@@ -16,18 +16,22 @@ const mappingId = "00000000-0000-4000-8000-000000000005";
 const claimId = "00000000-0000-4000-8000-000000000006";
 const spotifyId = "a".repeat(22);
 const selected = { id: candidateId, title: "Fixture song", artist: "Fixture artist", category: "favorite" as const, reason: "Explicit favorite", relaxed: [], duration_ms: 180000, duration_source: "spotify" as const };
-function fixture() {
+function fixture(tracks = [selected]) {
   const mapping: Record<string, unknown> = { id: mappingId, user_id: owner, station_id: station, mix_id: mixId, spotify_playlist_id: "fixture-playlist", sync_status: "ready", radio_enabled: true, radio_revision: 0, radio_applied_revision: 0, radio_claim_id: claimId, radio_tail_track: null, radio_error: null };
+  const candidates = [selected, { ...selected, id: "00000000-0000-4000-8000-000000000007", title: "Another favorite" }].map(t => ({ ...t, user_id: owner, spotify_id: t.id === candidateId ? spotifyId : "b".repeat(22), album: "", genres: [], moods: [], decade: null, loved: false, excluded: false, snoozed_until: null, explicit_content: false, spotify_explicit: false, source: "user_input", source_id: null, resolution_status: "matched", resolved_at: "2020-01-01T00:00:00Z", selected_count: 0, last_selected_at: null }));
   const eq = vi.fn();
-  const rpc = vi.fn(async (name: string) => {
+  const rpc = vi.fn(async (name: string, args?: Record<string, unknown>) => {
     if (name === "music_radio_claim") { if (mapping["sync_status"] !== "ready") return { data: null, error: null }; mapping["sync_status"] = "syncing"; return { data: { ...mapping }, error: null }; }
+    if (name === "music_radio_dirty") mapping["radio_revision"] = Number(mapping["radio_revision"]) + 1;
+    if (name === "music_apply_feedback" && args?.["p_action"] === "down") candidates[0]!.excluded = true;
+    if (name === "music_save_mix") return { data: mixId, error: null };
     return { data: null, error: null };
   });
   const db = { rpc, from: (table: string) => {
-    const row: Record<string, unknown> = table === "music_playlist_mappings" ? mapping : table === "music_candidates" ? { id: candidateId, user_id: owner, spotify_id: spotifyId } : table === "music_mixes" ? { id: mixId, user_id: owner, tracks: [selected] } : { id: station, user_id: owner };
+    const row: Record<string, unknown> = table === "music_playlist_mappings" ? mapping : table === "music_candidates" ? candidates[0]! : table === "music_mixes" ? { id: mixId, user_id: owner, tracks } : { id: station, user_id: owner, config: musicConfigSchema.parse({}) };
     const filters: [string, unknown][] = []; let changes: Record<string, unknown> | null = null;
     const run = async () => { const matches = filters.every(([key, value]) => row[key] === value); if (matches && changes) Object.assign(row, changes); return { data: matches ? row : null, error: null }; };
-    const q = { select: () => q, eq: (key: string, value: unknown) => { eq(key, value); filters.push([key, value]); return q; }, limit: () => q, upsert: () => q, update: (fields: Record<string, unknown>) => { changes = fields; return q; }, single: run, maybeSingle: run, then: (resolve: (value: unknown) => unknown) => run().then(resolve) };
+    const q = { order: () => q, in: () => q, select: () => q, eq: (key: string, value: unknown) => { eq(key, value); filters.push([key, value]); return q; }, limit: () => q, upsert: () => q, update: (fields: Record<string, unknown>) => { changes = fields; return q; }, single: run, maybeSingle: run, then: (resolve: (value: unknown) => unknown) => table === "music_candidates" ? Promise.resolve({ data: candidates, error: null }).then(resolve) : run().then(resolve) };
     return q;
   } };
   return { db, rpc, mapping, eq };
@@ -81,14 +85,15 @@ describe("one-step evolving music", () => {
     expect(spotifyCall).toHaveBeenNthCalledWith(2, owner, "/me/player/shuffle?state=false&device_id=new-device", { method: "PUT" });
     expect(spotifyCall).toHaveBeenNthCalledWith(3, owner, "/me/player", { method: "PUT", body: JSON.stringify({ device_ids: ["new-device"], play: true }) });
   });
-  it("likes rebuild future choices without any Play, Seek or Next command", async () => {
+  it.each(["up", "unlike", "down", "love", "snooze", "exclude", "restore", "familiar", "discovery"])("%s feedback saves without generating or rewriting a playlist", async action => {
     const f = fixture(); mocks.admin = f.db;
-    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "up", days: 30 })).toMatchObject({ saved: true, radio_status: "updating" });
-    await settleLiveRebuilds();
-    expect(generateMusic).toHaveBeenCalledWith(f.db, owner, expect.objectContaining({ current_spotify_id: spotifyId, ready_only: true }));
-    expect(syncMusic).toHaveBeenCalledWith(f.db, owner, expect.objectContaining({ claimed: { id: mappingId, claim_id: claimId } }));
-    expect(controlMusic).not.toHaveBeenCalled();
-    expect(spotifyCall).toHaveBeenCalledExactlyOnceWith(owner, "/me/player");
+    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action, days: 30 })).toEqual({ saved: true, radio_status: "saved" });
+    expect(f.rpc).toHaveBeenCalledWith("music_apply_feedback", { p_user: owner, p_candidate: candidateId, p_action: action, p_days: 30 });
+    expect(f.rpc).toHaveBeenCalledWith("music_radio_dirty", { p_user: owner });
+    expect(f.rpc).not.toHaveBeenCalledWith("music_radio_claim", expect.anything());
+    expect(generateMusic).not.toHaveBeenCalled();
+    expect(syncMusic).not.toHaveBeenCalled();
+    expect(f.mapping["sync_status"]).toBe("ready");
   });
   it("can skip a disliked current song only on this app's active playlist and device", async () => {
     const f = fixture(); mocks.admin = f.db;
@@ -105,9 +110,8 @@ describe("one-step evolving music", () => {
     const f = fixture(); mocks.admin = f.db;
     vi.mocked(spotifyCall).mockResolvedValue({ context: { uri: "spotify:playlist:unrelated" }, item: { id: spotifyId }, is_playing: true });
     await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "down", days: 30 });
-    await settleLiveRebuilds();
     expect(controlMusic).not.toHaveBeenCalled();
-    expect(generateMusic).toHaveBeenCalledWith(f.db, owner, { station_id: station, ready_only: true });
+    expect(generateMusic).not.toHaveBeenCalled();
   });
   it("does not turn Skip into a preference or live rebuild", async () => {
     const f = fixture(); mocks.admin = f.db;
@@ -118,8 +122,8 @@ describe("one-step evolving music", () => {
   it("preserves uncertain delivery and saved feedback without replaying mutations", async () => {
     const f = fixture(); mocks.admin = f.db;
     vi.mocked(syncMusic).mockImplementation(async () => { f.mapping["sync_status"] = "uncertain"; throw new MusicError(503, "provider_uncertain", "Unconfirmed fixture"); });
-    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "up", days: 30 })).toMatchObject({ saved: true, radio_status: "updating" });
-    await settleLiveRebuilds();
+    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "up", days: 30 })).toMatchObject({ saved: true, radio_status: "saved" });
+    expect(await refreshLiveMusic(f.db as never, owner)).toEqual({ status: "needs_attention" });
     expect(f.mapping["sync_status"]).toBe("uncertain");
     expect(await refreshLiveMusic(f.db as never, owner)).toEqual({ status: "inactive_or_busy" });
     expect(syncMusic).toHaveBeenCalledTimes(1);
@@ -132,24 +136,48 @@ describe("one-step evolving music", () => {
     expect((await readLiveMusic(owner, spotifyId, "spotify:playlist:fixture-playlist", true)).should_refresh).toBe(false);
     expect(f.eq).toHaveBeenCalledWith("user_id", owner);
   });
-  it("responds to feedback before the playlist rebuild finishes", async () => {
-    const f = fixture(); mocks.admin = f.db;
-    let release!: () => void;
-    vi.mocked(syncMusic).mockImplementation(() => new Promise((resolve) => { release = () => resolve({ playlist_id: "fixture-playlist", url: "", tracks: 1 }); }));
-    for (const action of ["up", "unlike"]) {
-      f.mapping["sync_status"] = "ready";
-      expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action, days: 30 })).toEqual({ saved: true, radio_status: "updating" });
-      await vi.waitFor(() => expect(syncMusic).toHaveBeenCalled());
-      expect(f.mapping["sync_status"]).toBe("syncing");
-      release(); await settleLiveRebuilds(); vi.mocked(syncMusic).mockClear();
-    }
+  it("does not refresh mid-lineup after feedback, but refreshes near the end", async () => {
+    const f = fixture(Array.from({ length: 6 }, (_, i) => ({ ...selected, id: i === 0 ? candidateId : `00000000-0000-4000-8000-${String(i + 10).padStart(12, "0")}` }))); mocks.admin = f.db;
+    await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "up", days: 30 });
+    expect(f.mapping["radio_revision"]).toBe(1);
+    expect((await readLiveMusic(owner, spotifyId, "spotify:playlist:fixture-playlist", true)).should_refresh).toBe(false);
+    const late = fixture(); mocks.admin = late.db;
+    await applyLiveFeedback(late.db as never, owner, { id: candidateId, action: "up", days: 30 });
+    expect((await readLiveMusic(owner, spotifyId, "spotify:playlist:fixture-playlist", true)).should_refresh).toBe(true);
+    late.mapping["sync_status"] = "syncing";
+    expect((await readLiveMusic(owner, spotifyId, "spotify:playlist:fixture-playlist", true)).should_refresh).toBe(false);
   });
-  it("sends Next for a disliked current song before the rebuild starts", async () => {
+  it("claims a near-end refresh even without new feedback", async () => {
     const f = fixture(); mocks.admin = f.db;
-    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "down", days: 30 })).toEqual({ saved: true, radio_status: "updating" });
+    expect(f.mapping["radio_revision"]).toBe(f.mapping["radio_applied_revision"]);
+    expect((await readLiveMusic(owner, spotifyId, "spotify:playlist:fixture-playlist", true)).should_refresh).toBe(true);
+    expect(await refreshLiveMusic(f.db as never, owner)).toEqual({ status: "updated", mix_id: mixId });
+    expect(syncMusic).toHaveBeenCalledOnce();
+  });
+  it("the next explicit rebuild excludes the disliked song using saved feedback", async () => {
+    const f = fixture(); mocks.admin = f.db;
+    await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "down", days: 30 });
     expect(controlMusic).toHaveBeenCalledExactlyOnceWith(f.db, owner, { command: "next", device_id: "fixture-device" });
-    await settleLiveRebuilds();
-    expect(vi.mocked(controlMusic).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(generateMusic).mock.invocationCallOrder[0]!);
-    expect(f.rpc.mock.calls.findIndex(([n]) => n === "music_radio_claim")).toBeGreaterThan(-1);
+    expect(syncMusic).not.toHaveBeenCalled();
+    const actual = await vi.importActual<typeof import("@/lib/music.server")>("@/lib/music.server");
+    vi.mocked(generateMusic).mockImplementation(actual.generateMusic);
+    expect(await refreshLiveMusic(f.db as never, owner)).toEqual({ status: "updated", mix_id: mixId });
+    const rebuilt = await vi.mocked(generateMusic).mock.results[0]!.value;
+    expect(rebuilt.tracks.map((t: { id: string }) => t.id)).toEqual(["00000000-0000-4000-8000-000000000007"]);
+    expect(syncMusic).toHaveBeenCalledOnce();
+    expect(controlMusic).toHaveBeenCalledTimes(1);
+  });
+  it("preserves skip_unconfirmed after a failed skip without rebuilding", async () => {
+    const f = fixture(); mocks.admin = f.db;
+    vi.mocked(controlMusic).mockRejectedValue(new Error("Skip unavailable"));
+    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "down", days: 30 })).toEqual({ saved: true, radio_status: "skip_unconfirmed" });
+    expect(controlMusic).toHaveBeenCalledTimes(1);
+    expect(syncMusic).not.toHaveBeenCalled();
+  });
+  it("preserves needs_attention after bookkeeping fails without rebuilding", async () => {
+    const f = fixture(); mocks.admin = f.db;
+    f.rpc.mockImplementation(async name => ({ data: null, error: name === "music_radio_dirty" ? { message: "Unavailable" } : null }) as never);
+    expect(await applyLiveFeedback(f.db as never, owner, { id: candidateId, action: "up", days: 30 })).toEqual({ saved: true, radio_status: "needs_attention" });
+    expect(syncMusic).not.toHaveBeenCalled();
   });
 });

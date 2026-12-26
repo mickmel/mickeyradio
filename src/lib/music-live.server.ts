@@ -102,7 +102,7 @@ export async function readLiveMusic(owner: string, spotifyId: string | null, con
   const sameContext = context === `spotify:playlist:${mapping.spotify_playlist_id}`;
   const nearEnd = playing && sameContext && index >= 0 && tracks.length - index <= 3 && spotifyId !== mapping.radio_tail_track;
   return { enabled: true, mix_id: mapping.mix_id, candidate_id, liked, playlist_url: mapping.spotify_playlist_id ? `https://open.spotify.com/playlist/${mapping.spotify_playlist_id}` : null, status: mapping.sync_status, error: mapping.radio_error, tracks,
-    should_refresh: mapping.sync_status === "ready" && (mapping.radio_revision > mapping.radio_applied_revision || nearEnd) };
+    should_refresh: mapping.sync_status === "ready" && nearEnd };
 }
 
 export async function refreshLiveMusic(db: MusicDB, owner: string) {
@@ -115,7 +115,7 @@ export async function refreshLiveMusic(db: MusicDB, owner: string) {
     const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), item: z.object({ id: z.string() }).nullable().optional(), is_playing: z.boolean() }).nullable().parse(await spotifyCall(owner, "/me/player"));
     const current = state?.context?.uri === `spotify:playlist:${mapping.spotify_playlist_id}` ? state.item?.id : undefined;
     const mix = await generateMusic(db, owner, { station_id: mapping.station_id, ready_only: true, ...(current ? { current_spotify_id: current } : {}) });
-    // Playlist contents only: never send Play/Resume/Seek for a feedback-driven rebuild.
+    // Playlist contents only: never send Play/Resume/Seek when refreshing the lineup.
     await syncMusic(db, owner, { mix_id: mix.id, separate: false, claimed: { id: mapping.id, claim_id: mapping.radio_claim_id } });
     await admin.from("music_playlist_mappings").update({ radio_tail_track: current ?? null }).eq("user_id", owner).eq("id", mapping.id).eq("mix_id", mix.id);
     return { status: "updated", mix_id: mix.id };
@@ -126,17 +126,6 @@ export async function refreshLiveMusic(db: MusicDB, owner: string) {
   }
 }
 
-// Feedback rebuilds run after the response; the music_radio_claim inside refreshLiveMusic prevents overlap.
-const pendingRebuilds = new Set<Promise<unknown>>();
-async function inBackground(work: Promise<unknown>) {
-  const tracked = work.catch(() => { console.error("Live Supermix rebuild unavailable"); }).finally(() => pendingRebuilds.delete(tracked));
-  pendingRebuilds.add(tracked);
-  const runtimeBuiltin = "cloudflare:workers";
-  try { (await import(/* @vite-ignore */ runtimeBuiltin) as typeof import("cloudflare:workers")).waitUntil(tracked); } catch { /* Node development keeps the promise alive itself. */ }
-}
-/** Test helper: wait for background rebuilds started by feedback. */
-export async function settleLiveRebuilds() { while (pendingRebuilds.size) await Promise.all([...pendingRebuilds]); }
-
 export async function applyLiveFeedback(db: MusicDB, owner: string, input: { id: string; action: string; days: number }) {
   const saved = await db.rpc("music_apply_feedback", { p_user: owner, p_candidate: input.id, p_action: input.action, p_days: input.days });
   if (saved.error) throw new MusicError(503, "feedback_failed", "Music preference could not be saved.");
@@ -144,7 +133,7 @@ export async function applyLiveFeedback(db: MusicDB, owner: string, input: { id:
   try {
     const dirty = await db.rpc("music_radio_dirty", { p_user: owner });
     if (dirty.error) return { saved: true, radio_status: "needs_attention" };
-    let status = "updating";
+    let status = "saved";
     if (["down", "exclude", "snooze"].includes(input.action) && (await readMusicPreferences(db, owner)).skip_disliked) {
       const state = z.object({ context: z.object({ uri: z.string() }).nullable().optional(), item: z.object({ id: z.string(), name: z.string().optional(), artists: z.array(z.object({ name: z.string() })).optional() }).nullable().optional(), is_playing: z.boolean(), device: z.object({ id: z.string().nullable() }).optional() }).nullable().parse(await spotifyCall(owner, "/me/player"));
       const radio = await readLiveMusic(owner, state?.item?.id ?? null, state?.context?.uri ?? null, false, state?.item?.name ? { name: state.item.name, artist: state.item.artists?.[0]?.name ?? "" } : null);
@@ -155,7 +144,6 @@ export async function applyLiveFeedback(db: MusicDB, owner: string, input: { id:
         catch { status = "skip_unconfirmed"; }
       }
     }
-    await inBackground(refreshLiveMusic(db, owner));
     return { saved: true, radio_status: status };
   } catch { return { saved: true, radio_status: "needs_attention" }; }
 }

@@ -64,7 +64,7 @@
 
 ## One-step adaptive Supermix
 - [x] Play my Supermix delivers to Spotify automatically; no manual playlist sync.
-- [x] Likes, dislikes and preference changes reshape upcoming songs without restarting the current one; dislikes skip immediately (owner confirmed).
+- [x] Feedback saves for the next lineup without rewriting playback; preference saves still refresh and dislikes skip immediately.
 - [x] 389 tests passed, 18 optional skipped; fixture desktop/mobile Play and feedback checks passed.
 - [ ] Real Spotify playback awaits owner reconnect and listening on a device.
 
@@ -108,3 +108,9 @@
 - [x] Limit provider-block pauses to the edition day; each next day automatically gets a fresh attempt, preserving same-day safety and explicit worker pause.
 - [x] Rollback-only Cloud tests passed across four consecutive blocked days, including same-day pause, single-flight, interrupted-work preservation and owner protections.
 - [x] All 22 existing preparation tests passed, including live Cloud single-flight and anonymous denial checks.
+
+## Stable live Supermix feedback
+- [x] Remove feedback rebuilds and revision-only automatic refresh; retain skips and explicit/preference/start refresh paths.
+- [x] Feedback, near-end eligibility, next-build exclusions and unchanged ready-only Cloud claim verified; Android contract updated.
+- [x] All 172 music tests passed; app validation passed.
+- [ ] Real Spotify/car playback check awaits publishing and the owner’s device.

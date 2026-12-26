@@ -605,6 +605,11 @@ Body `{ "name" (1–100), "description"? (≤500), "config": <full preferences c
 ### POST /music/initialize
 No body. Creates the web's starter stations that do not exist yet; never overwrites. Returns `{ "created": true, "stations": [ <station> ] }`. Safe to retry.
 
+### POST /music/feedback
+Body `{ "id": "<candidate uuid>", "action": "up"|"unlike"|"down"|"love"|"snooze"|"exclude"|"restore"|"familiar"|"discovery"|"skip", "days"?: 1–365 }` (default 30). Saves feedback and marks the live radio revision dirty, but never rebuilds or rewrites the playing Spotify playlist. Returns `{ "saved": true, "radio_status": "saved"|"skip_unconfirmed"|"needs_attention" }`; `skip` alone returns `"unchanged"` and does not mark the revision dirty. With `skip_disliked` enabled, down/exclude/snooze sends exactly one Next only if that song is currently playing in the active Supermix context. `skip_unconfirmed` means that skip could not be confirmed; `needs_attention` means feedback was saved but subsequent radio bookkeeping or playback checks failed.
+
+The shared playback response's `radio.should_refresh` is true only when sync status is `ready` and the existing near-end rule holds: playing in the active Supermix context, current song in the final three lineup tracks, and not already refreshed at that tail song. New feedback revisions alone never trigger it. Saved feedback applies when the next lineup is built: near the end, on a fresh start, on explicit refresh, or when preferences are saved. Refresh claims allow ready lineups even with no new feedback.
+
 ### POST /music/radio/refresh
 No body. The web's live-lineup refresh. `{ "status": "updated"|"inactive_or_busy"|"needs_attention", "upcoming": <selection>|null }`. `inactive_or_busy` (My Supermix is not live, or another update is running) is a 200, as on the web; `upcoming` is then the newest saved selection.
 
