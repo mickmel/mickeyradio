@@ -38,7 +38,7 @@ use the editor.
 - Use actual audio duration for queues and speed-adjusted budgets.
 - PWA support is manifest-only in this milestone; do not add offline workers without the guarded PWA workflow.
 
-- Manual public podcasts use the fixed rss2json reader, bounded validated metadata, and owner/feed/GUID deduplication; never server-fetch arbitrary feed or enclosure hosts. Why: avoid SSRF.
+- Owner RSS reads validate every redirect, stream bounded items, then fall back to rss2json; preserve subscription/GUID identity and never fetch enclosures during ingestion. Why: reliable private-host-safe refresh.
 - Personal source access uses the singleton source_owner role, initially claimed only after confirmed app identity matches the connected mailbox; it then stays pinned to that user ID to prevent visitor access.
 - Content source helpers live in content-sources.server.ts behind authenticated functions; bounded reads create private Cloud drafts, with narration separate and source privacy enforced server-side.
 - Shared Telegram delivery uses a signed forwarding route, single-use owner pairing and update-ID deduplication; never replace another app's bot webhook.

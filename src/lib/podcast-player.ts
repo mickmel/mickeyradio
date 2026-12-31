@@ -19,6 +19,10 @@ export const refreshFeedInput = feedIdInput.extend({ readerResponse: readerSnaps
 export const podcastActionInput = z.object({ id: z.string().uuid(), action: z.enum(["new", "queued", "archived"]) });
 export const inboxInput = z.object({ state: z.enum(["new", "queued", "archived"]), page: z.number().int().min(0).max(10000).default(0) });
 export function podcastSourceGuid(url: string, guid: string) { return `podcast:${JSON.stringify([publicPodcastUrl(url), guid])}`; }
+export function podcastCheckStale(lastChecked: string | null, now = Date.now()) {
+  const time = lastChecked ? Date.parse(lastChecked) : NaN;
+  return !Number.isFinite(time) || now - time > 2 * 86400000;
+}
 function safeUrl(value: unknown) { try { return typeof value === "string" ? publicPodcastUrl(value) : null; } catch { return null; } }
 const feedResponse = z.object({ status: z.literal("ok"), feed: z.object({ title: z.string().min(1).max(500), image: z.string().optional() }), items: z.array(z.unknown()).max(100) });
 const item = z.object({ title: z.string().min(1).max(1000), guid: z.string().optional(), link: z.string().optional(), pubDate: z.string().optional(), description: z.string().optional(), thumbnail: z.string().optional(), enclosure: z.object({ link: z.string(), type: z.string().optional(), duration: z.union([z.string(), z.number()]).optional() }) });

@@ -3,10 +3,15 @@ import type { Database } from "@/integrations/supabase/types";
 import { boundedText } from "./content-sources.server";
 import { fetchSourceResponse } from "./source-fetch.server";
 import { parsePodcastResponse, parsePodcastReaderSnapshot, publicPodcastUrl, podcastSourceGuid } from "./podcast-player";
+import { readDirectPodcast, PodcastRssFailure } from "./podcast-rss.server";
 
-export class PodcastReaderUnavailable extends Error {}
+export class PodcastReaderUnavailable extends Error {
+  constructor(message: string, public readonly reason = "reader_request") { super(message); }
+}
 /** The feed was read but holds nothing MickeyRadio can play. */
-export class PodcastFeedInvalid extends Error {}
+export class PodcastFeedInvalid extends Error {
+  constructor(message: string, public readonly reason = "reader_parse") { super(message); }
+}
 export class PodcastNotFound extends Error {}
 type Db = SupabaseClient<Database>;
 
@@ -59,23 +64,29 @@ export async function readPodcastForImport(url: string, snapshot?: string) {
 }
 
 export async function readPublicPodcast(url: string) {
-  // Only contact this fixed public reader. Never server-fetch user-supplied hosts,
-  // so DNS rebinding and redirects cannot reach MickeyRadio's private network.
+  publicPodcastUrl(url);
+  let directReason = "direct_request";
+  try { return await readDirectPodcast(url); }
+  catch (error) {
+    if (error instanceof PodcastRssFailure) directReason = error.reason;
+    console.warn("Podcast direct reader unavailable", { stage: directReason.split(":")[0], ...(error instanceof PodcastRssFailure && error.status !== undefined ? { status: error.status } : {}) });
+  }
+  // Fixed-reader fallback; subscription identity stays the original URL.
   const endpoint = new URL("https://api.rss2json.com/v1/api.json");
   endpoint.searchParams.set("rss_url", publicPodcastUrl(url));
   let response: Response;
   try { response = await fetchSourceResponse(endpoint, { signal: AbortSignal.timeout(20000) }); }
   catch {
     console.warn("Podcast reader unavailable", { stage: "request" });
-    throw new PodcastReaderUnavailable("The public feed reader could not retrieve this podcast. Try again later.");
+    throw new PodcastReaderUnavailable("The public feed reader could not retrieve this podcast. Try again later.", `${directReason};reader_request`);
   }
   if (!response.ok) {
     console.warn("Podcast reader unavailable", { stage: "response", status: response.status });
     await response.body?.cancel();
-    throw new PodcastReaderUnavailable("The public feed reader could not retrieve this podcast. Try again later.");
+    throw new PodcastReaderUnavailable("The public feed reader could not retrieve this podcast. Try again later.", `${directReason};reader_response:${response.status}`);
   }
   try { return parsePodcastResponse(JSON.parse(await boundedText(response, 3000000))); }
-  catch { throw new PodcastFeedInvalid("No supported public podcast feed was returned. Check the RSS address and try again."); }
+  catch { throw new PodcastFeedInvalid("No supported public podcast feed was returned. Check the RSS address and try again.", `${directReason};reader_parse`); }
 }
 export async function syncPodcastFeed(db: SupabaseClient<Database>, userId: string, feed: { id: string; url: string }, parsed?: Awaited<ReturnType<typeof readPublicPodcast>>) {
   const content = parsed ?? await readPublicPodcast(feed.url);

@@ -1083,6 +1083,7 @@ export type Database = {
           day: string
           dispatch_attempts: number
           expires_at: string
+          failure_reason: string | null
           finished_at: string | null
           id: string
           lease: string | null
@@ -1096,6 +1097,7 @@ export type Database = {
           day: string
           dispatch_attempts?: number
           expires_at?: string
+          failure_reason?: string | null
           finished_at?: string | null
           id?: string
           lease?: string | null
@@ -1108,6 +1110,7 @@ export type Database = {
           day?: string
           dispatch_attempts?: number
           expires_at?: string
+          failure_reason?: string | null
           finished_at?: string | null
           id?: string
           lease?: string | null
@@ -1564,6 +1567,10 @@ export type Database = {
       }
       finish_podcast_refresh: {
         Args: { p_id: string; p_lease: string; p_ok: boolean }
+        Returns: boolean
+      }
+      finish_podcast_refresh_with_reason: {
+        Args: { p_id: string; p_lease: string; p_ok: boolean; p_reason: string }
         Returns: boolean
       }
       is_radio_owner: { Args: Record<PropertyKey, never>; Returns: boolean }

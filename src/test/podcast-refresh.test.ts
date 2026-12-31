@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { podcastRefreshWindow } from "@/lib/podcast-refresh";
 import { launchDailyPodcastRefresh, claimPodcastRefresh, finishPodcastRefresh } from "@/lib/podcast-refresh.server";
 import { syncPodcastFeed } from "@/lib/podcast-player.server";
-vi.mock("@/lib/podcast-player.server", () => ({ syncPodcastFeed: vi.fn() }));
+vi.mock("@/lib/podcast-player.server", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/podcast-player.server")>(), syncPodcastFeed: vi.fn() }));
 
 function database(data: unknown) {
   const rpc = vi.fn().mockResolvedValue({ data, error: null });
@@ -42,12 +42,12 @@ describe("Daily Eastern podcast checks", () => {
     const task = { id: "task", lease: "lease", owner_id: "pinned-owner", feed_id: "feed", feed_url: "https://example.com/feed" };
     expect(await finishPodcastRefresh(db, task)).toEqual({ ok: true });
     expect(syncPodcastFeed).toHaveBeenLastCalledWith(db, "pinned-owner", { id: "feed", url: "https://example.com/feed" });
-    expect(rpc).toHaveBeenCalledWith("finish_podcast_refresh", { p_id: "task", p_lease: "lease", p_ok: true });
+    expect(rpc).toHaveBeenCalledWith("finish_podcast_refresh_with_reason", { p_id: "task", p_lease: "lease", p_ok: true, p_reason: "" });
   });
   it("records a failed check without altering the queue or treating failure as success", async () => {
     const { db, rpc } = database(true);
     vi.mocked(syncPodcastFeed).mockRejectedValueOnce(new Error("Provider unavailable"));
     expect(await finishPodcastRefresh(db, { id: "task", lease: "lease", owner_id: "owner", feed_id: "feed", feed_url: "https://example.com/feed" })).toEqual({ ok: false });
-    expect(rpc).toHaveBeenCalledWith("finish_podcast_refresh", { p_id: "task", p_lease: "lease", p_ok: false });
+    expect(rpc).toHaveBeenCalledWith("finish_podcast_refresh_with_reason", { p_id: "task", p_lease: "lease", p_ok: false, p_reason: "unknown" });
   });
 });

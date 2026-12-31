@@ -333,7 +333,7 @@ Response 200: `{ "ok": true, "feeds": [{ "id": "<uuid>", "title": "…", "url": 
 
 Request: `{ "url": "https://example.com/feed.xml" }`. Response 200: `{ "ok": true, "feed": { ...as above }, "added": 4 }`. Subscribing again to the same address refreshes it instead of duplicating.
 
-- The server reads and parses the feed itself; no reader snapshot is accepted from the phone. For safety it reads through MickeyRadio's fixed public feed reader and never contacts the feed's own host.
+- The server reads and parses the feed itself; no reader snapshot is accepted from the phone. Owner-initiated subscription reads and subscribed-feed refreshes now contact the public HTTPS RSS host directly first, with no credentials, a 20-second overall timeout, at most five manually validated redirects, and streaming capped at fifteen complete items or 3 MB. DOCTYPE/ENTITY and private/non-HTTPS redirect destinations are rejected. rss2json remains fallback; neither path fetches audio enclosures. Original subscription URL and trimmed GUID preserve existing episode identity; publication timezones are retained. Daily refresh stores short stage/status-only `failure_reason` values; `last_checked_at` still advances only on success. The web warns when this time is older than two days.
 - 400 `Use a public HTTPS podcast feed address.` for non-HTTPS, credentialed, IP-literal or private addresses.
 - 422 with a plain reason when the feed was read but has nothing playable.
 - 503 when the reader or storage is temporarily unavailable. Retrying is safe and never duplicates episodes.

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { syncPodcastFeed } from "./podcast-player.server";
+import { syncPodcastFeed, PodcastReaderUnavailable, PodcastFeedInvalid } from "./podcast-player.server";
 import { podcastRefreshWindow } from "./podcast-refresh";
 
 export async function launchDailyPodcastRefresh(db: SupabaseClient<Database>, now = new Date()) {
@@ -22,6 +22,7 @@ export async function claimPodcastRefresh(db: SupabaseClient<Database>, id: stri
 
 export async function finishPodcastRefresh(db: SupabaseClient<Database>, task: NonNullable<Awaited<ReturnType<typeof claimPodcastRefresh>>>) {
   let ok = false;
+  let reason: string | null = null;
   try {
     await syncPodcastFeed(db, task.owner_id, { id: task.feed_id, url: task.feed_url });
     ok = true;
@@ -31,9 +32,10 @@ export async function finishPodcastRefresh(db: SupabaseClient<Database>, task: N
     const stage = /reader|retrieve|feed was returned|supported audio/i.test(message) ? "reader" :
       /Existing|existing episode|linked/i.test(message) ? "lookup" :
       /saved|refresh time/i.test(message) ? "save" : "unknown";
-    console.warn("Daily podcast feed check unavailable", { stage });
+    reason = error instanceof PodcastReaderUnavailable || error instanceof PodcastFeedInvalid ? error.reason : stage;
+    console.warn("Daily podcast feed check unavailable", { stage: reason });
   }
-  const result = await db.rpc("finish_podcast_refresh", { p_id: task.id, p_lease: task.lease, p_ok: ok });
+  const result = await db.rpc("finish_podcast_refresh_with_reason", { p_id: task.id, p_lease: task.lease, p_ok: ok, p_reason: reason ?? "" });
   if (result.error || !result.data) throw new Error("The podcast check result could not be saved.");
   return { ok };
 }

@@ -8,12 +8,13 @@ const url = "https://feeds.captivate.fm/tech-talk-yall/";
 const snapshot = JSON.stringify({ status: "ok", feed: { url, title: "Public test show" }, items: [{ title: "Public test episode", guid: "one", enclosure: { link: "https://audio.example.com/one.mp3", type: "audio/mpeg" } }] });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 describe("Podcast reader hosting fallback", () => {
-  it("asks for a browser read after an HTTP failure without fetching the feed host", async () => {
+  it("asks for a browser read after direct and fixed-reader HTTP failures", async () => {
     const fetch = vi.fn().mockResolvedValue(new Response("blocked", { status: 403 }));
     vi.stubGlobal("fetch", fetch); vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await readPodcastForImport(url)).toBeNull();
-    expect(fetch).toHaveBeenCalledOnce();
-    expect(String(fetch.mock.calls[0]?.[0])).toBe(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}`);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(String(fetch.mock.calls[0]?.[0])).toBe(url);
+    expect(String(fetch.mock.calls[1]?.[0])).toBe(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}`);
   });
   it("validates a browser snapshot server-side without repeating the blocked request", async () => {
     const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);

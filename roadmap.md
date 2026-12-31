@@ -114,3 +114,9 @@
 - [x] Feedback, near-end eligibility, next-build exclusions and unchanged ready-only Cloud claim verified; Android contract updated.
 - [x] All 172 music tests passed; app validation passed.
 - [ ] Real Spotify/car playback check awaits publishing and the owner’s device.
+
+## Guarded direct podcast refresh
+- [x] Direct RSS streaming with redirect validation, fixed-reader fallback and stable GUIDs.
+- [x] Safe daily failure reasons, stale subscription warnings and documentation.
+- [x] 121 podcast/listener tests and rollback-only Cloud failure-reason checks passed; all four requested feeds returned ten episodes via direct RSS in the local server runtime.
+- [ ] Published daily run awaits publishing; private Podcasts-page visual check requires the owner’s Google session (sandbox sign-in was refused by the existing owner gate).
